@@ -2,6 +2,15 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `Units.*`: the units and currency the game shows values in (Options, Regional settings: length, weight,
+  temperature, volume, fuel consumption, pressure, currency), each with a factor to convert the metric
+  telemetry, plus `Units.FuelEconomy` in the chosen consumption unit. Read from the loaded profile's
+  `config.cfg` like `Lights.AutoHighBeam`; metric with the native currency when unknown (docs/adr/ADR-0008).
+- Setting "Units": Auto-detect (default), Europe (metric), UK or USA, the game's own region presets.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added

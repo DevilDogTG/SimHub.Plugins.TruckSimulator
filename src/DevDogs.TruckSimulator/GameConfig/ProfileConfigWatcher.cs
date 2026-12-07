@@ -11,8 +11,8 @@ using Microsoft.Win32;
 namespace DevDogs.TruckSimulator.GameConfig;
 
 /// <summary>
-/// Keeps the game's "Automatic high beams" option, read from the loaded profile's <c>config.cfg</c>,
-/// while ETS2 or ATS runs. The profile comes from <c>game.log.txt</c> (polled once a second); the file is
+/// Keeps the game's "Automatic high beams" option and Regional settings units, read from the loaded profile's
+/// <c>config.cfg</c>, while ETS2 or ATS runs. The profile comes from <c>game.log.txt</c> (polled once a second); the file is
 /// watched and re-read about 300 ms after the game writes it, which it does as soon as Options is applied.
 /// </summary>
 /// <remarks>
@@ -41,6 +41,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
     private FileSystemWatcher? _watcher;
     private bool? _value;
     private volatile int _published = Unknown;
+    private volatile UnitOptions? _units;
     private bool _retried;
     private bool _errorLogged;
     private bool _disposed;
@@ -64,6 +65,12 @@ internal sealed class ProfileConfigWatcher : IDisposable
         Unknown => null,
         var v => v == 1,
     };
+
+    /// <summary>
+    /// Gets the Regional settings units from the loaded profile, or <see langword="null"/> when unknown (no
+    /// game, no profile found, the file sets none of them).
+    /// </summary>
+    public UnitOptions? Units => _units;
 
     /// <summary>
     /// Follows the running game. Cheap when the game has not changed; call it on every update.
@@ -149,7 +156,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
         _logOffset = 0;
         _profile.Reset();
         _lastProfile = null;
-        Publish(null);
+        Publish(null, null);
     }
 
     /// <summary>
@@ -250,11 +257,11 @@ internal sealed class ProfileConfigWatcher : IDisposable
         _configPath = configPath;
         if (configPath is null)
         {
-            Publish(null);
+            Publish(null, null);
             return;
         }
 
-        SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: reading automatic high beams from {configPath}");
+        SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: reading game options from {configPath}");
         var watcher = new FileSystemWatcher(Path.GetDirectoryName(configPath), Path.GetFileName(configPath))
         {
             NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName | NotifyFilters.CreationTime,
@@ -287,7 +294,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
     }
 
     /// <summary>
-    /// Reads the option from the watched file. A read that fails while the game holds the file is tried
+    /// Reads the options from the watched file. A read that fails while the game holds the file is tried
     /// once more after the debounce. Caller holds <see cref="_gate"/>.
     /// </summary>
     private void ReadConfig()
@@ -301,7 +308,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
         {
             if (!File.Exists(_configPath))
             {
-                Publish(null);
+                Publish(null, null);
                 return;
             }
 
@@ -311,7 +318,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
                 text = reader.ReadToEnd();
             }
 
-            Publish(ProfileConfig.AutomaticHighBeamsOn(text));
+            Publish(ProfileConfig.AutomaticHighBeamsOn(text), ProfileConfig.ReadUnits(text));
         }
         catch (IOException) when (!_retried)
         {
@@ -321,12 +328,21 @@ internal sealed class ProfileConfigWatcher : IDisposable
     }
 
     /// <summary>
-    /// Keeps a new value; the game rewrites the file unchanged at profile load, game load and quit, so
+    /// Keeps new values; the game rewrites the file unchanged at profile load, game load and quit, so
     /// only a real change is logged. Caller holds <see cref="_gate"/>.
     /// </summary>
-    /// <param name="value">The value read.</param>
-    private void Publish(bool? value)
+    /// <param name="value">The automatic high beams option read.</param>
+    /// <param name="units">The units read.</param>
+    private void Publish(
+        bool? value,
+        UnitOptions? units)
     {
+        if (units != _units)
+        {
+            _units = units;
+            SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: game units {(units is null ? "unknown" : units.ToString())}");
+        }
+
         if (value == _value)
         {
             return;

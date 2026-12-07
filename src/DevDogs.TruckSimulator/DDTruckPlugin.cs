@@ -94,6 +94,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new LocalisationSection(EmptyCityNameSource.Instance),
             new NavigationSection(),
             new RadarSection(Settings, CameraDatabase.LoadEmbedded),
+            new UnitsSection(Settings, () => _profileConfig.Units),
             _recording,
         ];
 

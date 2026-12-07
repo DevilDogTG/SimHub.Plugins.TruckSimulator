@@ -31,6 +31,15 @@ public partial class SettingsControl : UserControl
         new(AutoHighBeamMode.AlwaysOff, "Always off"),
     ];
 
+    /// <summary>The choices of the "Units" setting, in display order.</summary>
+    private static readonly SettingOption<UnitsMode>[] UnitsOptions =
+    [
+        new(UnitsMode.AutoDetect, "Auto-detect"),
+        new(UnitsMode.Europe, "Europe (metric)"),
+        new(UnitsMode.Uk, "UK"),
+        new(UnitsMode.Usa, "USA"),
+    ];
+
     private readonly SettingsPageModel _model;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly ObservableCollection<LiveRow> _inputs = [];
@@ -53,6 +62,7 @@ public partial class SettingsControl : UserControl
         VersionText.Text = AddOnVersions.Line(model.Version, []);
 
         AutoHighBeamBox.ItemsSource = AutoHighBeamOptions;
+        UnitsBox.ItemsSource = UnitsOptions;
         InputsGrid.ItemsSource = _inputs;
         OutputsGrid.ItemsSource = _outputs;
         CollectionViewSource.GetDefaultView(_inputs).Filter = MatchesFilter;

@@ -22,7 +22,7 @@ Requires SimHub 9.x on Windows.
 Open **Truck Simulator** in SimHub's left menu:
 
 - **Settings:** over-speed margin, wear warning level, metric or imperial dashboard units, automatic
-  high beams (Auto-detect / Always on / Always off), and the speed-camera radar's alert distance, cone
+  high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA), and the speed-camera radar's alert distance, cone
   angle and "only cameras facing my direction" filter.
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
@@ -73,6 +73,29 @@ learns the profile from the game's `game.log.txt` and re-reads the file whenever
 it does as soon as Options is applied. It is `false` when the game is not running or the profile can't be
 found. If the plugin picks the wrong profile, set **Automatic high beams** on the Settings tab to
 **Always on** or **Always off**.
+
+### Units
+How the game shows values (Options, Regional settings), so a dashboard can show metric telemetry the same
+way: multiply by the `…Factor`, then write the `…Unit`.
+
+| Property | Type | Meaning |
+|---|---|---|
+| `Units.FromGame` | bool | The units come from the loaded profile (not the setting or the metric default). |
+| `Units.SpeedUnit` / `Units.SpeedFactor` | text / number | `km/h` or `mph`; multiply km/h by the factor. |
+| `Units.DistanceUnit` / `Units.DistanceFactor` | text / number | `km` or `mi`; multiply km by the factor. |
+| `Units.ShortDistanceUnit` / `Units.ShortDistanceFactor` | text / number | `m` or `yd`; multiply metres by the factor. |
+| `Units.WeightUnit` / `Units.WeightFactor` | text / number | `t`, `LT` (long tons), `ST` (short tons) or `lb`; multiply kg by the factor. |
+| `Units.TemperatureUnit` / `Units.Fahrenheit` | text / bool | `°C` or `°F`; °F = °C × 1.8 + 32. |
+| `Units.VolumeUnit` / `Units.VolumeFactor` | text / number | `L` or `gal` (US or imperial, as the game is set); multiply litres by the factor. |
+| `Units.PressureUnit` / `Units.PressureFactor` | text / number | `bar` or `psi`; multiply psi (the air pressure telemetry) by the factor. |
+| `Units.FuelEconomy` / `Units.FuelEconomyUnit` | number / text | Average fuel economy in `L/100km`, `mpg` or `km/L`; 0 before the game reports an average. |
+| `Units.CurrencyCode` / `Units.CurrencyRatio` | text / number | The money currency, for example `EUR`; multiply native money (EUR in ETS2, USD in ATS) by the ratio. |
+| `Units.CurrencyPrefix` / `Units.CurrencySuffix` | text | Written before (after any minus sign) and after the amount, for example `€` or ` Kč`. |
+
+The units come from the loaded profile's `config.cfg` (`g_mph`, `g_pounds`, `g_fahrenheit`, `g_psi`, `g_gallon`,
+`g_mpg`, `g_currency`), read like `Lights.AutoHighBeam`. With the game not running or the profile not found they
+are metric with the native currency. If the plugin picks the wrong profile, set **Units** on the Settings tab to a
+region preset. The currency list and rates are the game's own (`def/economy_data.sii`, 1.62.3).
 
 ### Job and navigation
 | Property | Type | Meaning |

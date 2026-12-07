@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace DevDogs.TruckSimulator.Core.GameConfig;
@@ -49,4 +50,53 @@ public static class ProfileConfig
     /// </returns>
     public static bool? AutomaticHighBeamsOn(string text) =>
         FindValue(text, AutomaticHighBeams) is { } value ? value == "1" : null;
+
+    /// <summary>
+    /// Reads the Regional settings units: length, weight, temperature, pressure, volume, consumption and
+    /// currency. A unit the file does not set, or sets to a value the game does not offer, takes the
+    /// "Continental Europe" preset's value (ETS2's preset leaves pressure out, so the game keeps bar).
+    /// </summary>
+    /// <param name="text">The file's text.</param>
+    /// <returns>The units, or <see langword="null"/> when the file sets none of them.</returns>
+    public static UnitOptions? ReadUnits(string text)
+    {
+        var mph = FindValue(text, "g_mph");
+        var pounds = FindValue(text, "g_pounds");
+        var fahrenheit = FindValue(text, "g_fahrenheit");
+        var psi = FindValue(text, "g_psi");
+        var gallon = FindValue(text, "g_gallon");
+        var mpg = FindValue(text, "g_mpg");
+        var currency = FindValue(text, "g_currency");
+        if (mph is null && pounds is null && fahrenheit is null && psi is null && gallon is null && mpg is null && currency is null)
+        {
+            return null;
+        }
+
+        var europe = UnitOptions.Europe;
+        return new UnitOptions(
+            Miles: mph == "1",
+            Weight: pounds switch
+            {
+                "lb" => WeightUnit.LongTons,
+                "lb_short" => WeightUnit.ShortTons,
+                "lb_only" => WeightUnit.Pounds,
+                _ => europe.Weight,
+            },
+            Fahrenheit: fahrenheit == "1",
+            Psi: psi == "1",
+            Volume: gallon switch
+            {
+                "1" => VolumeUnit.UsGallons,
+                "2" => VolumeUnit.ImperialGallons,
+                _ => europe.Volume,
+            },
+            Consumption: mpg switch
+            {
+                "1" => ConsumptionUnit.MpgUs,
+                "2" => ConsumptionUnit.MpgImperial,
+                "3" => ConsumptionUnit.KmPerLitre,
+                _ => europe.Consumption,
+            },
+            Currency: int.TryParse(currency, NumberStyles.None, CultureInfo.InvariantCulture, out var index) ? index : europe.Currency);
+    }
 }

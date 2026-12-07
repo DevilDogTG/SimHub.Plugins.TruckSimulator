@@ -37,4 +37,10 @@ public sealed class PluginSettings
     /// (default), or a fixed value for when the plugin can't find the profile or picks the wrong one.
     /// </summary>
     public AutoHighBeamMode AutoHighBeam { get; set; } = AutoHighBeamMode.AutoDetect;
+
+    /// <summary>
+    /// Gets or sets where <c>Units.*</c> comes from: the game's Regional settings in the loaded profile
+    /// (default), or one of the game's region presets.
+    /// </summary>
+    public UnitsMode Units { get; set; } = UnitsMode.AutoDetect;
 }

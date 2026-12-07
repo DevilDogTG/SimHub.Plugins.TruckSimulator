@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.5.0] - 2026-12-07
 
 ### Added
 - `Units.*`: the units and currency the game shows values in (Options, Regional settings: length, weight,

@@ -122,9 +122,12 @@ public static class CameraModels
     /// Scans the game's files.
     /// </summary>
     /// <param name="files">The game's files: an extracted game or the installed archives.</param>
+    /// <param name="progress">Called after each model with the models done and the total, or <see langword="null"/>.</param>
     /// <returns>The camera and trap models found, sorted by model path.</returns>
     /// <exception cref="InvalidOperationException">The game defines no speed camera hookups, or a camera's model is not a PMG 0x15 file.</exception>
-    public static CameraModelScan Find(IGameFiles files)
+    public static CameraModelScan Find(
+        IGameFiles files,
+        Action<int, int>? progress = null)
     {
         var hookups = files.Read("unit/hookup/speed_camera.sii")
             ?? throw new InvalidOperationException(
@@ -134,9 +137,11 @@ public static class CameraModels
         var units = UnitsByModel(files);
         var cameras = new List<CameraModel>();
         var read = 0;
+        var done = 0;
 
         foreach (var entry in units.OrderBy(u => u.Key, StringComparer.Ordinal))
         {
+            progress?.Invoke(done++, units.Count);
             var path = entry.Key + ".pmg";
             var start = files.ReadStart(path, PmgStartBytes);
             if (start is null)
@@ -172,6 +177,7 @@ public static class CameraModels
             }
         }
 
+        progress?.Invoke(units.Count, units.Count);
         return new CameraModelScan(cameras, units.Count, read);
     }
 

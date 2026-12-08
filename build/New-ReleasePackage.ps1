@@ -6,7 +6,9 @@
 .DESCRIPTION
     Runs the tests, builds the plugin in Release, and writes
     artifacts/DevDogs.TruckSimulator-<version>.zip. The zip holds the two plugin assemblies at its
-    root (users extract it into the SimHub folder) plus INSTALL.txt and the license.
+    root (users extract it into the SimHub folder), the radar data builder (one framework-dependent .exe:
+    building the radar list needs the .NET 10 Runtime, x64; docs/adr/ADR-0012), INSTALL.txt, and the license
+    followed by the third-party notices for reading the game files (build/THIRD-PARTY-NOTICES.txt).
 
 .PARAMETER SimHubPath
     SimHub install folder used to resolve SimHub's assemblies. Defaults to the build's own lookup.
@@ -23,6 +25,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $solution = Join-Path $repoRoot 'DevDogs.TruckSimulator.slnx'
 $pluginProject = Join-Path $repoRoot 'src/DevDogs.TruckSimulator/DevDogs.TruckSimulator.csproj'
+$builderProject = Join-Path $repoRoot 'src/DevDogs.TruckSimulator.DataBuilder/DevDogs.TruckSimulator.DataBuilder.csproj'
 $artifacts = Join-Path $repoRoot 'artifacts'
 
 $propertyArgs = @()
@@ -55,8 +58,26 @@ try {
     foreach ($file in $payload) {
         Copy-Item -LiteralPath (Join-Path $output $file) -Destination $stage
     }
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination (Join-Path $stage 'DevDogs.TruckSimulator.LICENSE.txt')
+
+    # The radar data builder: one framework-dependent file (win-x64; the .NET 10 Runtime is a prerequisite for building).
+    $builderOut = Join-Path $artifacts "builder/$version"
+    if (Test-Path $builderOut) {
+        Remove-Item -LiteralPath $builderOut -Recurse -Force
+    }
+    dotnet publish $builderProject -c Release -o $builderOut
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the radar data builder failed ($LASTEXITCODE)" }
+    Copy-Item -LiteralPath (Join-Path $builderOut 'DevDogs.TruckSimulator.DataBuilder.exe') -Destination $stage
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'INSTALL.txt') -Destination (Join-Path $stage 'DevDogs.TruckSimulator.INSTALL.txt')
+
+    # The license, then the notices for the works the game file readers follow.
+    $license = @(
+        (Get-Content -Raw -LiteralPath (Join-Path $repoRoot 'LICENSE')).TrimEnd()
+        ''
+        '=' * 118
+        (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'THIRD-PARTY-NOTICES.txt')).TrimEnd()
+        ''
+    ) -join "`r`n"
+    Set-Content -LiteralPath (Join-Path $stage 'DevDogs.TruckSimulator.LICENSE.txt') -Value $license -Encoding utf8NoBOM -NoNewline
 
     $zip = Join-Path $artifacts "DevDogs.TruckSimulator-$version.zip"
     if (Test-Path $zip) {

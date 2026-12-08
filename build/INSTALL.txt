@@ -15,14 +15,24 @@ Updates
 From 1.6.0 the plugin's page in SimHub (Truck Simulator in the left menu) shows
 when a newer release is out and installs it when you click Install.
 
+Radar camera list from your game
+--------------------------------
+The radar can use a speed camera list built from your own installed game and
+DLC (DevDogs.TruckSimulator.DataBuilder.exe, started from the plugin's page).
+Building it needs the .NET 10 Runtime (x64):
+https://dotnet.microsoft.com/download/dotnet/10.0
+Without it the radar uses the list that comes with the plugin.
+
 Uninstall
 ---------
 Close SimHub and delete these files from the SimHub folder:
   DevDogs.TruckSimulator.dll
   DevDogs.TruckSimulator.Core.dll
+  DevDogs.TruckSimulator.DataBuilder.exe
   DevDogs.TruckSimulator.INSTALL.txt
   DevDogs.TruckSimulator.LICENSE.txt
 and any DevDogs.TruckSimulator.*.update-old files an update left behind.
+Lists built from your game are in %LOCALAPPDATA%\DevDogs\TruckSimulator\radar.
 
 Coming from sjdawson's TruckSimulatorPlugin
 -------------------------------------------

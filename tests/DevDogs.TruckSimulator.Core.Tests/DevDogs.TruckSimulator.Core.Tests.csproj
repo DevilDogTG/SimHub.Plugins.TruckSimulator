@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\DevDogs.TruckSimulator.Core\DevDogs.TruckSimulator.Core.csproj" />
     <ProjectReference Include="..\..\src\DevDogs.TruckSimulator.GameData\DevDogs.TruckSimulator.GameData.csproj" />
+    <ProjectReference Include="..\..\src\DevDogs.TruckSimulator.DataBuilder\DevDogs.TruckSimulator.DataBuilder.csproj" />
   </ItemGroup>
 
   <ItemGroup>

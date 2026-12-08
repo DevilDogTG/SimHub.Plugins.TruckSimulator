@@ -19,6 +19,12 @@ public static class CameraDatabaseFile
     /// <summary>The metadata file name.</summary>
     public const string MetaName = "camera_db.meta.json";
 
+    /// <summary>The <c>source</c> of the embedded lists, made by the maintainer.</summary>
+    public const string DataToolsSource = "DevDogs.TruckSimulator tools/DevDogs.TruckSimulator.DataTools (cameras)";
+
+    /// <summary>The <c>source</c> of a list built on the player's PC from the installed game (docs/adr/ADR-0012).</summary>
+    public const string BuiltSource = "built";
+
     /// <summary>The CSV columns, in order.</summary>
     internal static readonly string[] Columns = ["uid", "x", "y", "z", "unit", "model", "sector", "facing", "kind"];
 
@@ -33,12 +39,23 @@ public static class CameraDatabaseFile
         string directory,
         string game,
         string gameVersion,
+        IReadOnlyList<MapCamera> cameras) => Write(directory, Meta(game, gameVersion, cameras), cameras);
+
+    /// <summary>
+    /// Writes both files into a folder, with the given metadata.
+    /// </summary>
+    /// <param name="directory">The output folder; created when needed.</param>
+    /// <param name="meta">The metadata, from <see cref="Meta"/> plus any more keys.</param>
+    /// <param name="cameras">The cameras.</param>
+    public static void Write(
+        string directory,
+        IReadOnlyList<KeyValuePair<string, object>> meta,
         IReadOnlyList<MapCamera> cameras)
     {
         Directory.CreateDirectory(directory);
         var utf8 = new UTF8Encoding(false);
         File.WriteAllText(Path.Combine(directory, CsvName), ToCsv(cameras), utf8);
-        File.WriteAllText(Path.Combine(directory, MetaName), MetaJson(Meta(game, gameVersion, cameras)), utf8);
+        File.WriteAllText(Path.Combine(directory, MetaName), MetaJson(meta), utf8);
     }
 
     /// <summary>
@@ -47,17 +64,19 @@ public static class CameraDatabaseFile
     /// <param name="game">The game id.</param>
     /// <param name="gameVersion">The game version.</param>
     /// <param name="cameras">The cameras.</param>
-    /// <returns>Each key with a string, number or string array value.</returns>
-    internal static IReadOnlyList<KeyValuePair<string, object>> Meta(
+    /// <param name="source">Who made the list: <see cref="DataToolsSource"/> or <see cref="BuiltSource"/>.</param>
+    /// <returns>Each key with a string, whole number or string list value.</returns>
+    public static IReadOnlyList<KeyValuePair<string, object>> Meta(
         string game,
         string gameVersion,
-        IReadOnlyList<MapCamera> cameras) =>
+        IReadOnlyList<MapCamera> cameras,
+        string source = DataToolsSource) =>
     [
         new("game", game),
         new("game_version", gameVersion),
         new("cameras", cameras.Count(c => c.Kind == CameraKind.Camera)),
         new("traps", cameras.Count(c => c.Kind == CameraKind.Trap)),
-        new("source", "DevDogs.TruckSimulator tools/DevDogs.TruckSimulator.DataTools (cameras)"),
+        new("source", source),
         new("columns", Columns),
         new("coordinates", "world space, metres - same as SCS telemetry truck.world.placement"),
         new("facing", "compass degrees of the travel direction the camera enforces: the item node's forward axis "

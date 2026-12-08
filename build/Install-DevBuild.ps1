@@ -5,7 +5,8 @@
 
 .DESCRIPTION
     Copies the Release build of the plugin assemblies and their .pdb files (so errors in SimHub's
-    log carry line numbers) into the SimHub folder, and the example dashboards in examples/dashboards
+    log carry line numbers) into the SimHub folder, publishes the radar data builder (one .exe, as the
+    release zip has it) and copies it there too, and the example dashboards in examples/dashboards
     into SimHub's DashTemplates. Refuses to run while SimHub is open, because SimHub locks loaded
     plugin assemblies.
 
@@ -53,6 +54,20 @@ foreach ($file in $files) {
             Destination = $SimHubPath
             Size        = (Get-Item -LiteralPath $source).Length
         }
+    }
+}
+
+$builderProject = Join-Path $repoRoot 'src/DevDogs.TruckSimulator.DataBuilder/DevDogs.TruckSimulator.DataBuilder.csproj'
+$builderOut = Join-Path $repoRoot 'artifacts/builder/dev'
+$builder = 'DevDogs.TruckSimulator.DataBuilder.exe'
+if ($PSCmdlet.ShouldProcess((Join-Path $SimHubPath $builder), 'Publish and copy')) {
+    dotnet publish $builderProject -c Release -o $builderOut | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish of the radar data builder failed ($LASTEXITCODE)" }
+    Copy-Item -LiteralPath (Join-Path $builderOut $builder) -Destination $SimHubPath -Force
+    [PSCustomObject]@{
+        File        = $builder
+        Destination = $SimHubPath
+        Size        = (Get-Item -LiteralPath (Join-Path $builderOut $builder)).Length
     }
 }
 

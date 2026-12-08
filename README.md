@@ -223,6 +223,14 @@ dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --base <e
 The game files are read by `src/DevDogs.TruckSimulator.GameData`; its archive readers credit the works in
 [build/THIRD-PARTY-NOTICES.txt](build/THIRD-PARTY-NOTICES.txt).
 
+The same code builds a player's own list: `DevDogs.TruckSimulator.DataBuilder.exe` (in the release zip, needs the .NET
+10 Runtime) writes it to `%LOCALAPPDATA%\DevDogs\TruckSimulator\radar\<game>\`
+([ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-players-pc.md)):
+
+```powershell
+dotnet run --project src/DevDogs.TruckSimulator.DataBuilder -- radar --game-folder "<Steam>\steamapps\common\Euro Truck Simulator 2"
+```
+
 SimHub runs on .NET Framework 4.8, so the plugin targets `net48`; it is built and tested with the
 .NET 10 SDK ([docs/adr](docs/adr)).
 

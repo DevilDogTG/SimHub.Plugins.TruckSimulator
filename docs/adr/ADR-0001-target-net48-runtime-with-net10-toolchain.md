@@ -1,7 +1,8 @@
 # ADR-0001: Target the net48 runtime, build with the .NET 10 toolchain
 
 **Date:** 2026-10-09
-**Status:** accepted
+**Status:** accepted; ADR-0012 adds a .NET 10 program, the radar data builder, run in its own process (the plugin and
+core stay as decided here)
 **Deciders:** DevDogs (maintainer)
 
 ## Context

@@ -1,7 +1,8 @@
 # ADR-0005: Generate the camera database in this repo, with camera facing
 
 **Date:** 2026-10-11
-**Status:** accepted (supersedes the "copied from the Radar repo" part of ADR-0004)
+**Status:** accepted (supersedes the "copied from the Radar repo" part of ADR-0004); ADR-0012: players build the list
+from their installed game with the same rules, and DataTools keeps making the embedded lists
 **Deciders:** DevDogs (maintainer)
 
 ## Context

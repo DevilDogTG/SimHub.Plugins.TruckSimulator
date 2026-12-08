@@ -6,6 +6,25 @@
     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
       <TextBlock Text="DEVDOGS TRUCK SIMULATOR" FontSize="16" FontWeight="Bold" />
       <TextBlock x:Name="VersionText" Margin="0,4,0,0" Opacity="0.7" />
+
+      <!-- Update notice (docs/adr/ADR-0009): shown only when there is something to say. -->
+      <Border x:Name="UpdatePanel" Visibility="Collapsed" Margin="0,8,0,0" Padding="10,6" MaxWidth="760"
+              HorizontalAlignment="Left" BorderThickness="1" BorderBrush="#80FFA000" CornerRadius="3">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="InstallButton" Content="Install" MinWidth="90" Padding="12,4" Margin="12,0,0,0"
+                    Click="InstallButton_Click" />
+            <Button x:Name="RestartButton" Content="Restart SimHub" MinWidth="90" Padding="12,4" Margin="12,0,0,0"
+                    Click="RestartButton_Click" />
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="UpdateText" TextWrapping="Wrap" />
+            <TextBlock x:Name="ReleaseLinkBlock" Margin="0,2,0,0">
+              <Hyperlink Click="ReleaseLink_Click"><Run x:Name="ReleaseLinkText" Text="What's new" /></Hyperlink>
+            </TextBlock>
+          </StackPanel>
+        </DockPanel>
+      </Border>
     </StackPanel>
 
     <TabControl x:Name="Tabs">
@@ -28,6 +47,8 @@
                 <RowDefinition Height="48" />
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
+                <RowDefinition Height="40" />
+                <RowDefinition Height="48" />
                 <RowDefinition Height="40" />
               </Grid.RowDefinitions>
 
@@ -86,6 +107,17 @@
                          ToolTip="Cameras fine only traffic travelling the way they face. Off: alert for every camera ahead, including the opposite carriageway." />
               <CheckBox Grid.Row="8" Grid.Column="1" VerticalAlignment="Center"
                         IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
+
+              <TextBlock Grid.Row="9" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                         Text="UPDATES" FontWeight="Bold" />
+
+              <TextBlock Grid.Row="10" VerticalAlignment="Center" Text="Check for updates when this page opens"
+                         ToolTip="Once per SimHub session, asks GitHub for the newest release and shows it above the tabs. It is installed only when you click Install." />
+              <StackPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
+                <Button x:Name="CheckNowButton" Content="Check now" MinWidth="90" Padding="12,4" Margin="16,0,0,0"
+                        Click="CheckNowButton_Click" />
+              </StackPanel>
             </Grid>
 
             <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Opacity="0.7"

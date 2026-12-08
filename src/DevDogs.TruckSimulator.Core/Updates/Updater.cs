@@ -93,6 +93,15 @@ public sealed class Updater
     }
 
     /// <summary>
+    /// Creates the updater the plugin uses: releases of <see cref="GitHubReleases.Repository"/>, with its own HTTP client.
+    /// </summary>
+    /// <param name="installed">The running version.</param>
+    /// <param name="pluginFolder">The folder that holds the plugin DLL (SimHub's folder).</param>
+    /// <returns>The updater.</returns>
+    public static Updater ForGitHub(SemanticVersion installed, string pluginFolder) =>
+        new(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, GitHubReleases.Repository, installed, pluginFolder);
+
+    /// <summary>
     /// Raised after <see cref="Status"/> changes, on any thread.
     /// </summary>
     public event EventHandler? StatusChanged;

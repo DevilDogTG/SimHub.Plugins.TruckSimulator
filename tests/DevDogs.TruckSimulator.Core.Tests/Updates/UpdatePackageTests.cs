@@ -101,7 +101,7 @@ public class UpdatePackageTests
     [InlineData(UpdatePackage.MaxDownloadSize + 1)]
     public void CannotInstallReason_UnexpectedSize_SaysSo(long size)
     {
-        var release = new ReleaseInfo(SemVer("1.6.0"), null, Asset(size, new string('0', 64)));
+        var release = new ReleaseInfo(SemVer("1.6.0"), null, Asset(size, new string('0', 64)), IsPreRelease: false);
 
         UpdatePackage.CannotInstallReason(release).Should().Be("GitHub gave an unexpected size for the download");
     }

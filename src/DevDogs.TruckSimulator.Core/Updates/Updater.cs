@@ -46,12 +46,14 @@ public enum UpdateStage
 /// <param name="Release">The newest release, once a check found one that is newer.</param>
 /// <param name="Error">What went wrong, for <see cref="UpdateStage.CheckFailed"/> and <see cref="UpdateStage.InstallFailed"/>.</param>
 /// <param name="Manual">Whether the user asked for the last check (failures and "up to date" are only shown then).</param>
+/// <param name="Channel">The channel of the last check.</param>
 public sealed record UpdateStatus(
     UpdateStage Stage,
     SemanticVersion Installed,
     ReleaseInfo? Release,
     string? Error,
-    bool Manual)
+    bool Manual,
+    UpdateChannel Channel = UpdateChannel.Stable)
 {
     /// <summary>Gets a value indicating whether the newer release is a new major version (renamed or removed properties).</summary>
     public bool IsBreaking => Release is not null && Release.Version.Major > Installed.Major;
@@ -68,6 +70,7 @@ public sealed class Updater
 {
     private readonly HttpClient _http;
     private readonly Uri _latestReleaseUrl;
+    private readonly Uri _releasesUrl;
     private readonly string _pluginFolder;
     private readonly ProductInfoHeaderValue _userAgent;
     private readonly Func<long> _stamp;
@@ -86,6 +89,7 @@ public sealed class Updater
     {
         _http = http;
         _latestReleaseUrl = GitHubReleases.LatestReleaseUrl(repository);
+        _releasesUrl = GitHubReleases.ReleasesUrl(repository);
         _pluginFolder = pluginFolder;
         _userAgent = new ProductInfoHeaderValue("DevDogs.TruckSimulator", installed.ToString());
         _stamp = stamp ?? (() => DateTime.UtcNow.Ticks);
@@ -121,22 +125,24 @@ public sealed class Updater
     }
 
     /// <summary>
-    /// Asks GitHub for the newest release. Does nothing while a check or an install runs, or once an install is done.
+    /// Asks GitHub for the newest release of a channel. Does nothing while a check or an install runs, or once an install
+    /// is done. Only a version above the running one is offered, on either channel.
     /// </summary>
+    /// <param name="channel">Which releases to consider.</param>
     /// <param name="manual">Whether the user asked for it.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
     /// <returns>A task that completes when the check is done.</returns>
-    public async Task CheckAsync(bool manual, CancellationToken cancellationToken = default)
+    public async Task CheckAsync(UpdateChannel channel, bool manual, CancellationToken cancellationToken = default)
     {
         if (!TryMove(s => s.Stage is not (UpdateStage.Checking or UpdateStage.Installing or UpdateStage.Installed),
-                s => s with { Stage = UpdateStage.Checking, Error = null, Manual = manual }))
+                s => s with { Stage = UpdateStage.Checking, Error = null, Manual = manual, Channel = channel }))
         {
             return;
         }
 
         try
         {
-            var release = await LatestReleaseAsync(cancellationToken).ConfigureAwait(false);
+            var release = await NewestReleaseAsync(channel, cancellationToken).ConfigureAwait(false);
             Set(s => release is not null && release.Version.CompareTo(s.Installed) > 0
                 ? s with { Stage = UpdateStage.Available, Release = release }
                 : s with { Stage = UpdateStage.UpToDate, Release = null });
@@ -183,10 +189,26 @@ public sealed class Updater
         }
     }
 
-    /// <summary>The newest release that is not a draft or a pre-release, or <see langword="null"/> when there is none.</summary>
-    private async Task<ReleaseInfo?> LatestReleaseAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// The release a channel offers: on Stable GitHub's latest release that is not a pre-release, on Pre-release the
+    /// highest version of the newest releases. <see langword="null"/> when there is none.
+    /// </summary>
+    private async Task<ReleaseInfo?> NewestReleaseAsync(UpdateChannel channel, CancellationToken cancellationToken)
     {
-        using var request = Request(_latestReleaseUrl, "application/vnd.github+json");
+        if (channel == UpdateChannel.PreRelease)
+        {
+            var list = await GetJsonAsync(_releasesUrl, cancellationToken).ConfigureAwait(false);
+            return list is null ? null : GitHubReleases.Highest(GitHubReleases.ParseList(list));
+        }
+
+        var latest = await GetJsonAsync(_latestReleaseUrl, cancellationToken).ConfigureAwait(false);
+        return latest is null ? null : GitHubReleases.Parse(latest);
+    }
+
+    /// <summary>Gets an API answer; <see langword="null"/> for 404 (no published release yet).</summary>
+    private async Task<string?> GetJsonAsync(Uri url, CancellationToken cancellationToken)
+    {
+        using var request = Request(url, "application/vnd.github+json");
         request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
@@ -204,8 +226,7 @@ public sealed class Updater
             throw new UpdateException($"GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}");
         }
 
-        var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-        return GitHubReleases.Parse(json);
+        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
     }
 
     /// <summary>Downloads an asset, refusing anything larger than it should be.</summary>

@@ -62,6 +62,9 @@ internal static class UpdateTestData
         return release.ToString();
     }
 
+    /// <summary>The JSON of the <c>releases</c> list, from releases made by <see cref="ReleaseJson"/>, in the given order.</summary>
+    public static string ReleasesJson(params string[] releases) => new JArray(releases.Select(JObject.Parse)).ToString();
+
     /// <summary>A temporary folder holding the installed plugin files, each with "old &lt;name&gt;" as content.</summary>
     public static TempFolder PluginFolder()
     {

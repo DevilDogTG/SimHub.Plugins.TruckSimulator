@@ -13,21 +13,33 @@ public static class UpdateNotice
     /// <returns>The text.</returns>
     public static string? Text(UpdateStatus status)
     {
-        var version = status.Release?.Version.ToString();
+        var name = status.Release is { } release ? Name(release) : "";
         return status.Stage switch
         {
             UpdateStage.Checking when status.Manual => "Checking for updates...",
+            UpdateStage.UpToDate when status.Manual && status.Channel == UpdateChannel.Stable && status.Installed.IsPreRelease =>
+                $"You have pre-release {status.Installed}. No release is newer yet; the first one that is will be offered here.",
             UpdateStage.UpToDate when status.Manual => $"You have the latest version ({status.Installed}).",
             UpdateStage.CheckFailed when status.Manual => $"Could not check for updates: {Sentence(status.Error)}",
-            UpdateStage.Available => $"Version {version} is available."
+            UpdateStage.Available => $"{Capitalised(name)} is available."
                 + (status.IsBreaking ? " It renames or removes properties, so dashboards made for this version may need changes." : "")
                 + (status.CannotInstallReason is { } reason ? $" It cannot be installed from here ({reason}): download it from the release page." : ""),
-            UpdateStage.Installing => $"Installing version {version}...",
-            UpdateStage.Installed => $"Version {version} is installed. Restart SimHub to start using it.",
-            UpdateStage.InstallFailed => $"Could not install version {version}: {Sentence(status.Error)}",
+            UpdateStage.Installing => $"Installing {name}...",
+            UpdateStage.Installed => $"{Capitalised(name)} is installed. Restart SimHub to start using it.",
+            UpdateStage.InstallFailed => $"Could not install {name}: {Sentence(status.Error)}",
             _ => null,
         };
     }
+
+    /// <summary>
+    /// How the notice names a release: <c>version 1.7.0</c>, or <c>pre-release 1.7.0-dev.1</c> for a pre-release.
+    /// </summary>
+    /// <param name="release">The release.</param>
+    /// <returns>The name, in lower case.</returns>
+    public static string Name(ReleaseInfo release) => (release.IsPreRelease ? "pre-release " : "version ") + release.Version;
+
+    /// <summary>The text with its first letter in upper case.</summary>
+    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
 
     /// <summary>The text with one full stop at the end.</summary>
     private static string Sentence(string? text) => (text ?? "unknown error").TrimEnd('.', ' ') + ".";

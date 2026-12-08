@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Updates from the plugin page: the first time the page opens in a SimHub session it asks GitHub for the newest
+  release and, when there is a newer one, shows a notice with a What's new link and an Install button. Install
+  downloads the release zip, checks GitHub's SHA-256, replaces the plugin files while SimHub runs, and offers
+  Restart SimHub. A new major version warns that properties were renamed or removed. Nothing installs without a
+  click (docs/adr/ADR-0009).
+- Setting "Check for updates when this page opens" (on by default) and a Check now button.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added

@@ -15,6 +15,18 @@ menu as **Truck Simulator**.
 
 To uninstall, close SimHub and delete the `DevDogs.TruckSimulator.*` files from the SimHub folder.
 
+## Updates
+
+From 1.6.0 the plugin page tells you when a newer release is out: the first time you open it in a SimHub
+session, it asks GitHub for the newest release and shows a notice above the tabs. Nothing is installed until
+you click **Install**: the plugin downloads the release zip, checks it against GitHub's SHA-256, puts the new
+files in place (the running version keeps working) and offers **Restart SimHub** to start using it. A new major
+version also warns that it renames or removes properties, so dashboards may need changes.
+
+Turn the check off with *Check for updates when this page opens* in Settings; **Check now** works either way.
+If the page cannot install a release (for example the SimHub folder is not writable), its notice links the
+release page for a manual install. Design: [ADR-0009](docs/adr/ADR-0009-update-from-github-releases.md).
+
 Requires SimHub 9.x on Windows.
 
 ## The plugin page
@@ -23,7 +35,7 @@ Open **Truck Simulator** in SimHub's left menu:
 
 - **Settings:** over-speed margin, wear warning level, metric or imperial dashboard units, automatic
   high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA), and the speed-camera radar's alert distance, cone
-  angle and "only cameras facing my direction" filter.
+  angle and "only cameras facing my direction" filter, and the update check (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.

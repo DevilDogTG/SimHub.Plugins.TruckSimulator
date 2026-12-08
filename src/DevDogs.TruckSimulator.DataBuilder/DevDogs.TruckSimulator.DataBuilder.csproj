@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The radar data builder (docs/adr/ADR-0012): builds the radar camera list from the player's installed game into the
+    player's store, started by the plugin page. Shipped in the plugin zip as one framework-dependent file: building needs
+    the .NET 10 Runtime (x64), not the SDK; a later major runs it when 10 is missing.
+    Publish: dotnet publish -c Release (see build/New-ReleasePackage.ps1).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DevDogs.TruckSimulator.DataBuilder</RootNamespace>
+    <RollForward>Major</RollForward>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DevDogs.TruckSimulator.GameData\DevDogs.TruckSimulator.GameData.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DevDogs.TruckSimulator.Core.Tests" />
+  </ItemGroup>
+</Project>

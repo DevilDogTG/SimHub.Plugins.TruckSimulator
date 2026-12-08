@@ -39,8 +39,8 @@ Requires SimHub 9.x on Windows.
 
 Open **Truck Simulator** in SimHub's left menu:
 
-- **Settings:** over-speed margin, wear warning level, metric or imperial dashboard units, automatic
-  high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA), and the speed-camera radar's alert distance, cone
+- **Settings:** over-speed margin, wear warning level, automatic high beams (Auto-detect / Always on /
+  Always off), units (Auto-detect / Europe / UK / USA, also metric or imperial dashboard units), and the speed-camera radar's alert distance, cone
   angle and "only cameras facing my direction" filter, and the update check and channel (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
@@ -60,7 +60,7 @@ Every name below is prefixed with `DDTruckPlugin.`, for example `DDTruckPlugin.J
 ### Dashboard
 | Property | Type | Meaning |
 |---|---|---|
-| `Dashboard.DisplayUnitMetric` | bool | Dashboards should show metric units (setting, toggled by the `SwitchDisplayUnit` action). |
+| `Dashboard.DisplayUnitMetric` | bool | Dashboards should show metric units: km, not miles, in the **Units** setting (the game's own on Auto-detect). `SwitchDisplayUnit` turns it over until the units change or SimHub restarts. |
 
 ### Damage
 | Property | Type | Meaning |
@@ -148,8 +148,8 @@ drives the game fined about 25 m before the camera, so the default 350 m alert g
 | `Radar.CameraAhead` | bool | A camera facing your direction, or a police trap, is ahead within the alert distance and cone. |
 | `Radar.Kind` | text | What is ahead: `Camera` or `Trap`; empty when none. |
 | `Radar.TrapAhead` | bool | The alert is for a police speed trap (ATS). |
-| `Radar.Distance` | number | Distance to it: metres (metric) or miles (imperial); 0 when none. |
-| `Radar.DistanceMeters` | number | Distance to it in metres, whatever the unit setting. |
+| `Radar.Distance` | number | Distance to it: metres or miles, as `Dashboard.DisplayUnitMetric` says; 0 when none. |
+| `Radar.DistanceMeters` | number | Distance to it in metres, whatever the units. |
 | `Radar.CameraModel` | text | The camera or trap model, for example `speed_camera_ch` or `police_sc`. |
 | `Radar.OverSpeed` | bool | A camera is ahead and you are above the limit plus the over-speed margin. |
 | `Radar.Debug.*` | | Cameras loaded, database game version, truck X/Z, nearest camera (any direction) with distance, model and facing angle, alert counters. |
@@ -173,7 +173,7 @@ alert through pauses. Example dashboard: `examples/dashboards/DDTruck Radar Test
 
 | Action | Does |
 |---|---|
-| `SwitchDisplayUnit` | Toggles metric and imperial dashboard units. |
+| `SwitchDisplayUnit` | Turns `Dashboard.DisplayUnitMetric` over until the units change or SimHub restarts (not saved). |
 | `JobStatusReset` | Forgets the tracked job so the status is worked out again. |
 | `ToggleTelemetryRecording` | Starts or stops a telemetry recording. |
 

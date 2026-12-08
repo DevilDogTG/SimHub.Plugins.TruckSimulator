@@ -211,13 +211,17 @@ dotnet test -c Release
 ./build/New-ReleasePackage.ps1          # build, test and write artifacts/DevDogs.TruckSimulator-<version>.zip
 ```
 
-The speed-camera database is generated from an extracted game (the extraction must include the sign
-and world models' `.pmg` files):
+The embedded speed-camera databases are generated from the installed game's archives (base game and DLC), or from
+an extracted game (the extraction must include the sign and world models' `.pmg` files); both give the same files:
 
 ```powershell
+dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --from-game "<Steam>\steamapps\common\Euro Truck Simulator 2" --out src/DevDogs.TruckSimulator.Core/Radar/Data/ets2
+dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --from-game "<Steam>\steamapps\common\American Truck Simulator" --out src/DevDogs.TruckSimulator.Core/Radar/Data/ats
 dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --base <extracted game root> --game ets2 --out src/DevDogs.TruckSimulator.Core/Radar/Data/ets2
-dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --base <extracted game root> --game ats --out src/DevDogs.TruckSimulator.Core/Radar/Data/ats
 ```
+
+The game files are read by `src/DevDogs.TruckSimulator.GameData`; its archive readers credit the works in
+[build/THIRD-PARTY-NOTICES.txt](build/THIRD-PARTY-NOTICES.txt).
 
 SimHub runs on .NET Framework 4.8, so the plugin targets `net48`; it is built and tested with the
 .NET 10 SDK ([docs/adr](docs/adr)).

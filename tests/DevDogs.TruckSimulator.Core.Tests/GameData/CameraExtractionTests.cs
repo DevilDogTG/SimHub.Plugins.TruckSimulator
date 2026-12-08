@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
-using System.Numerics;
 using System.Text;
-using DevDogs.TruckSimulator.DataTools.Cameras;
-using DevDogs.TruckSimulator.DataTools.Scs;
+using DevDogs.TruckSimulator.GameData.Cameras;
+using DevDogs.TruckSimulator.GameData.Files;
+using DevDogs.TruckSimulator.GameData.Scs;
 
-namespace DevDogs.TruckSimulator.Core.Tests.DataTools;
+namespace DevDogs.TruckSimulator.Core.Tests.GameData;
 
 public class CameraExtractionTests
 {
@@ -82,8 +82,8 @@ public class CameraExtractionTests
     {
         PmgLocator[] written =
         [
-            new("speedcam", "speedcam.20", new Vector3(7.24f, 0f, 5.82f), new Quaternion(0f, -0.7071f, 0f, 0.7071f)),
-            new("light", null, new Vector3(-1f, 2.5f, 0f), Quaternion.Identity),
+            new("speedcam", "speedcam.20", new ModelPoint(7.24f, 0f, 5.82f), new ModelRotation(0.7071f, 0f, -0.7071f, 0f)),
+            new("light", null, new ModelPoint(-1f, 2.5f, 0f), new ModelRotation(1f, 0f, 0f, 0f)),
         ];
 
         var locators = PmgLocators.Read(Pmg(written));
@@ -286,7 +286,8 @@ public class CameraExtractionTests
             File.WriteAllBytes(Path.Combine(folder, "speedcamera_pole.pmg"), Pmg(Locator("speedcam.11", 0f, 1f)));
             File.WriteAllBytes(Path.Combine(folder, "tree.pmg"), Pmg(Locator("lamp", 1f, 0f)));
 
-            var scan = CameraModels.Find(game.FullName);
+            using var files = new FolderGameFiles(game.FullName);
+            var scan = CameraModels.Find(files);
 
             scan.Models.Should().Be(3);
             scan.ModelsRead.Should().Be(3);
@@ -352,13 +353,13 @@ public class CameraExtractionTests
         return record;
     }
 
-    private static readonly IReadOnlySet<string> Reversed = new HashSet<string> { "speedcam.r" };
+    private static readonly ISet<string> Reversed = new HashSet<string> { "speedcam.r" };
 
     /// <summary>A locator turned about +Y by the quaternion's w and y.</summary>
     private static PmgLocator Locator(
         string hookup,
         float w,
-        float y) => new("speedcam", hookup, Vector3.Zero, new Quaternion(0f, y, 0f, w));
+        float y) => new("speedcam", hookup, new ModelPoint(0f, 0f, 0f), new ModelRotation(w, 0f, y, 0f));
 
     /// <summary>A minimal PMG 0x15: header, locator table, string pool.</summary>
     private static byte[] Pmg(params PmgLocator[] locators)

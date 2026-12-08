@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using DevDogs.TruckSimulator.Core.AddOns;
+using SimHub.Plugins.Styles;
 
 namespace DevDogs.TruckSimulator.UI;
 
@@ -61,7 +62,8 @@ internal sealed class AddOnTabs
                 continue;
             }
 
-            var added = new TabItem { Header = addOn.Title, Content = Build(addOn) };
+            // an SHTabItem, like the page's own tabs: a plain TabItem would keep the plain WPF look
+            var added = new SHTabItem { Header = addOn.Title, Content = Build(addOn) };
             _tabs.Items.Add(added);
             _shown[addOn.Id] = (added, addOn.Entry);
         }

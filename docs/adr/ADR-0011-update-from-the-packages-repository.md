@@ -45,12 +45,15 @@ Option C.
   packages repository) for a manual install. The allow-list, the swap with rollback, the cleanup and the restart are
   ADR-0009's, unchanged.
 - **A missing file** (404) fails the check ("the update channel was not found") instead of reporting "up to date":
-  the file exists from 1.10.0 on, so a 404 means something is wrong.
+  the file exists from 1.10.0 on, so a 404 means something is wrong. So does an entry the channel uses that is in the
+  file without a usable version (a typo such as `"1.11"`): Stable checks `stable`, Pre-release both.
+- **Release page:** the entry's `notes` when it points into the packages repository, otherwise that repository's
+  release page for the version's tag, so a notice that says "download it from the release page" always has a link.
 - **No GitHub API call is left** in the plugin (`GitHubReleases` is gone; `Updates/PluginReleases` turns a channel
   entry into the release the page shows).
 
 ## Consequences
-**Easier:** one update source for every DevDogs plugin; no rate limit; player-facing notes in one place.
+**Easier:** one update source for every DevDogs plugin; no API rate limit; player-facing notes in one place.
 **Harder:** releasing must update `channel.json` after the release is checked. Installed 1.6.0 to 1.10.0 still read
 this repository's GitHub releases, so releases and pre-releases keep being published in both repositories (this
 repository is public); from 1.11.0 on a dev build reaches testers only through the `beta` entry. The checksum still

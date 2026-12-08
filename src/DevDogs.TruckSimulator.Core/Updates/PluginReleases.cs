@@ -1,5 +1,6 @@
 using System;
 using DevDogs.TruckSimulator.Core.AddOns;
+using Newtonsoft.Json.Linq;
 
 namespace DevDogs.TruckSimulator.Core.Updates;
 
@@ -65,9 +66,30 @@ public static class PluginReleases
     /// <param name="json">The channel file's text.</param>
     /// <param name="channel">Which releases to consider (<see cref="PackageChannel.Choose"/>).</param>
     /// <returns>The release, or <see langword="null"/> when the channel offers none.</returns>
-    /// <exception cref="UpdateException">Not the plugin's channel file, or a newer format.</exception>
-    public static ReleaseInfo? FromChannel(string json, UpdateChannel channel) =>
-        PackageChannel.Choose(PackageChannel.Parse(json, ProductId), channel) is { } release ? ToRelease(release) : null;
+    /// <exception cref="UpdateException">
+    /// Not the plugin's channel file, a newer format, or an entry the channel reads without a usable version (a typo in
+    /// the file must not look like "up to date").
+    /// </exception>
+    public static ReleaseInfo? FromChannel(string json, UpdateChannel channel)
+    {
+        var releases = PackageChannel.Parse(json, ProductId);
+        var root = JObject.Parse(json);
+        if (Unreadable(root, "stable", releases.Stable)
+            || (channel == UpdateChannel.PreRelease && Unreadable(root, "beta", releases.Beta)))
+        {
+            throw new UpdateException("the update channel has an entry without a usable version");
+        }
+
+        return PackageChannel.Choose(releases, channel) is { } release ? ToRelease(release) : null;
+    }
+
+    /// <summary>
+    /// The release page of a version in the packages repo: where the notice sends the user when the channel gave none.
+    /// </summary>
+    /// <param name="version">The version.</param>
+    /// <returns>The address.</returns>
+    public static Uri ReleasePageUrl(SemanticVersion version) =>
+        new($"https://github.com/{PackageChannel.Repository}/releases/tag/{ProductId}-v{version}");
 
     /// <summary>
     /// The release of a channel entry. Its zip is offered only at <see cref="PackageUrl"/>: the right tag and file name.
@@ -77,25 +99,31 @@ public static class PluginReleases
     public static ReleaseInfo ToRelease(PackageRelease release)
     {
         var expected = PackageUrl(release.Version);
+        var page = release.PageUrl ?? ReleasePageUrl(release.Version);
         if (release.DownloadUrl is null)
         {
-            return new ReleaseInfo(release.Version, release.PageUrl, null, release.Version.IsPreRelease, release.CannotInstallReason);
+            return new ReleaseInfo(release.Version, page, null, release.Version.IsPreRelease, release.CannotInstallReason);
         }
 
         if (!string.Equals(release.DownloadUrl.AbsoluteUri, expected.AbsoluteUri, StringComparison.Ordinal))
         {
             return new ReleaseInfo(
                 release.Version,
-                release.PageUrl,
+                page,
                 null,
                 release.Version.IsPreRelease,
                 $"the channel points to a download that is not {PackageName(release.Version)}");
         }
 
+        // The download always goes to the address built here, never the channel's own spelling of it.
         return new ReleaseInfo(
             release.Version,
-            release.PageUrl,
+            page,
             new ReleaseAsset(PackageName(release.Version), expected, release.Size, release.Sha256),
             release.Version.IsPreRelease);
     }
+
+    /// <summary>Whether an entry is in the file but the channel could not read a version from it.</summary>
+    private static bool Unreadable(JObject root, string name, PackageRelease? read) =>
+        read is null && root[name] is { Type: not JTokenType.Null };
 }

@@ -7,8 +7,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
 ### Changed
 - The plugin page looks for updates in the [DevDogs.TruckSimulator packages
   repo](https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator) (its update channel file) instead of this
-  repository's releases, and installs from there. No GitHub API calls, so no rate limit; the same size and checksum
-  checks as before. Stable and Pre-release work as before (docs/adr/ADR-0011).
+  repository's releases, and installs from there. No GitHub API calls, so its rate limit no longer applies; the same
+  size and checksum checks as before. Stable and Pre-release work as before (docs/adr/ADR-0011).
 
 ## [1.10.0] - 2026-12-08
 

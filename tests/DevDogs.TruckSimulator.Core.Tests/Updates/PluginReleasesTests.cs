@@ -123,6 +123,52 @@ public class PluginReleasesTests
         UpdatePackage.CannotInstallReason(release).Should().Be("the channel gives an unexpected size for the download");
     }
 
+    [Theory]
+    [InlineData("1.11")]
+    [InlineData("latest")]
+    [InlineData("")]
+    public void FromChannel_StableEntryWithoutAUsableVersion_Throws(string version)
+    {
+        var stable = Entry("1.11.0");
+        stable["version"] = version;
+
+        var parse = () => PluginReleases.FromChannel(ChannelJson(stable), UpdateChannel.Stable);
+
+        parse.Should().Throw<UpdateException>().WithMessage("the update channel has an entry without a usable version");
+    }
+
+    [Fact]
+    public void FromChannel_BetaEntryWithoutAUsableVersion_FailsOnlyThePreReleaseChannel()
+    {
+        var beta = Entry("1.11.0-dev.1");
+        beta["version"] = "1.11-dev";
+        var json = ChannelJson(Entry("1.10.0"), beta);
+
+        PluginReleases.FromChannel(json, UpdateChannel.Stable)!.Version.ToString().Should().Be("1.10.0");
+        var preRelease = () => PluginReleases.FromChannel(json, UpdateChannel.PreRelease);
+        preRelease.Should().Throw<UpdateException>().WithMessage("the update channel has an entry without a usable version");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("https://example.com/notes")]
+    public void FromChannel_NoReleasePageInThePackagesRepo_LinksTheVersionsReleasePage(string? notes)
+    {
+        var entry = Entry("1.11.0");
+        if (notes is null)
+        {
+            entry.Remove("notes");
+        }
+        else
+        {
+            entry["notes"] = notes;
+        }
+
+        var release = PluginReleases.FromChannel(ChannelJson(entry), UpdateChannel.Stable)!;
+
+        release.PageUrl!.ToString().Should().Be("https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/tag/trucksimulator-v1.11.0");
+    }
+
     [Fact]
     public void FromChannel_AnotherProductsChannel_Throws()
     {

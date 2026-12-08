@@ -1,7 +1,7 @@
 # ADR-0009: Update the plugin from its own page, from GitHub releases
 
 **Date:** 2026-12-08
-**Status:** accepted
+**Status:** accepted; the update source is amended by ADR-0011 (1.11.0: the channel file in the packages repository)
 **Deciders:** DevilDogTG (maintainer)
 
 ## Context

@@ -48,7 +48,7 @@ Option B.
 - One installer per AppDomain (like the updater), so a page built again cannot install twice. Channel reading, the
   package check, the install and the presence are in Core (`AddOns/`, unit-tested); the card is `UI/AddOnUpdates`.
 - This plugin's own updates still come from its GitHub releases (ADR-0009); moving them to the packages repo is a
-  separate step.
+  separate step (done in 1.11.0, ADR-0011).
 
 ## Consequences
 **Easier:** players see every DevDogs plugin's updates on one tab, and find and install Navigation Dash without

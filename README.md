@@ -8,7 +8,9 @@ menu as **Truck Simulator**.
 
 ## Install
 
-1. Download `DevDogs.TruckSimulator-<version>.zip` from the releases page.
+1. Download `DevDogs.TruckSimulator-<version>.zip` from the newest `trucksimulator-v*` release in the
+   [packages repo](https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/tree/main/products/trucksimulator)
+   (or from this repository's releases page).
 2. Close SimHub.
 3. Extract the zip into the SimHub folder, next to `SimHubWPF.exe` (usually `C:\Program Files (x86)\SimHub`).
 4. Start SimHub and enable **DevDogs Truck Simulator** when SimHub asks.
@@ -18,18 +20,24 @@ To uninstall, close SimHub and delete the `DevDogs.TruckSimulator.*` files from 
 ## Updates
 
 From 1.6.0 the plugin page tells you when a newer release is out: the first time you open it in a SimHub
-session, it asks GitHub for the newest release and shows a notice above the tabs. Nothing is installed until
-you click **Install**: the plugin downloads the release zip, checks it against GitHub's SHA-256, puts the new
-files in place (the running version keeps working) and offers **Restart SimHub** to start using it. A new major
-version also warns that it renames or removes properties, so dashboards may need changes.
+session, it looks for the newest release and shows a notice above the tabs. Nothing is installed until you click
+**Install**: the plugin downloads the release zip, checks its size and SHA-256, puts the new files in place (the
+running version keeps working) and offers **Restart SimHub** to start using it. A new major version also warns that
+it renames or removes properties, so dashboards may need changes.
+
+From 1.11.0 the page looks in the [DevDogs.TruckSimulator packages
+repo](https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator) (the plugin's update channel file there) and
+downloads from its releases; 1.6.0 to 1.10.0 read this repository's releases, which keep being published too
+([ADR-0011](docs/adr/ADR-0011-update-from-the-packages-repository.md)).
 
 Turn the check off with *Check for updates when this page opens* in Settings; **Check now** works either way.
 If the page cannot install a release (for example the SimHub folder is not writable), its notice links the
-release page for a manual install. Design: [ADR-0009](docs/adr/ADR-0009-update-from-github-releases.md).
+release page for a manual install. Design: [ADR-0009](docs/adr/ADR-0009-update-from-github-releases.md),
+[ADR-0011](docs/adr/ADR-0011-update-from-the-packages-repository.md).
 
 From 1.7.0, *Update channel* in Settings picks what the page offers. **Stable** (the default) offers releases
-only. **Pre-release** also offers pre-releases, test builds of the next version published on GitHub as
-pre-releases, and the release that follows them; the notice names them, for example *Pre-release 1.7.0-dev.2 is
+only. **Pre-release** also offers pre-releases, test builds of the next version published as pre-releases (the
+packages repo's beta channel from 1.11.0), and the release that follows them; the notice names them, for example *Pre-release 1.7.0-dev.2 is
 available*. Pre-releases can have bugs. Neither channel installs an older version: after switching back to
 Stable you keep the pre-release until a newer release is out. Versions before 1.7.0 offer releases only.
 

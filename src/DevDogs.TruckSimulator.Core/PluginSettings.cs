@@ -15,9 +15,6 @@ public sealed class PluginSettings
     /// <summary>Gets or sets the average wear percentage above which <c>Damage.WearWarning</c> turns on.</summary>
     public int WearWarningLevel { get; set; } = 5;
 
-    /// <summary>Gets or sets a value indicating whether dashboards should show metric units.</summary>
-    public bool DashUnitMetric { get; set; }
-
     /// <summary>Gets or sets the language code used for city and country names, for example <c>en_gb</c>.</summary>
     public string LocalisationLanguage { get; set; } = "en_gb";
 

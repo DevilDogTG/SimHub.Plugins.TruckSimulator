@@ -21,20 +21,22 @@ public class RadarSectionTests
     /// Drives straight through the Berlin camera, recording every update's published values.
     /// </summary>
     /// <param name="heading">Compass heading of the drive; default: the camera's facing.</param>
+    /// <param name="metric">Dashboards show metric units (<see cref="RadarSection.Distance"/> in metres, else miles).</param>
     private static (FakeSectionHost Host, List<Dictionary<string, object>> Frames) DriveThroughBerlin(
         PluginSettings settings,
         TruckGame game = TruckGame.Ets2,
         float speedMph = 33f,
         float limitMph = 31f,
         double startMetres = 450,
-        double? heading = null)
+        double? heading = null,
+        bool metric = true)
     {
         var radians = (heading ?? _berlinCamera.Facing!.Value) * Math.PI / 180;
         var (dirX, dirZ) = (Math.Sin(radians), -Math.Cos(radians));
         const double speed = 15;
         const double dt = 1.0 / 60;
         var host = new FakeSectionHost();
-        var section = new RadarSection(settings, CameraDatabase.LoadEmbedded);
+        var section = new RadarSection(settings, () => metric, CameraDatabase.LoadEmbedded);
         section.Register(host);
         var frames = new List<Dictionary<string, object>>();
 
@@ -98,7 +100,7 @@ public class RadarSectionTests
     [Fact]
     public void DriveThrough_BerlinCamera_AlertStartsNearAlertDistanceWithCameraModel()
     {
-        var (_, frames) = DriveThroughBerlin(new PluginSettings { DashUnitMetric = true });
+        var (_, frames) = DriveThroughBerlin(new PluginSettings(), metric: true);
 
         var first = frames.First(f => (bool)f[RadarSection.CameraAhead]);
 
@@ -119,7 +121,7 @@ public class RadarSectionTests
         var radians = heading * Math.PI / 180;
         var (dirX, dirZ) = (Math.Sin(radians), -Math.Cos(radians));
         var host = new FakeSectionHost();
-        var section = new RadarSection(new PluginSettings(), CameraDatabase.LoadEmbedded);
+        var section = new RadarSection(new PluginSettings(), () => true, CameraDatabase.LoadEmbedded);
         section.Register(host);
         var alerting = new List<Dictionary<string, object>>();
 
@@ -146,7 +148,7 @@ public class RadarSectionTests
     [Fact]
     public void DriveThrough_Imperial_PublishesDistanceInMiles()
     {
-        var (_, frames) = DriveThroughBerlin(new PluginSettings { DashUnitMetric = false });
+        var (_, frames) = DriveThroughBerlin(new PluginSettings(), metric: false);
 
         var first = frames.First(f => (bool)f[RadarSection.CameraAhead]);
 

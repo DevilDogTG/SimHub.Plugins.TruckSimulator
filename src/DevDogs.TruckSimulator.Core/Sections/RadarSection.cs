@@ -9,10 +9,14 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 /// Warns when a fining speed camera or a police speed trap (ATS) is ahead of the truck. Both come from
 /// the database built into the plugin for the running game; a game without one simply never alerts.
 /// </summary>
-/// <param name="settings">Supplies the alert distance, cone angle, over-speed margin and display unit.</param>
+/// <param name="settings">Supplies the alert distance, cone angle and over-speed margin.</param>
+/// <param name="metric">
+/// Returns whether <see cref="Distance"/> is in metres (else miles): <see cref="DashboardSection.Metric"/>.
+/// </param>
 /// <param name="databases">Returns the camera database for a game, or <see langword="null"/> when there is none.</param>
 public sealed class RadarSection(
     PluginSettings settings,
+    Func<bool> metric,
     Func<TruckGame, CameraDatabase?> databases) : ITelemetrySection
 {
     /// <summary>Property: a camera or a police speed trap is ahead within the alert distance and cone.</summary>
@@ -140,7 +144,7 @@ public sealed class RadarSection(
         output.SetProperty(Kind, camera?.Kind.ToString() ?? "");
         output.SetProperty(TrapAhead, camera?.Kind == SpeedCameraKind.Trap);
         output.SetProperty(DistanceMeters, reading.Distance);
-        output.SetProperty(Distance, settings.DashUnitMetric ? reading.Distance : reading.Distance / MetresPerMile);
+        output.SetProperty(Distance, metric() ? reading.Distance : reading.Distance / MetresPerMile);
         output.SetProperty(CameraModel, camera?.Model ?? "");
         output.SetProperty(OverSpeed, ahead && limit > 0 && telemetry.Truck.SpeedMph > limit + settings.OverSpeedMargin);
 

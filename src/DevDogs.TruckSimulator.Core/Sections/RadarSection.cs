@@ -8,7 +8,8 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 
 /// <summary>
 /// Warns when a fining speed camera or a police speed trap (ATS) is ahead of the truck. Both come from
-/// the database built into the plugin for the running game; a game without one simply never alerts.
+/// the running game's camera list: the one built from the player's game when there is one, else the one built into
+/// the plugin (docs/adr/ADR-0012); a game without either simply never alerts.
 /// </summary>
 /// <param name="settings">Supplies the alert distance, cone angle, over-speed margins and the "Units" setting.</param>
 /// <param name="fromProfile">
@@ -18,7 +19,10 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 /// <param name="metric">
 /// Returns whether <see cref="Distance"/> is in metres (else miles): <see cref="DashboardSection.Metric"/>.
 /// </param>
-/// <param name="databases">Returns the camera database for a game, or <see langword="null"/> when there is none.</param>
+/// <param name="databases">
+/// Returns the camera list a game uses now, or <see langword="null"/> when there is none; called on every update, so it
+/// must be cheap (<see cref="CameraLists.For"/>). A different list is taken while nothing is alerting.
+/// </param>
 public sealed class RadarSection(
     PluginSettings settings,
     Func<UnitOptions?> fromProfile,
@@ -57,6 +61,9 @@ public sealed class RadarSection(
 
     /// <summary>Debug property: the game version the camera database was extracted from.</summary>
     public const string DebugGameVersion = "Radar.Debug.GameVersion";
+
+    /// <summary>Debug property: which camera list is in use: <c>built</c> (from the player's game) or <c>built-in</c>; empty when none.</summary>
+    public const string DebugListSource = "Radar.Debug.ListSource";
 
     /// <summary>Debug property: the truck's world X, in metres.</summary>
     public const string DebugTruckX = "Radar.Debug.TruckX";
@@ -103,6 +110,7 @@ public sealed class RadarSection(
         host.AddEvent(RadarCameraPassed);
         host.AddProperty(DebugCamerasLoaded, 0);
         host.AddProperty(DebugGameVersion, "");
+        host.AddProperty(DebugListSource, "");
         host.AddProperty(DebugTruckX, 0d);
         host.AddProperty(DebugTruckZ, 0d);
         host.AddProperty(DebugNearestDistance, 0d);
@@ -156,6 +164,7 @@ public sealed class RadarSection(
 
         output.SetProperty(DebugCamerasLoaded, database?.Cameras.Count ?? 0);
         output.SetProperty(DebugGameVersion, database?.GameVersion ?? "");
+        output.SetProperty(DebugListSource, database is null ? "" : database.IsBuilt ? "built" : "built-in");
         output.SetProperty(DebugTruckX, telemetry.Truck.Position.X);
         output.SetProperty(DebugTruckZ, telemetry.Truck.Position.Z);
         output.SetProperty(DebugNearestDistance, reading.NearestDistance);
@@ -177,19 +186,22 @@ public sealed class RadarSection(
     };
 
     /// <summary>
-    /// Gets the database and detector for a game, loading the database on first use.
+    /// Gets the database and detector for a game. A new list (a build finished) gets a new detector, but only while
+    /// nothing is alerting: the detector keeps the truck's direction and the alert, so switching mid-alert would fire
+    /// <see cref="RadarCameraPassed"/> and <see cref="RadarCameraAhead"/> for the same camera.
     /// </summary>
     /// <param name="game">The running game.</param>
     /// <returns>The database and detector; both <see langword="null"/> when the game has no database.</returns>
     private (CameraDatabase? Database, RadarDetector? Detector) ForGame(TruckGame game)
     {
-        if (!_byGame.TryGetValue(game, out var entry))
+        var database = databases(game);
+        if (_byGame.TryGetValue(game, out var entry) && (ReferenceEquals(entry.Database, database) || _alerting is not null))
         {
-            var database = databases(game);
-            entry = (database, database is null ? null : new RadarDetector(database.Cameras));
-            _byGame[game] = entry;
+            return entry;
         }
 
+        entry = (database, database is null ? null : new RadarDetector(database.Cameras));
+        _byGame[game] = entry;
         return entry;
     }
 }

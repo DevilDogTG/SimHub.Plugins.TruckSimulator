@@ -47,6 +47,13 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     /// </summary>
     private static readonly Lazy<NavigationDashInstaller?> SharedNavigationDashInstaller = new(CreateNavigationDashInstaller);
 
+    /// <summary>
+    /// Gets the camera list each game uses: built from the player's game when there is one, else built in
+    /// (docs/adr/ADR-0012). Shared like the updater, since SimHub creates the plugin again on each game switch.
+    /// </summary>
+    internal static CameraLists RadarLists { get; } =
+        new(CameraLists.DefaultStoreRoot, CameraDatabase.LoadEmbedded, () => DateTime.UtcNow, TimeSpan.FromSeconds(2));
+
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
     private readonly ProfileConfigWatcher _profileConfig = new();
@@ -109,7 +116,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new LightsSection(Settings, () => _profileConfig.Value),
             new LocalisationSection(EmptyCityNameSource.Instance),
             new NavigationSection(),
-            new RadarSection(Settings, () => _profileConfig.Units, () => _dashboard.Metric, CameraDatabase.LoadEmbedded),
+            new RadarSection(Settings, () => _profileConfig.Units, () => _dashboard.Metric, RadarLists.For),
             new UnitsSection(Settings, () => _profileConfig.Units),
             _recording,
         ];

@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- An over-speed margin in km/h (default 5), next to the one in mph (default 3), in one row of the Settings tab.
+
+### Changed
+- `Job.OverSpeedLimit`, `Job.OverSpeedLimitPercentage` and `Radar.OverSpeed` use the margin for the speed unit of
+  the "Units" setting (the game's own on Auto-detect): km/h or mph. Before, the single margin was always mph. A saved
+  margin is kept as the mph one; on a metric game the km/h margin (5 km/h unless changed) applies.
+
 ## [1.8.0] - 2026-12-08
 
 ### Changed

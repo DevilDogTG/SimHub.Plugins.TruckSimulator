@@ -59,3 +59,15 @@ said imperial and `Radar.Distance` was in miles.
   change, so a new choice in the game or the setting is never shown the other way round.
 - The checkbox ("Display dash units in metric", `DashUnitMetric`) is removed; a saved value is ignored.
 - No property or action is renamed or removed, so this is a minor version.
+
+## Amendment (2026-12-08): an over-speed margin per speed unit (1.9.0)
+The over-speed margin was a single number in mph (`SpeedMph` against `SpeedLimitMph` + margin) whatever "Units" said.
+Speed has only two units, so there is a margin for each rather than one number read in the unit in use: both stay
+round numbers, a saved value needs no conversion, and switching the game's units keeps each margin as set.
+- Settings `OverSpeedMarginKmh` (default 5, -15..15) and `OverSpeedMarginMph` (default 3, -10..10), one page row.
+  The mph margin keeps the old saved key `OverSpeedMargin`, so a saved margin keeps its meaning (it was mph).
+- `Job.OverSpeedLimit`, `Job.OverSpeedLimitPercentage` and `Radar.OverSpeed` use the margin for the resolved speed
+  unit (`g_mph`, or the preset; unknown is Europe, so km/h), compared in mph: the km/h margin is divided by
+  1.609344.
+- The margin follows the "Units" setting, not `Dashboard.DisplayUnitMetric`: `SwitchDisplayUnit` must not change
+  which margin applies.

@@ -39,7 +39,7 @@ Requires SimHub 9.x on Windows.
 
 Open **Truck Simulator** in SimHub's left menu:
 
-- **Settings:** over-speed margin, wear warning level, automatic high beams (Auto-detect / Always on /
+- **Settings:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level, automatic high beams (Auto-detect / Always on /
   Always off), units (Auto-detect / Europe / UK / USA, also metric or imperial dashboard units), and the speed-camera radar's alert distance, cone
   angle and "only cameras facing my direction" filter, and the update check and channel (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
@@ -120,7 +120,7 @@ region preset. The currency list and rates are the game's own (`def/economy_data
 |---|---|---|
 | `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`. |
 | `Job.InProgress` | bool | The game reports that a job is active. |
-| `Job.OverSpeedLimit` | bool | Speed is above the road's limit plus the over-speed margin setting. |
+| `Job.OverSpeedLimit` | bool | Speed is above the road's limit plus the over-speed margin: the km/h or the mph one, for the speed unit of the **Units** setting (the game's own on Auto-detect). |
 | `Job.OverSpeedLimitPercentage` | number | 0–1: position of the speed between the limit and the limit plus the margin. |
 | `Job.NextRestWarning` | bool | Less than one in-game hour until the driver must rest. |
 | `Job.RemainingDeliveryTime.Time.Days` / `.Hours` / `.Minutes` | number | Delivery time left, split into days, hours (0–23) and minutes (0–59). |
@@ -151,7 +151,7 @@ drives the game fined about 25 m before the camera, so the default 350 m alert g
 | `Radar.Distance` | number | Distance to it: metres or miles, as `Dashboard.DisplayUnitMetric` says; 0 when none. |
 | `Radar.DistanceMeters` | number | Distance to it in metres, whatever the units. |
 | `Radar.CameraModel` | text | The camera or trap model, for example `speed_camera_ch` or `police_sc`. |
-| `Radar.OverSpeed` | bool | A camera is ahead and you are above the limit plus the over-speed margin. |
+| `Radar.OverSpeed` | bool | A camera is ahead and you are above the limit plus the over-speed margin (as `Job.OverSpeedLimit`). |
 | `Radar.Debug.*` | | Cameras loaded, database game version, truck X/Z, nearest camera (any direction) with distance, model and facing angle, alert counters. |
 
 The radar holds an alert until the camera is alongside, lets a nearer camera take over, and keeps the

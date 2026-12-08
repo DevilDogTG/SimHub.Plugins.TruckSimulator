@@ -81,7 +81,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         RemoveUpdateLeftovers();
         _bridge = new SimHubSectionBridge(pluginManager, GetType(), _monitor);
 
-        _dashboard = new DashboardSection(Settings);
+        _dashboard = new DashboardSection(Settings, () => _profileConfig.Units);
 
         // SimHub returns its storage path relative to its install folder; resolve it so the log and the
         // settings page show where recordings really are.
@@ -102,7 +102,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new LightsSection(Settings, () => _profileConfig.Value),
             new LocalisationSection(EmptyCityNameSource.Instance),
             new NavigationSection(),
-            new RadarSection(Settings, CameraDatabase.LoadEmbedded),
+            new RadarSection(Settings, () => _dashboard.Metric, CameraDatabase.LoadEmbedded),
             new UnitsSection(Settings, () => _profileConfig.Units),
             _recording,
         ];
@@ -126,8 +126,9 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         PluginManager pluginManager,
         ref GameData data)
     {
-        _dashboard.Update(_bridge);
+        // The game first: the dashboard section reads the loaded profile's units.
         _profileConfig.SetGame(data.GameRunning ? TruckGames.FromSimHubName(data.GameName) : TruckGame.Unknown);
+        _dashboard.Update(_bridge);
 
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
         if (_monitor.Enabled)

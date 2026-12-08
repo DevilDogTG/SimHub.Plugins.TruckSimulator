@@ -45,7 +45,6 @@
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
-                <RowDefinition Height="40" />
                 <RowDefinition Height="48" />
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
@@ -71,60 +70,56 @@
               <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
                          Text="{Binding Settings.WearWarningLevel}" />
 
-              <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Display dash units in metric" />
-              <CheckBox Grid.Row="2" Grid.Column="1" VerticalAlignment="Center"
-                        IsChecked="{Binding Settings.DashUnitMetric, Mode=TwoWay}" />
-
-              <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Automatic high beams"
+              <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Automatic high beams"
                          ToolTip="Sets Lights.AutoHighBeam. Auto-detect reads the game's &quot;Automatic high beams&quot; option from the loaded profile. Pick Always on or Always off if the plugin can't find your profile or picks the wrong one." />
-              <ComboBox x:Name="AutoHighBeamBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
+              <ComboBox x:Name="AutoHighBeamBox" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center"
                         SelectedValuePath="Value" DisplayMemberPath="Label"
                         SelectedValue="{Binding Settings.AutoHighBeam, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="Units"
-                         ToolTip="Sets Units.*. Auto-detect reads the game's Regional settings (length, weight, temperature, volume, consumption, pressure, currency) from the loaded profile. Pick a region preset if the plugin can't find your profile or picks the wrong one." />
-              <ComboBox x:Name="UnitsBox" Grid.Row="4" Grid.Column="1" VerticalAlignment="Center"
+              <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Units"
+                         ToolTip="Sets Units.*, and metric or imperial for Dashboard.DisplayUnitMetric and Radar.Distance. Auto-detect reads the game's Regional settings (length, weight, temperature, volume, consumption, pressure, currency) from the loaded profile. Pick a region preset if the plugin can't find your profile or picks the wrong one." />
+              <ComboBox x:Name="UnitsBox" Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
                         SelectedValuePath="Value" DisplayMemberPath="Label"
                         SelectedValue="{Binding Settings.Units, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="5" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
+              <TextBlock Grid.Row="4" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
                          Text="SPEED-CAMERA RADAR (ETS2)" FontWeight="Bold" />
 
-              <TextBlock Grid.Row="6" VerticalAlignment="Center" Text="Alert distance (m)"
+              <TextBlock Grid.Row="5" VerticalAlignment="Center" Text="Alert distance (m)"
                          ToolTip="How far ahead a speed camera starts Radar.CameraAhead. The alert holds for 50 m more." />
-              <Slider Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Minimum="100" Maximum="1000"
+              <Slider Grid.Row="5" Grid.Column="1" VerticalAlignment="Center" Minimum="100" Maximum="1000"
                       IsSnapToTickEnabled="True" TickFrequency="10"
                       Value="{Binding Settings.RadarAlertDistance, Mode=TwoWay}" />
-              <TextBlock Grid.Row="6" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+              <TextBlock Grid.Row="5" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
                          Text="{Binding Settings.RadarAlertDistance}" />
 
-              <TextBlock Grid.Row="7" VerticalAlignment="Center" Text="Cone angle (degrees)"
+              <TextBlock Grid.Row="6" VerticalAlignment="Center" Text="Cone angle (degrees)"
                          ToolTip="How far to either side of the travel direction a camera still counts as ahead. Wider catches bends but also parallel roads." />
-              <Slider Grid.Row="7" Grid.Column="1" VerticalAlignment="Center" Minimum="5" Maximum="60"
+              <Slider Grid.Row="6" Grid.Column="1" VerticalAlignment="Center" Minimum="5" Maximum="60"
                       IsSnapToTickEnabled="True" TickFrequency="1"
                       Value="{Binding Settings.RadarConeAngle, Mode=TwoWay}" />
-              <TextBlock Grid.Row="7" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+              <TextBlock Grid.Row="6" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
                          Text="{Binding Settings.RadarConeAngle}" />
 
-              <TextBlock Grid.Row="8" VerticalAlignment="Center" Text="Only cameras facing my direction"
+              <TextBlock Grid.Row="7" VerticalAlignment="Center" Text="Only cameras facing my direction"
                          ToolTip="Cameras fine only traffic travelling the way they face. Off: alert for every camera ahead, including the opposite carriageway." />
-              <CheckBox Grid.Row="8" Grid.Column="1" VerticalAlignment="Center"
+              <CheckBox Grid.Row="7" Grid.Column="1" VerticalAlignment="Center"
                         IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="9" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
+              <TextBlock Grid.Row="8" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
                          Text="UPDATES" FontWeight="Bold" />
 
-              <TextBlock Grid.Row="10" VerticalAlignment="Center" Text="Check for updates when this page opens"
+              <TextBlock Grid.Row="9" VerticalAlignment="Center" Text="Check for updates when this page opens"
                          ToolTip="Once per SimHub session, asks GitHub for the newest release of the update channel and shows it above the tabs. It is installed only when you click Install." />
-              <StackPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <StackPanel Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <CheckBox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
                 <Button x:Name="CheckNowButton" Content="Check now" MinWidth="90" Padding="12,4" Margin="16,0,0,0"
                         Click="CheckNowButton_Click" />
               </StackPanel>
 
-              <TextBlock Grid.Row="11" VerticalAlignment="Center" Text="Update channel"
+              <TextBlock Grid.Row="10" VerticalAlignment="Center" Text="Update channel"
                          ToolTip="Stable offers releases only. Pre-release also offers pre-releases (test builds of the next version, which can have bugs), and the release that follows them. Neither installs an older version: after switching back to Stable you keep the pre-release until a newer release is out." />
-              <ComboBox x:Name="UpdateChannelBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center"
+              <ComboBox x:Name="UpdateChannelBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center"
                         SelectedValuePath="Value" DisplayMemberPath="Label"
                         SelectedValue="{Binding Settings.UpdateChannel, Mode=TwoWay}"
                         SelectionChanged="UpdateChannelBox_SelectionChanged" />

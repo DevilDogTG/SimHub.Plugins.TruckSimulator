@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.8.0] - 2026-12-08
 
 ### Changed
 - `Dashboard.DisplayUnitMetric` and `Radar.Distance` follow the "Units" setting: metric when it (or, on

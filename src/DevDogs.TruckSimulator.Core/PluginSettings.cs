@@ -1,4 +1,5 @@
 using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Updates;
 
 namespace DevDogs.TruckSimulator.Core;
 
@@ -49,4 +50,10 @@ public sealed class PluginSettings
     /// in a SimHub session (docs/adr/ADR-0009). "Check now" works either way.
     /// </summary>
     public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets which releases the plugin page offers: releases only (default), or pre-releases (dev builds) too
+    /// (docs/adr/ADR-0009).
+    /// </summary>
+    public UpdateChannel UpdateChannel { get; set; } = UpdateChannel.Stable;
 }

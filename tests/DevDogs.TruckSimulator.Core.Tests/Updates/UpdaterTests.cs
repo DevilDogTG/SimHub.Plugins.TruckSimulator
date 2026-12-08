@@ -10,13 +10,15 @@ public class UpdaterTests
 
     private const string LatestUrl = "https://api.github.com/repos/DevilDogTG/SimHub.Plugins.TruckSimulator/releases/latest";
 
+    private const string ReleasesUrl = "https://api.github.com/repos/DevilDogTG/SimHub.Plugins.TruckSimulator/releases?per_page=30";
+
     [Fact]
     public async Task CheckAsync_NewerRelease_IsAvailable()
     {
         using var folder = PluginFolder();
         var (updater, http) = Create(folder, "1.5.0", _ => FakeHttp.Json(ReleaseJson("v1.6.0")));
 
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.Available);
         updater.Status.Release!.Version.ToString().Should().Be("1.6.0");
@@ -33,7 +35,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, "1.5.0", _ => FakeHttp.Json(ReleaseJson("v2.0.0")));
 
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         updater.Status.IsBreaking.Should().BeTrue();
     }
@@ -46,7 +48,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, installed, _ => FakeHttp.Json(ReleaseJson(latest)));
 
-        await updater.CheckAsync(manual: true, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.UpToDate);
         updater.Status.Release.Should().BeNull();
@@ -59,7 +61,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, "1.5.0-updatetest.1", _ => FakeHttp.Json(ReleaseJson("v1.5.0")));
 
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.Available);
     }
@@ -70,7 +72,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, "1.5.0", _ => new HttpResponseMessage(HttpStatusCode.NotFound));
 
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.UpToDate);
     }
@@ -81,7 +83,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, "1.5.0", _ => new HttpResponseMessage(HttpStatusCode.Forbidden));
 
-        await updater.CheckAsync(manual: true, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.CheckFailed);
         updater.Status.Error.Should().StartWith("GitHub refused the request");
@@ -93,7 +95,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, "1.5.0", _ => throw new HttpRequestException("No such host is known."));
 
-        await updater.CheckAsync(manual: true, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.CheckFailed);
         updater.Status.Error.Should().Be("could not reach GitHub (No such host is known.)");
@@ -105,7 +107,7 @@ public class UpdaterTests
         using var folder = PluginFolder();
         var (updater, _) = Create(folder, "1.5.0", _ => throw new InvalidOperationException("broken handler"));
 
-        await updater.CheckAsync(manual: true, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.CheckFailed);
         updater.Status.Error.Should().Be("InvalidOperationException: broken handler");
@@ -118,7 +120,7 @@ public class UpdaterTests
         var (updater, _) = Create(folder, "1.5.0", r => r.RequestUri!.Host == "api.github.com"
             ? FakeHttp.Json(ReleaseJson("v1.6.0"))
             : throw new InvalidOperationException("broken handler"));
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         await updater.InstallAsync(Ct);
 
@@ -134,7 +136,7 @@ public class UpdaterTests
         var stages = new List<UpdateStage>();
         updater.StatusChanged += (_, _) => stages.Add(updater.Status.Stage);
 
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         stages.Should().Equal(UpdateStage.Checking, UpdateStage.Available);
     }
@@ -147,7 +149,7 @@ public class UpdaterTests
         var (updater, http) = Create(folder, "1.5.0", r => r.RequestUri!.Host == "api.github.com"
             ? FakeHttp.Json(ReleaseJson("v1.6.0", zip))
             : FakeHttp.Bytes(zip));
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         await updater.InstallAsync(Ct);
 
@@ -165,7 +167,7 @@ public class UpdaterTests
         var (updater, _) = Create(folder, "1.5.0", r => r.RequestUri!.Host == "api.github.com"
             ? FakeHttp.Json(ReleaseJson("v1.6.0", zip))
             : FakeHttp.Bytes(other));
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         await updater.InstallAsync(Ct);
 
@@ -180,7 +182,7 @@ public class UpdaterTests
     {
         using var folder = PluginFolder();
         var (updater, http) = Create(folder, "1.5.0", _ => FakeHttp.Json(ReleaseJson("v1.5.0")));
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
 
         await updater.InstallAsync(Ct);
 
@@ -196,13 +198,128 @@ public class UpdaterTests
         var (updater, http) = Create(folder, "1.5.0", r => r.RequestUri!.Host == "api.github.com"
             ? FakeHttp.Json(ReleaseJson("v1.6.0", zip))
             : FakeHttp.Bytes(zip));
-        await updater.CheckAsync(manual: false, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
         await updater.InstallAsync(Ct);
 
-        await updater.CheckAsync(manual: true, Ct);
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
 
         updater.Status.Stage.Should().Be(UpdateStage.Installed);
         http.Requests.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task CheckAsync_PreReleaseChannel_OffersTheHighestVersionNotTheNewest()
+    {
+        using var folder = PluginFolder();
+        var (updater, http) = Create(folder, "1.6.1", _ => FakeHttp.Json(ReleasesJson(
+            ReleaseJson("v1.6.2"),
+            ReleaseJson("v1.7.0-dev.2", prerelease: true),
+            ReleaseJson("v1.7.0-dev.1", prerelease: true),
+            ReleaseJson("v1.6.1"))));
+
+        await updater.CheckAsync(UpdateChannel.PreRelease, manual: false, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.Available);
+        updater.Status.Release!.Version.ToString().Should().Be("1.7.0-dev.2");
+        updater.Status.Release.IsPreRelease.Should().BeTrue();
+        updater.Status.Channel.Should().Be(UpdateChannel.PreRelease);
+        http.Requests.Single().RequestUri!.ToString().Should().Be(ReleasesUrl);
+    }
+
+    [Fact]
+    public async Task CheckAsync_PreReleaseChannel_OffersTheReleaseThatFollowsThePreRelease()
+    {
+        using var folder = PluginFolder();
+        var (updater, _) = Create(folder, "1.7.0-dev.2", _ => FakeHttp.Json(ReleasesJson(
+            ReleaseJson("v1.7.0"),
+            ReleaseJson("v1.7.0-dev.2", prerelease: true))));
+
+        await updater.CheckAsync(UpdateChannel.PreRelease, manual: false, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.Available);
+        updater.Status.Release!.Version.ToString().Should().Be("1.7.0");
+        updater.Status.Release.IsPreRelease.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CheckAsync_PreReleaseChannel_SkipsDrafts()
+    {
+        using var folder = PluginFolder();
+        var (updater, _) = Create(folder, "1.6.1", _ => FakeHttp.Json(ReleasesJson(
+            ReleaseJson("v1.7.0-dev.3", prerelease: true, draft: true),
+            ReleaseJson("v1.7.0-dev.2", prerelease: true))));
+
+        await updater.CheckAsync(UpdateChannel.PreRelease, manual: false, Ct);
+
+        updater.Status.Release!.Version.ToString().Should().Be("1.7.0-dev.2");
+    }
+
+    [Fact]
+    public async Task CheckAsync_PreReleaseChannelWithoutReleases_IsUpToDate()
+    {
+        using var folder = PluginFolder();
+        var (updater, _) = Create(folder, "1.6.1", _ => FakeHttp.Json("[]"));
+
+        await updater.CheckAsync(UpdateChannel.PreRelease, manual: true, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.UpToDate);
+    }
+
+    [Fact]
+    public async Task CheckAsync_StableChannelOnAPreRelease_DoesNotGoBack()
+    {
+        using var folder = PluginFolder();
+        var (updater, http) = Create(folder, "1.7.0-dev.2", _ => FakeHttp.Json(ReleaseJson("v1.6.1")));
+
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.UpToDate);
+        updater.Status.Channel.Should().Be(UpdateChannel.Stable);
+        http.Requests.Single().RequestUri!.ToString().Should().Be(LatestUrl);
+    }
+
+    [Fact]
+    public async Task CheckAsync_StableChannel_IgnoresAPreReleaseTagGitHubDoesNotMark()
+    {
+        using var folder = PluginFolder();
+        var (updater, _) = Create(folder, "1.6.1", _ => FakeHttp.Json(ReleaseJson("v1.7.0-dev.1")));
+
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.UpToDate);
+    }
+
+    [Fact]
+    public async Task CheckAsync_ChannelChanged_NextCheckUsesTheNewChannel()
+    {
+        using var folder = PluginFolder();
+        var (updater, http) = Create(folder, "1.6.1", r => r.RequestUri!.AbsolutePath.EndsWith("/latest", StringComparison.Ordinal)
+            ? FakeHttp.Json(ReleaseJson("v1.6.1"))
+            : FakeHttp.Json(ReleasesJson(ReleaseJson("v1.7.0-dev.1", prerelease: true))));
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
+
+        await updater.CheckAsync(UpdateChannel.PreRelease, manual: true, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.Available);
+        updater.Status.Release!.Version.ToString().Should().Be("1.7.0-dev.1");
+        http.Requests.Select(r => r.RequestUri!.ToString()).Should().Equal(LatestUrl, ReleasesUrl);
+    }
+
+    [Fact]
+    public async Task InstallAsync_PreRelease_InstallsItsZip()
+    {
+        using var folder = PluginFolder();
+        var zip = ReleaseZip();
+        var (updater, http) = Create(folder, "1.6.1", r => r.RequestUri!.Host == "api.github.com"
+            ? FakeHttp.Json(ReleasesJson(ReleaseJson("v1.7.0-dev.1", zip, prerelease: true)))
+            : FakeHttp.Bytes(zip));
+        await updater.CheckAsync(UpdateChannel.PreRelease, manual: false, Ct);
+
+        await updater.InstallAsync(Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.Installed);
+        folder.Read(UpdatePackage.PluginDll).Should().Be("new " + UpdatePackage.PluginDll);
+        http.Requests.Last().RequestUri!.ToString().Should().EndWith("/releases/download/v1.7.0-dev.1/DevDogs.TruckSimulator-1.7.0-dev.1.zip");
     }
 
     private static (Updater Updater, FakeHttp Http) Create(TempFolder folder, string installed, Func<HttpRequestMessage, HttpResponseMessage> answer)

@@ -68,6 +68,49 @@ public class UpdateNoticeTests
             .Should().Be("Could not install version 1.6.0: could not write. Install the release by hand.");
     }
 
-    private static UpdateStatus Status(UpdateStage stage, bool manual = false, ReleaseInfo? release = null, string? error = null) =>
-        new(stage, SemVer("1.5.0"), release, error, manual);
+    [Fact]
+    public void Text_PreReleaseAvailable_NamesItAPreRelease()
+    {
+        UpdateNotice.Text(Status(UpdateStage.Available, release: PreRelease("v1.7.0-dev.1"), channel: UpdateChannel.PreRelease))
+            .Should().Be("Pre-release 1.7.0-dev.1 is available.");
+    }
+
+    [Fact]
+    public void Text_PreReleaseInstalled_NamesItAPreRelease()
+    {
+        UpdateNotice.Text(Status(UpdateStage.Installed, release: PreRelease("v1.7.0-dev.1"), channel: UpdateChannel.PreRelease))
+            .Should().Be("Pre-release 1.7.0-dev.1 is installed. Restart SimHub to start using it.");
+    }
+
+    [Fact]
+    public void Text_PreReleaseOfANewMajorVersion_WarnsAboutDashboards()
+    {
+        UpdateNotice.Text(Status(UpdateStage.Available, release: PreRelease("v2.0.0-dev.1"), channel: UpdateChannel.PreRelease))
+            .Should().Be("Pre-release 2.0.0-dev.1 is available. It renames or removes properties, so dashboards made for this version may need changes.");
+    }
+
+    [Fact]
+    public void Text_StableUpToDateOnAPreRelease_SaysTheNextNewerReleaseWillBeOffered()
+    {
+        UpdateNotice.Text(Status(UpdateStage.UpToDate, manual: true, installed: "1.7.0-dev.2"))
+            .Should().Be("You have pre-release 1.7.0-dev.2. No release is newer yet; the first one that is will be offered here.");
+    }
+
+    [Fact]
+    public void Text_PreReleaseChannelUpToDateOnAPreRelease_SaysLatest()
+    {
+        UpdateNotice.Text(Status(UpdateStage.UpToDate, manual: true, installed: "1.7.0-dev.2", channel: UpdateChannel.PreRelease))
+            .Should().Be("You have the latest version (1.7.0-dev.2).");
+    }
+
+    private static ReleaseInfo PreRelease(string tag) => GitHubReleases.ParseList(ReleasesJson(ReleaseJson(tag, prerelease: true))).Single();
+
+    private static UpdateStatus Status(
+        UpdateStage stage,
+        bool manual = false,
+        ReleaseInfo? release = null,
+        string? error = null,
+        string installed = "1.5.0",
+        UpdateChannel channel = UpdateChannel.Stable) =>
+        new(stage, SemVer(installed), release, error, manual, channel);
 }

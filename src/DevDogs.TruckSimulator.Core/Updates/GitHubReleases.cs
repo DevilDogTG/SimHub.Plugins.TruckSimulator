@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
@@ -25,10 +26,12 @@ public sealed record ReleaseAsset(
 /// <param name="Version">The version, from the tag.</param>
 /// <param name="PageUrl">The release page (notes and downloads), or <see langword="null"/> when GitHub gave none.</param>
 /// <param name="Package">The plugin zip, or <see langword="null"/> when the release has none.</param>
+/// <param name="IsPreRelease">Whether it is a pre-release: GitHub marks it as one or its version has a pre-release part.</param>
 public sealed record ReleaseInfo(
     SemanticVersion Version,
     Uri? PageUrl,
-    ReleaseAsset? Package);
+    ReleaseAsset? Package,
+    bool IsPreRelease);
 
 /// <summary>
 /// Reads the plugin's releases from the GitHub API (docs/adr/ADR-0009).
@@ -48,6 +51,13 @@ public static class GitHubReleases
     public static Uri LatestReleaseUrl(string repository) => new("https://api.github.com/repos/" + repository + "/releases/latest");
 
     /// <summary>
+    /// The API address of a repository's 30 newest releases, pre-releases included, newest first by creation.
+    /// </summary>
+    /// <param name="repository">The repository, <c>owner/name</c>.</param>
+    /// <returns>The address.</returns>
+    public static Uri ReleasesUrl(string repository) => new("https://api.github.com/repos/" + repository + "/releases?per_page=30");
+
+    /// <summary>
     /// The name of the plugin zip of a version, for example <c>DevDogs.TruckSimulator-1.6.0.zip</c>.
     /// </summary>
     /// <param name="version">The version.</param>
@@ -55,10 +65,13 @@ public static class GitHubReleases
     public static string PackageName(SemanticVersion version) => $"DevDogs.TruckSimulator-{version}.zip";
 
     /// <summary>
-    /// Reads a release from the API's JSON.
+    /// Reads the release of the Stable channel from the API's JSON.
     /// </summary>
     /// <param name="json">The body of <c>GET /repos/{owner}/{repo}/releases/latest</c>.</param>
-    /// <returns>The release, or <see langword="null"/> when it is a draft or a pre-release or its tag is not a version.</returns>
+    /// <returns>
+    /// The release, or <see langword="null"/> when it is a draft, its tag is not a version, or it is a pre-release
+    /// (GitHub marks it as one or its tag has a pre-release part).
+    /// </returns>
     /// <exception cref="UpdateException">The text is not a release.</exception>
     public static ReleaseInfo? Parse(string json)
     {
@@ -72,8 +85,42 @@ public static class GitHubReleases
             throw new UpdateException("GitHub sent something that is not a release.", ex);
         }
 
+        return Read(release) is { IsPreRelease: false } stable ? stable : null;
+    }
+
+    /// <summary>
+    /// Reads the releases of the Pre-release channel from the API's JSON.
+    /// </summary>
+    /// <param name="json">The body of <c>GET /repos/{owner}/{repo}/releases</c>.</param>
+    /// <returns>The releases and pre-releases, in the order GitHub sent them, without drafts and tags that are not versions.</returns>
+    /// <exception cref="UpdateException">The text is not a list of releases.</exception>
+    public static IReadOnlyList<ReleaseInfo> ParseList(string json)
+    {
+        JArray releases;
+        try
+        {
+            releases = JArray.Parse(json);
+        }
+        catch (JsonException ex)
+        {
+            throw new UpdateException("GitHub sent something that is not a list of releases.", ex);
+        }
+
+        return releases.OfType<JObject>().Select(Read).OfType<ReleaseInfo>().ToList();
+    }
+
+    /// <summary>
+    /// The release with the highest version: what the Pre-release channel offers, pre-release or not.
+    /// </summary>
+    /// <param name="releases">The releases.</param>
+    /// <returns>The release, or <see langword="null"/> when there is none.</returns>
+    public static ReleaseInfo? Highest(IEnumerable<ReleaseInfo> releases) =>
+        releases.Aggregate((ReleaseInfo?)null, (best, r) => best is null || r.Version.CompareTo(best.Version) > 0 ? r : best);
+
+    /// <summary>Reads a release; <see langword="null"/> for a draft or a tag that is not a version.</summary>
+    private static ReleaseInfo? Read(JObject release)
+    {
         if (release.Value<bool?>("draft") == true
-            || release.Value<bool?>("prerelease") == true
             || !SemanticVersion.TryParse(release.Value<string>("tag_name"), out var version))
         {
             return null;
@@ -86,7 +133,11 @@ public static class GitHubReleases
             .Select(ReadAsset)
             .FirstOrDefault(a => a is not null);
 
-        return new ReleaseInfo(version!, GitHubUrl(release.Value<string>("html_url")), package);
+        return new ReleaseInfo(
+            version!,
+            GitHubUrl(release.Value<string>("html_url")),
+            package,
+            release.Value<bool?>("prerelease") == true || version!.IsPreRelease);
     }
 
     /// <summary>Reads an asset; <see langword="null"/> when its download address is not on github.com.</summary>

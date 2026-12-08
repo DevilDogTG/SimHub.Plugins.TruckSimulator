@@ -20,6 +20,63 @@ public class GitHubReleasesTests
         release.Package.DownloadUrl.ToString().Should().Be(
             "https://github.com/DevilDogTG/SimHub.Plugins.TruckSimulator/releases/download/v1.6.0/DevDogs.TruckSimulator-1.6.0.zip");
         UpdatePackage.CannotInstallReason(release).Should().BeNull();
+        release.IsPreRelease.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Parse_PreReleaseTagGitHubDoesNotMark_IsNull()
+    {
+        GitHubReleases.Parse(ReleaseJson("v1.7.0-dev.1")).Should().BeNull("a dev build published as a release must not reach Stable users");
+    }
+
+    [Fact]
+    public void ParseList_ReadsReleasesAndPreReleasesInGitHubsOrder()
+    {
+        var releases = GitHubReleases.ParseList(ReleasesJson(
+            ReleaseJson("v1.7.0-dev.1", prerelease: true),
+            ReleaseJson("v1.7.0-dev.2", prerelease: true, draft: true),
+            ReleaseJson("latest"),
+            ReleaseJson("v1.6.1")));
+
+        releases.Select(r => r.Version.ToString()).Should().Equal("1.7.0-dev.1", "1.6.1");
+        releases.Select(r => r.IsPreRelease).Should().Equal(true, false);
+        releases[0].Package!.Name.Should().Be("DevDogs.TruckSimulator-1.7.0-dev.1.zip");
+    }
+
+    [Theory]
+    [InlineData("v1.7.0", true, true)]
+    [InlineData("v1.7.0-dev.1", false, true)]
+    [InlineData("v1.7.0", false, false)]
+    public void ParseList_PreRelease_MarkedByGitHubOrByTheTag(string tag, bool marked, bool expected)
+    {
+        GitHubReleases.ParseList(ReleasesJson(ReleaseJson(tag, prerelease: marked))).Single().IsPreRelease.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("<html>rate limited</html>")]
+    public void ParseList_NotAList_Throws(string json)
+    {
+        var parse = () => GitHubReleases.ParseList(json);
+
+        parse.Should().Throw<UpdateException>();
+    }
+
+    [Fact]
+    public void Highest_TakesTheHighestVersionWhateverTheOrder()
+    {
+        var releases = GitHubReleases.ParseList(ReleasesJson(
+            ReleaseJson("v1.6.2"),
+            ReleaseJson("v1.7.0-dev.10", prerelease: true),
+            ReleaseJson("v1.7.0-dev.9", prerelease: true)));
+
+        GitHubReleases.Highest(releases)!.Version.ToString().Should().Be("1.7.0-dev.10");
+    }
+
+    [Fact]
+    public void Highest_NoReleases_IsNull()
+    {
+        GitHubReleases.Highest([]).Should().BeNull();
     }
 
     [Fact]

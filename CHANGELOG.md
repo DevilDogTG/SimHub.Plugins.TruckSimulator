@@ -2,6 +2,13 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- The plugin page's update can install `DevDogs.TruckSimulator.DataBuilder.exe`, the radar data builder a later
+  release adds, so that release installs from the page (docs/adr/ADR-0012). Nothing else changes. Versions 1.6.0 to
+  1.11.0 refuse a release that holds the builder: install that one by hand.
+
 ## [1.11.0] - 2026-12-08
 
 ### Changed

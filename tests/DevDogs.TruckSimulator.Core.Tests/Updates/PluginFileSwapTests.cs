@@ -36,6 +36,20 @@ public class PluginFileSwapTests
     }
 
     [Fact]
+    public void Install_FirstReleaseWithTheDataBuilder_AddsItNextToTheOtherFiles()
+    {
+        using var folder = PluginFolder();
+        File.Delete(Path.Combine(folder.Path, UpdatePackage.DataBuilder));
+        var zip = Zip(UpdatePackage.PluginDll, UpdatePackage.CoreDll, UpdatePackage.DataBuilder);
+
+        PluginFileSwap.Install(folder.Path, UpdatePackage.Read(zip), Stamp);
+
+        folder.Read(UpdatePackage.DataBuilder).Should().Be("new " + UpdatePackage.DataBuilder);
+        folder.Read(UpdatePackage.PluginDll).Should().Be("new " + UpdatePackage.PluginDll);
+        folder.Names().Should().NotContain($"{UpdatePackage.DataBuilder}.{Stamp}.update-old");
+    }
+
+    [Fact]
     public void Install_FolderWithoutThePlugin_ThrowsAndWritesNothing()
     {
         using var folder = new TempFolder();

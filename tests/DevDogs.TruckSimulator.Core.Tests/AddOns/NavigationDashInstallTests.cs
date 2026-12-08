@@ -92,6 +92,8 @@ public class NavigationDashInstallTests
     [Theory]
     [InlineData("https://example.com/x.zip")]
     [InlineData("https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/trucksimulator-v1.19.0/x.zip")]
+    [InlineData("https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/navigationdash-v1.19.0/%2e%2e/%2e%2e/x.zip")]
+    [InlineData("https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/navigationdash-v1.19.0/sub/x.zip")]
     public void Channel_DownloadElsewhere_CannotBeInstalled(string url)
     {
         var release = PackageChannel.Parse(Channel(Entry("1.19.0", url: url)), "navigationdash").Stable!;

@@ -31,6 +31,7 @@ internal sealed class AddOnUpdates
     private readonly Button _restart = new() { Content = "Restart SimHub", MinWidth = 90, Padding = new Thickness(12, 4, 12, 4) };
     private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.7, Margin = new Thickness(0, 12, 0, 0) };
     private IReadOnlyList<AddOn> _addOns = [];
+    private int _notRunningSyncs; // refreshes in a row that found Navigation Dash's DLL without its slot entry
     private string? _restartNotice;
 
     /// <summary>
@@ -106,6 +107,7 @@ internal sealed class AddOnUpdates
     public void Sync(IReadOnlyList<AddOn> addOns)
     {
         _addOns = addOns;
+        _notRunningSyncs = NavigationDashInstall.Presence(addOns, _model.PluginFolder) == NavigationDashPresence.Disabled ? _notRunningSyncs + 1 : 0;
         var offering = addOns.Where(a => a.CreateUpdates is not null).ToList();
         foreach (var id in _blocks.Keys.Where(id => offering.All(a => a.Id != id)).ToList())
         {
@@ -161,7 +163,8 @@ internal sealed class AddOnUpdates
             case NavigationDashPresence.Missing when _model.Settings.SuggestNavigationDash && _model.NavigationDashInstaller is not null:
                 ShowCard(status ?? new AddOnInstallStatus(AddOnInstallStage.Idle, null, null));
                 return _card;
-            case NavigationDashPresence.Disabled:
+            // only after two refreshes in a row: a game switch leaves the slot empty for a moment
+            case NavigationDashPresence.Disabled when _notRunningSyncs >= 2:
                 _hint.Text = "Navigation Dash is installed but not running. Turn on \"DevDogs Navigation Dash\" under SimHub's Add/remove features, or restart SimHub if you just installed it.";
                 return _hint;
             default:

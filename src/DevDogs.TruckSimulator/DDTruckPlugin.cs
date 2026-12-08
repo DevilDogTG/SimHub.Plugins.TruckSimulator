@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DevDogs.TruckSimulator.Core;
@@ -12,6 +13,7 @@ using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Recording;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Telemetry;
+using DevDogs.TruckSimulator.Core.Updates;
 using DevDogs.TruckSimulator.GameConfig;
 using DevDogs.TruckSimulator.Telemetry;
 using DevDogs.TruckSimulator.UI;
@@ -31,6 +33,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
 {
     /// <summary>The key SimHub stores this plugin's settings under.</summary>
     private const string SettingsKey = "DDTruckPluginSettings";
+
+    /// <summary>
+    /// The update check and install, shared by every instance SimHub creates in this session (it creates a new one on
+    /// each game switch); <see langword="null"/> when the plugin's version cannot be read (docs/adr/ADR-0009).
+    /// </summary>
+    private static readonly Lazy<Updater?> SharedUpdater = new(CreateUpdater);
 
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
@@ -70,6 +78,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     public void Init(PluginManager pluginManager)
     {
         Settings = this.ReadCommonSettings(SettingsKey, () => new PluginSettings());
+        RemoveUpdateLeftovers();
         _bridge = new SimHubSectionBridge(pluginManager, GetType(), _monitor);
 
         _dashboard = new DashboardSection(Settings);
@@ -174,7 +183,96 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             _recordingsFolder,
             _monitor,
             GetType().Name + ".",
-            InformationalVersion));
+            InformationalVersion,
+            SharedUpdater.Value,
+            RestartSimHub));
+
+    /// <summary>
+    /// Gets the folder SimHub loaded this plugin from (its install folder), where updates replace the plugin files.
+    /// </summary>
+    private static string PluginFolder => Path.GetDirectoryName(typeof(DDTruckPlugin).Assembly.Location) ?? "";
+
+    /// <summary>
+    /// Creates the shared updater and logs what it finds and does.
+    /// </summary>
+    /// <returns>The updater, or <see langword="null"/> when the plugin's version is not a version.</returns>
+    private static Updater? CreateUpdater()
+    {
+        if (!SemanticVersion.TryParse(InformationalVersion, out var installed))
+        {
+            SimHub.Logging.Current.Warn($"DevDogs.TruckSimulator: version '{InformationalVersion}' is not X.Y.Z; update checks are off");
+            return null;
+        }
+
+        var updater = Updater.ForGitHub(installed!, PluginFolder);
+        var logged = UpdateStage.Idle;
+        updater.StatusChanged += (_, _) =>
+        {
+            var status = updater.Status;
+            if (status.Stage == logged || status.Stage is UpdateStage.Checking or UpdateStage.Installing)
+            {
+                return;
+            }
+
+            logged = status.Stage;
+            var message = $"DevDogs.TruckSimulator update: {status.Stage}"
+                + (status.Release is { } release ? $" {release.Version}" : "")
+                + (status.Error is { } error ? $": {error}" : "");
+            if (status.Stage is UpdateStage.CheckFailed or UpdateStage.InstallFailed)
+            {
+                SimHub.Logging.Current.Warn(message);
+            }
+            else
+            {
+                SimHub.Logging.Current.Info(message);
+            }
+        };
+        return updater;
+    }
+
+    /// <summary>
+    /// Deletes the plugin files an update replaced, now that SimHub has restarted and no longer has them loaded.
+    /// </summary>
+    private static void RemoveUpdateLeftovers()
+    {
+        try
+        {
+            var removed = PluginFileSwap.RemoveLeftovers(PluginFolder);
+            if (removed > 0)
+            {
+                SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: removed {removed} files the last update replaced");
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SimHub.Logging.Current.Warn($"DevDogs.TruckSimulator: could not look for files the last update replaced: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Asks SimHub to exit and start again, so it loads the plugin files an update installed.
+    /// </summary>
+    /// <returns><see langword="false"/> when this SimHub has no way for a plugin to restart it.</returns>
+    private bool RestartSimHub()
+    {
+        try
+        {
+            RequestRestart(PluginManager);
+            return true;
+        }
+        catch (MissingMethodException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Calls <c>PluginManager.RequestApplicationExit(true)</c>. Kept in its own method so that a SimHub without it fails
+    /// with <see cref="MissingMethodException"/> when this method is compiled, which <see cref="RestartSimHub"/> catches.
+    /// </summary>
+    /// <param name="pluginManager">The SimHub plugin manager.</param>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void RequestRestart(PluginManager pluginManager) => pluginManager.RequestApplicationExit(true);
 
     /// <summary>
     /// Gets the version including any pre-release suffix, for example <c>0.1.0-dev.1</c>.

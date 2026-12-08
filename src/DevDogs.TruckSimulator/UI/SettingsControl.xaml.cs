@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -12,6 +13,7 @@ using System.Windows.Threading;
 using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Updates;
 using DevDogs.TruckSimulator.Telemetry;
 
 namespace DevDogs.TruckSimulator.UI;
@@ -49,6 +51,7 @@ public partial class SettingsControl : UserControl
     private int _recordingStatusCountdown;
     private readonly AddOnTabs _addOns;
     private int _addOnCountdown;
+    private string? _restartNotice;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsControl"/> class.
@@ -84,6 +87,18 @@ public partial class SettingsControl : UserControl
         RefreshRecordingStatus();
         SyncAddOns();
         _timer.Start();
+
+        if (_model.Updater is { } updater)
+        {
+            updater.StatusChanged -= Updater_StatusChanged;
+            updater.StatusChanged += Updater_StatusChanged;
+            if (_model.Settings.CheckForUpdates && updater.Status.Stage == UpdateStage.Idle)
+            {
+                RunUpdate(() => updater.CheckAsync(manual: false));
+            }
+        }
+
+        ShowUpdate();
     }
 
     /// <summary>
@@ -97,6 +112,129 @@ public partial class SettingsControl : UserControl
     {
         _timer.Stop();
         LiveSwitch.IsChecked = false;
+
+        // The updater lives for the whole SimHub session; this page does not.
+        if (_model.Updater is { } updater)
+        {
+            updater.StatusChanged -= Updater_StatusChanged;
+        }
+    }
+
+    /// <summary>
+    /// Shows the updater's new status; it may change on any thread.
+    /// </summary>
+    /// <param name="sender">The updater.</param>
+    /// <param name="e">The event data.</param>
+    private void Updater_StatusChanged(
+        object? sender,
+        EventArgs e) => Dispatcher.BeginInvoke(new Action(ShowUpdate));
+
+    /// <summary>
+    /// Shows the update notice under the version line, with the buttons and link that fit it (docs/adr/ADR-0009).
+    /// </summary>
+    private void ShowUpdate()
+    {
+        if (_model.Updater is not { } updater)
+        {
+            UpdatePanel.Visibility = Visibility.Collapsed;
+            CheckNowButton.IsEnabled = false;
+            return;
+        }
+
+        var status = updater.Status;
+        var text = status.Stage == UpdateStage.Installed && _restartNotice is not null ? _restartNotice : UpdateNotice.Text(status);
+        UpdatePanel.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdateText.Text = text ?? "";
+
+        var installable = status.Stage is (UpdateStage.Available or UpdateStage.InstallFailed) && status.CannotInstallReason is null;
+        InstallButton.Visibility = installable ? Visibility.Visible : Visibility.Collapsed;
+        RestartButton.Visibility = status.Stage == UpdateStage.Installed ? Visibility.Visible : Visibility.Collapsed;
+        RestartButton.IsEnabled = _restartNotice is null;
+
+        var showLink = status.Release?.PageUrl is not null
+            && status.Stage is UpdateStage.Available or UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed;
+        ReleaseLinkBlock.Visibility = showLink ? Visibility.Visible : Visibility.Collapsed;
+        ReleaseLinkText.Text = status.Stage == UpdateStage.InstallFailed || status.CannotInstallReason is not null ? "Release page" : "What's new";
+
+        CheckNowButton.IsEnabled = status.Stage is not (UpdateStage.Checking or UpdateStage.Installing or UpdateStage.Installed);
+    }
+
+    /// <summary>
+    /// Asks GitHub for the newest release now, whatever the setting says.
+    /// </summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">The event data.</param>
+    private void CheckNowButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_model.Updater is { } updater)
+        {
+            RunUpdate(() => updater.CheckAsync(manual: true));
+        }
+    }
+
+    /// <summary>
+    /// Downloads and installs the newer release.
+    /// </summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">The event data.</param>
+    private void InstallButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_model.Updater is { } updater)
+        {
+            RunUpdate(() => updater.InstallAsync());
+        }
+    }
+
+    /// <summary>
+    /// Restarts SimHub so it loads the installed release, or says how to when this SimHub cannot be asked.
+    /// </summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">The event data.</param>
+    private void RestartButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        var version = _model.Updater?.Status.Release?.Version;
+        _restartNotice = _model.RestartSimHub()
+            ? "Restarting SimHub..."
+            : $"Version {version} is installed. This SimHub cannot be restarted by a plugin: right-click the SimHub icon next to the clock, choose Exit, then start SimHub again.";
+        ShowUpdate();
+    }
+
+    /// <summary>
+    /// Opens the release page (notes and downloads) in the browser.
+    /// </summary>
+    /// <param name="sender">The link.</param>
+    /// <param name="e">The event data.</param>
+    private void ReleaseLink_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (_model.Updater?.Status.Release?.PageUrl is { } page)
+        {
+            Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true });
+        }
+    }
+
+    /// <summary>
+    /// Runs an update step without blocking the page; the updater reports expected failures in its status, anything
+    /// else goes to SimHub's log.
+    /// </summary>
+    /// <param name="step">The step.</param>
+    private static async void RunUpdate(Func<Task> step)
+    {
+        try
+        {
+            await step().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Error("DevDogs.TruckSimulator: update failed", ex);
+        }
     }
 
     /// <summary>

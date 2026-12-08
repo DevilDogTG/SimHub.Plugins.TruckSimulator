@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.11.1] - 2026-12-08
 
 ### Changed
 - The plugin page's update can install `DevDogs.TruckSimulator.DataBuilder.exe`, the radar data builder a later

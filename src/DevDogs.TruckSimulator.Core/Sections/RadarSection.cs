@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -9,13 +10,18 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 /// Warns when a fining speed camera or a police speed trap (ATS) is ahead of the truck. Both come from
 /// the database built into the plugin for the running game; a game without one simply never alerts.
 /// </summary>
-/// <param name="settings">Supplies the alert distance, cone angle and over-speed margin.</param>
+/// <param name="settings">Supplies the alert distance, cone angle, over-speed margins and the "Units" setting.</param>
+/// <param name="fromProfile">
+/// Returns the units read from the loaded profile's <c>config.cfg</c>, or <see langword="null"/> when unknown; picks
+/// the over-speed margin.
+/// </param>
 /// <param name="metric">
 /// Returns whether <see cref="Distance"/> is in metres (else miles): <see cref="DashboardSection.Metric"/>.
 /// </param>
 /// <param name="databases">Returns the camera database for a game, or <see langword="null"/> when there is none.</param>
 public sealed class RadarSection(
     PluginSettings settings,
+    Func<UnitOptions?> fromProfile,
     Func<bool> metric,
     Func<TruckGame, CameraDatabase?> databases) : ITelemetrySection
 {
@@ -28,7 +34,7 @@ public sealed class RadarSection(
     /// <summary>Property: the alert is for a police speed trap (a parked police car checking speed).</summary>
     public const string TrapAhead = "Radar.TrapAhead";
 
-    /// <summary>Property: distance to the camera ahead, in metres (metric) or miles (imperial); 0 when none.</summary>
+    /// <summary>Property: distance to the camera ahead, in metres or miles as <see cref="DashboardSection.Metric"/> says; 0 when none.</summary>
     public const string Distance = "Radar.Distance";
 
     /// <summary>Property: distance to the camera ahead in metres, whatever the display unit; 0 when none.</summary>
@@ -146,7 +152,7 @@ public sealed class RadarSection(
         output.SetProperty(DistanceMeters, reading.Distance);
         output.SetProperty(Distance, metric() ? reading.Distance : reading.Distance / MetresPerMile);
         output.SetProperty(CameraModel, camera?.Model ?? "");
-        output.SetProperty(OverSpeed, ahead && limit > 0 && telemetry.Truck.SpeedMph > limit + settings.OverSpeedMargin);
+        output.SetProperty(OverSpeed, ahead && limit > 0 && telemetry.Truck.SpeedMph > limit + SpeedMargin.Mph(settings, fromProfile(), telemetry.Game));
 
         output.SetProperty(DebugCamerasLoaded, database?.Cameras.Count ?? 0);
         output.SetProperty(DebugGameVersion, database?.GameVersion ?? "");

@@ -1,3 +1,4 @@
+using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Telemetry;
@@ -22,6 +23,7 @@ public class RadarSectionTests
     /// </summary>
     /// <param name="heading">Compass heading of the drive; default: the camera's facing.</param>
     /// <param name="metric">Dashboards show metric units (<see cref="RadarSection.Distance"/> in metres, else miles).</param>
+    /// <param name="units">The loaded profile's units; default unknown (km/h margin unless the setting says otherwise).</param>
     private static (FakeSectionHost Host, List<Dictionary<string, object>> Frames) DriveThroughBerlin(
         PluginSettings settings,
         TruckGame game = TruckGame.Ets2,
@@ -29,14 +31,15 @@ public class RadarSectionTests
         float limitMph = 31f,
         double startMetres = 450,
         double? heading = null,
-        bool metric = true)
+        bool metric = true,
+        UnitOptions? units = null)
     {
         var radians = (heading ?? _berlinCamera.Facing!.Value) * Math.PI / 180;
         var (dirX, dirZ) = (Math.Sin(radians), -Math.Cos(radians));
         const double speed = 15;
         const double dt = 1.0 / 60;
         var host = new FakeSectionHost();
-        var section = new RadarSection(settings, () => metric, CameraDatabase.LoadEmbedded);
+        var section = new RadarSection(settings, () => units, () => metric, CameraDatabase.LoadEmbedded);
         section.Register(host);
         var frames = new List<Dictionary<string, object>>();
 
@@ -121,7 +124,7 @@ public class RadarSectionTests
         var radians = heading * Math.PI / 180;
         var (dirX, dirZ) = (Math.Sin(radians), -Math.Cos(radians));
         var host = new FakeSectionHost();
-        var section = new RadarSection(new PluginSettings(), () => true, CameraDatabase.LoadEmbedded);
+        var section = new RadarSection(new PluginSettings(), () => null, () => true, CameraDatabase.LoadEmbedded);
         section.Register(host);
         var alerting = new List<Dictionary<string, object>>();
 
@@ -166,7 +169,24 @@ public class RadarSectionTests
         int margin,
         bool expected)
     {
-        var (_, frames) = DriveThroughBerlin(new PluginSettings { OverSpeedMargin = margin }, speedMph: speedMph, limitMph: limitMph);
+        var (_, frames) = DriveThroughBerlin(new PluginSettings { OverSpeedMarginMph = margin }, speedMph: speedMph, limitMph: limitMph, units: UnitOptions.Usa);
+
+        var alerting = frames.First(f => (bool)f[RadarSection.CameraAhead]);
+
+        alerting[RadarSection.OverSpeed].Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(35f, true)]
+    [InlineData(34f, false)]
+    public void DriveThrough_MetricUnits_UseTheKmhMargin(
+        float speedMph,
+        bool expected)
+    {
+        // 31 mph limit + 5 km/h (3.1 mph) = 34.1 mph; with the mph margin of 0 both speeds would be over.
+        var settings = new PluginSettings { OverSpeedMarginKmh = 5, OverSpeedMarginMph = 0 };
+
+        var (_, frames) = DriveThroughBerlin(settings, speedMph: speedMph, limitMph: 31f, units: UnitOptions.Europe);
 
         var alerting = frames.First(f => (bool)f[RadarSection.CameraAhead]);
 

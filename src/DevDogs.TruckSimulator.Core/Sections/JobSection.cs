@@ -1,4 +1,5 @@
 using System;
+using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
 namespace DevDogs.TruckSimulator.Core.Sections;
@@ -6,10 +7,15 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 /// <summary>
 /// Speeding, rest and delivery-time values for the current drive.
 /// </summary>
-/// <param name="settings">Supplies the over-speed margin.</param>
-public sealed class JobSection(PluginSettings settings) : ITelemetrySection
+/// <param name="settings">Supplies the over-speed margins and the "Units" setting that picks one.</param>
+/// <param name="fromProfile">
+/// Returns the units read from the loaded profile's <c>config.cfg</c>, or <see langword="null"/> when unknown.
+/// </param>
+public sealed class JobSection(
+    PluginSettings settings,
+    Func<UnitOptions?> fromProfile) : ITelemetrySection
 {
-    /// <summary>Property: speed is above the limit plus the user's margin.</summary>
+    /// <summary>Property: speed is above the limit plus the user's margin for the speed unit in use.</summary>
     public const string OverSpeedLimit = "Job.OverSpeedLimit";
 
     /// <summary>Property: 0..1 position of the speed between the limit and the limit plus margin.</summary>
@@ -49,7 +55,7 @@ public sealed class JobSection(PluginSettings settings) : ITelemetrySection
     {
         var limit = telemetry.Navigation.SpeedLimitMph;
         var speed = telemetry.Truck.SpeedMph;
-        var threshold = limit + settings.OverSpeedMargin;
+        var threshold = limit + (float)SpeedMargin.Mph(settings, fromProfile(), telemetry.Game);
         var hasLimit = limit > 0;
 
         output.SetProperty(OverSpeedLimit, hasLimit && speed > threshold);

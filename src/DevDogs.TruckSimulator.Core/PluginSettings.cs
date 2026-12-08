@@ -1,5 +1,6 @@
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Updates;
+using Newtonsoft.Json;
 
 namespace DevDogs.TruckSimulator.Core;
 
@@ -9,8 +10,19 @@ namespace DevDogs.TruckSimulator.Core;
 /// </summary>
 public sealed class PluginSettings
 {
-    /// <summary>Gets or sets the mph above (or below, when negative) the speed limit at which speeding starts.</summary>
-    public int OverSpeedMargin { get; set; } = 3;
+    /// <summary>
+    /// Gets or sets the km/h above (or below, when negative) the speed limit at which speeding starts, used when the
+    /// units are km/h (<see cref="SpeedMargin"/>).
+    /// </summary>
+    public int OverSpeedMarginKmh { get; set; } = 5;
+
+    /// <summary>
+    /// Gets or sets the mph above (or below, when negative) the speed limit at which speeding starts, used when the
+    /// units are miles (<see cref="SpeedMargin"/>). Saved under the key of the single margin of 1.8.0 and older,
+    /// which was always mph.
+    /// </summary>
+    [JsonProperty("OverSpeedMargin")]
+    public int OverSpeedMarginMph { get; set; } = 3;
 
     /// <summary>Gets or sets the average wear percentage above which <c>Damage.WearWarning</c> turns on.</summary>
     public int WearWarningLevel { get; set; } = 5;

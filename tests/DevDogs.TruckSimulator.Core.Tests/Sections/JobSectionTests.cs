@@ -1,3 +1,4 @@
+using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -14,13 +15,56 @@ public class JobSectionTests
         NextRestStop = TimeSpan.FromHours(5),
     };
 
+    /// <summary>
+    /// Runs one update with the game in miles, so the mph margin applies.
+    /// </summary>
     private static FakeSectionHost Run(
         TruckTelemetry telemetry,
         int overSpeedMargin = 3)
     {
         var host = new FakeSectionHost();
-        new JobSection(new PluginSettings { OverSpeedMargin = overSpeedMargin }).Update(telemetry, DateTime.UnixEpoch, host);
+        new JobSection(new PluginSettings { OverSpeedMarginMph = overSpeedMargin }, () => UnitOptions.Usa).Update(telemetry, DateTime.UnixEpoch, host);
         return host;
+    }
+
+    [Theory]
+    [InlineData(UnitsMode.AutoDetect, null, false)]
+    [InlineData(UnitsMode.AutoDetect, false, false)]
+    [InlineData(UnitsMode.AutoDetect, true, true)]
+    [InlineData(UnitsMode.Uk, null, true)]
+    [InlineData(UnitsMode.Usa, false, true)]
+    [InlineData(UnitsMode.Europe, true, false)]
+    public void Update_UnitsPickTheMargin(
+        UnitsMode mode,
+        bool? profileInMiles,
+        bool expected)
+    {
+        // 55 mph on a 50 mph road: over a 3 mph margin, not over a 10 km/h (6.2 mph) one.
+        var profile = profileInMiles switch
+        {
+            true => UnitOptions.Usa,
+            false => UnitOptions.Europe,
+            null => null,
+        };
+        var settings = new PluginSettings { Units = mode, OverSpeedMarginKmh = 10, OverSpeedMarginMph = 3 };
+        var host = new FakeSectionHost();
+
+        new JobSection(settings, () => profile).Update(Driving(55f, 50f), DateTime.UnixEpoch, host);
+
+        host.Properties.Should().Contain(JobSection.OverSpeedLimit, expected);
+    }
+
+    [Fact]
+    public void Update_KmhMargin_PercentageRampsToTheConvertedThreshold()
+    {
+        // Halfway between a 50 mph limit and the limit plus 8 km/h (about 4.97 mph).
+        var settings = new PluginSettings { OverSpeedMarginKmh = 8 };
+        var host = new FakeSectionHost();
+        var threshold = 50f + (float)(8 / 1.609344);
+
+        new JobSection(settings, () => UnitOptions.Europe).Update(Driving((50f + threshold) / 2, 50f), DateTime.UnixEpoch, host);
+
+        ((float)host.Properties[JobSection.OverSpeedLimitPercentage]).Should().BeApproximately(0.5f, 0.0001f);
     }
 
     [Theory]

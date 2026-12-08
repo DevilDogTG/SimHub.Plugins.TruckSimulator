@@ -18,6 +18,7 @@
     <Reference Include="SimHub.Logging" HintPath="$(SimHubPath)\SimHub.Logging.dll" Private="false" />
     <Reference Include="ETS2Reader" HintPath="$(SimHubPath)\ETS2Reader.dll" Private="false" />
     <Reference Include="log4net" HintPath="$(SimHubPath)\log4net.dll" Private="false" />
+    <Reference Include="MahApps.Metro" HintPath="$(SimHubPath)\MahApps.Metro.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="EnsureSimHubInstalled" BeforeTargets="ResolveAssemblyReferences">

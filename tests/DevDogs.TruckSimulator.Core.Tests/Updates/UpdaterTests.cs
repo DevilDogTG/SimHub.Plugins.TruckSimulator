@@ -100,6 +100,33 @@ public class UpdaterTests
     }
 
     [Fact]
+    public async Task CheckAsync_UnexpectedException_FailsInsteadOfStayingChecking()
+    {
+        using var folder = PluginFolder();
+        var (updater, _) = Create(folder, "1.5.0", _ => throw new InvalidOperationException("broken handler"));
+
+        await updater.CheckAsync(manual: true, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.CheckFailed);
+        updater.Status.Error.Should().Be("InvalidOperationException: broken handler");
+    }
+
+    [Fact]
+    public async Task InstallAsync_UnexpectedException_FailsInsteadOfStayingInstalling()
+    {
+        using var folder = PluginFolder();
+        var (updater, _) = Create(folder, "1.5.0", r => r.RequestUri!.Host == "api.github.com"
+            ? FakeHttp.Json(ReleaseJson("v1.6.0"))
+            : throw new InvalidOperationException("broken handler"));
+        await updater.CheckAsync(manual: false, Ct);
+
+        await updater.InstallAsync(Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.InstallFailed);
+        folder.Read(UpdatePackage.PluginDll).Should().Be("old " + UpdatePackage.PluginDll);
+    }
+
+    [Fact]
     public async Task CheckAsync_RaisesStatusChangedForCheckingAndResult()
     {
         using var folder = PluginFolder();

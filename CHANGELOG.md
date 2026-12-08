@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.9.0] - 2026-12-08
 
 ### Added
 - An over-speed margin in km/h (default 5), next to the one in mph (default 3), in one row of the Settings tab.

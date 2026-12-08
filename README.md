@@ -27,6 +27,12 @@ Turn the check off with *Check for updates when this page opens* in Settings; **
 If the page cannot install a release (for example the SimHub folder is not writable), its notice links the
 release page for a manual install. Design: [ADR-0009](docs/adr/ADR-0009-update-from-github-releases.md).
 
+From 1.7.0, *Update channel* in Settings picks what the page offers. **Stable** (the default) offers releases
+only. **Pre-release** also offers pre-releases, test builds of the next version published on GitHub as
+pre-releases, and the release that follows them; the notice names them, for example *Pre-release 1.7.0-dev.2 is
+available*. Pre-releases can have bugs. Neither channel installs an older version: after switching back to
+Stable you keep the pre-release until a newer release is out. Versions before 1.7.0 offer releases only.
+
 Requires SimHub 9.x on Windows.
 
 ## The plugin page
@@ -35,7 +41,7 @@ Open **Truck Simulator** in SimHub's left menu:
 
 - **Settings:** over-speed margin, wear warning level, metric or imperial dashboard units, automatic
   high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA), and the speed-camera radar's alert distance, cone
-  angle and "only cameras facing my direction" filter, and the update check (see [Updates](#updates)).
+  angle and "only cameras facing my direction" filter, and the update check and channel (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.

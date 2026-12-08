@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Setting "Update channel": Stable (default) offers releases only, as before; Pre-release also offers
+  pre-releases (dev builds published as GitHub pre-releases) and the release that follows them. The update notice
+  names a pre-release as one. Neither channel installs an older version. Changing the channel after a check checks
+  again on the new one (docs/adr/ADR-0009).
+
+### Changed
+- Stable no longer offers a release whose tag is a pre-release version (`v1.7.0-dev.1`), even when GitHub does not
+  mark it as a pre-release.
+
 ## [1.6.1] - 2026-12-08
 
 ### Changed

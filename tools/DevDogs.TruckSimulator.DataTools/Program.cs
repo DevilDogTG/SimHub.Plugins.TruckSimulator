@@ -2,22 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DevDogs.TruckSimulator.DataTools.Cameras;
+using DevDogs.TruckSimulator.GameData.Cameras;
+using DevDogs.TruckSimulator.GameData.Files;
 
 namespace DevDogs.TruckSimulator.DataTools;
 
 /// <summary>
-/// Maintainer tool that generates the plugin's game data from an extracted game.
+/// Maintainer tool that generates the plugin's embedded game data from an extracted or installed game.
 /// </summary>
 internal static class Program
 {
     private const string Usage = """
         usage: dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras
-                 --base <extracted game root, e.g. ...\Extracted\base\1.61.1.9>
-                 --game ets2|ats
+                 --base <extracted game root, e.g. ...\Extracted\base\1.61.1.9>  --game ets2|ats
+               | --from-game <installed game folder, e.g. ...\steamapps\common\Euro Truck Simulator 2>
                  --out <folder, e.g. src/DevDogs.TruckSimulator.Core/Radar/Data/ets2>
-                 [--game-version <version>]     default: the --base folder name
-                 [--allow-missing-models]       continue when sign or world model .pmg files aren't extracted
+                 [--game-version <version>]     default: the --base folder name, or the installed game's version
+                 [--allow-missing-models]       --base only: continue when sign or world model .pmg files aren't extracted
+        --from-game reads the game's own archives (base game and DLC, docs/adr/ADR-0012); --game is read from it.
         """;
 
     /// <summary>
@@ -35,7 +37,7 @@ internal static class Program
                 _ => Fail(Usage),
             };
         }
-        catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or InvalidDataException)
         {
             return Fail(ex.Message);
         }
@@ -48,44 +50,57 @@ internal static class Program
     /// <returns>0 on success.</returns>
     private static int Cameras(Dictionary<string, string> options)
     {
-        var baseDirectory = Required(options, "base");
-        var game = Required(options, "game");
         var output = Required(options, "out");
-        var gameVersion = options.GetValueOrDefault("game-version") ?? new DirectoryInfo(baseDirectory).Name;
-        var mapDirectory = Path.Combine(baseDirectory, "map", game switch
+        string game;
+        string gameVersion;
+        IGameFiles files;
+        if (options.TryGetValue("from-game", out var gameFolder) && gameFolder.Length > 0)
         {
-            "ets2" => "europe",
-            "ats" => "usa",
-            _ => throw new ArgumentException($"Unknown game '{game}'; use ets2 or ats."),
-        });
-
-        var scan = CameraModels.Find(baseDirectory);
-        var missing = scan.Models - scan.ModelsRead;
-        var traps = scan.Cameras.Count(c => c.Kind == CameraKind.Trap);
-        Console.WriteLine($"{scan.Cameras.Count - traps} camera and {traps} trap models in {scan.ModelsRead} of {scan.Models} sign and world models read");
-        if (missing > 0 && !options.ContainsKey("allow-missing-models"))
+            var installed = InstalledGame.Read(gameFolder);
+            game = installed.Game;
+            gameVersion = options.GetValueOrDefault("game-version") ?? installed.Version;
+            files = new ArchiveGameFiles(gameFolder);
+            Console.WriteLine($"{game} {installed.Version}: {((ArchiveGameFiles)files).Archives.Count} archives in {gameFolder}");
+        }
+        else
         {
-            return Fail(
-                $"{missing} sign and world models have no .pmg in {baseDirectory}; a camera among them would be missed. "
-                + "Extract their .pmg files, or pass --allow-missing-models to accept the result.");
+            var baseDirectory = Required(options, "base");
+            game = Required(options, "game");
+            gameVersion = options.GetValueOrDefault("game-version") ?? new DirectoryInfo(baseDirectory).Name;
+            files = new FolderGameFiles(baseDirectory);
         }
 
-        if (scan.Cameras.Count == 0)
+        using (files)
         {
-            return Fail("No camera models found; is --base an extracted game with model files?");
-        }
+            var mapFolder = InstalledGame.MapFolderOf(game);
+            var scan = CameraModels.Find(files);
+            var missing = scan.Models - scan.ModelsRead;
+            var traps = scan.Cameras.Count(c => c.Kind == CameraKind.Trap);
+            Console.WriteLine($"{scan.Cameras.Count - traps} camera and {traps} trap models in {scan.ModelsRead} of {scan.Models} sign and world models read");
+            if (missing > 0 && !options.ContainsKey("allow-missing-models"))
+            {
+                return Fail(
+                    $"{missing} sign and world models have no .pmg in {files.Source}; a camera among them would be missed. "
+                    + "Extract their .pmg files, or pass --allow-missing-models to accept the result.");
+            }
 
-        var cameras = MapCameras.Find(mapDirectory, scan.Cameras);
-        if (cameras.Count == 0)
-        {
-            return Fail($"No cameras placed in {mapDirectory}.");
-        }
+            if (scan.Cameras.Count == 0)
+            {
+                return Fail($"No camera models found in {files.Source}.");
+            }
 
-        CameraDatabaseFile.Write(output, game, gameVersion, cameras);
-        var placedTraps = cameras.Count(c => c.Kind == CameraKind.Trap);
-        var withoutFacing = cameras.Count(c => c.Kind == CameraKind.Camera && c.Facing is null);
-        Console.WriteLine($"{cameras.Count - placedTraps} cameras ({withoutFacing} without facing) and {placedTraps} traps placed on the map -> {output}");
-        return 0;
+            var cameras = MapCameras.Find(files, mapFolder, scan.Cameras);
+            if (cameras.Count == 0)
+            {
+                return Fail($"No cameras placed in {mapFolder} of {files.Source}.");
+            }
+
+            CameraDatabaseFile.Write(output, game, gameVersion, cameras);
+            var placedTraps = cameras.Count(c => c.Kind == CameraKind.Trap);
+            var withoutFacing = cameras.Count(c => c.Kind == CameraKind.Camera && c.Facing is null);
+            Console.WriteLine($"{cameras.Count - placedTraps} cameras ({withoutFacing} without facing) and {placedTraps} traps placed on the map -> {output}");
+            return 0;
+        }
     }
 
     /// <summary>

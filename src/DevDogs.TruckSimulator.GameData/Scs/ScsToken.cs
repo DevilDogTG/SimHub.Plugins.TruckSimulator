@@ -1,13 +1,13 @@
 using System;
 using System.Text;
 
-namespace DevDogs.TruckSimulator.DataTools.Scs;
+namespace DevDogs.TruckSimulator.GameData.Scs;
 
 /// <summary>
 /// SCS game tokens: names of up to 12 characters from <c>[0-9a-z_]</c> packed into a 64-bit number,
 /// base 38, first character in the lowest digit.
 /// </summary>
-internal static class ScsToken
+public static class ScsToken
 {
     private const string Alphabet = "\00123456789abcdefghijklmnopqrstuvwxyz_";
 

@@ -1,16 +1,17 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
-using DevDogs.TruckSimulator.DataTools.Scs;
+using DevDogs.TruckSimulator.GameData.Files;
+using DevDogs.TruckSimulator.GameData.Scs;
 
-namespace DevDogs.TruckSimulator.DataTools.Cameras;
+namespace DevDogs.TruckSimulator.GameData.Cameras;
 
 /// <summary>
 /// What a placed enforcement model is.
 /// </summary>
-internal enum CameraKind
+public enum CameraKind
 {
     /// <summary>A fining speed camera (a <c>speedcam.*</c> hookup).</summary>
     Camera,
@@ -24,7 +25,7 @@ internal enum CameraKind
 /// </summary>
 /// <param name="Name">The unit name, for example <c>sign.ch_37007</c> or <c>model.nm_474</c>.</param>
 /// <param name="ItemType">The map item type that places it: <see cref="MapCameras.SignItemType"/> or <see cref="MapCameras.ModelItemType"/>.</param>
-internal sealed record PlacingUnit(
+public sealed record PlacingUnit(
     string Name,
     uint ItemType);
 
@@ -39,7 +40,7 @@ internal sealed record PlacingUnit(
 /// and for a trap.
 /// </param>
 /// <param name="Kind">Whether it is a camera or a police speed trap.</param>
-internal sealed record CameraModel(
+public sealed record CameraModel(
     string Model,
     IReadOnlyList<PlacingUnit> Units,
     double? Direction,
@@ -50,8 +51,8 @@ internal sealed record CameraModel(
 /// </summary>
 /// <param name="Cameras">The camera and trap models found.</param>
 /// <param name="Models">How many distinct sign and world models the game defines.</param>
-/// <param name="ModelsRead">How many of their <c>.pmg</c> files were on disk and read.</param>
-internal sealed record CameraModelScan(
+/// <param name="ModelsRead">How many of their <c>.pmg</c> files were there and read.</param>
+public sealed record CameraModelScan(
     IReadOnlyList<CameraModel> Cameras,
     int Models,
     int ModelsRead);
@@ -65,8 +66,14 @@ internal sealed record CameraModelScan(
 /// police car that checks passing speeds, <c>unit/hookup/police_car.sii</c>). Port of the DriveDogs Radar
 /// <c>tools/scan_cameras.py</c>, plus the direction each camera enforces.
 /// </summary>
-internal static partial class CameraModels
+public static class CameraModels
 {
+    /// <summary>
+    /// How much of each <c>.pmg</c> is read first: its locators and hookup names come before the geometry, so the
+    /// whole file (ETS2 1.62: 18,177 models, 4.6 GB) is read only when they reach past this (ETS2 4 files, ATS 15).
+    /// </summary>
+    internal const int PmgStartBytes = 16 * 1024;
+
     private const string SpeedCameraHookupPrefix = "speedcam.";
     private const string TollHookup = "speedcam.toll";
     private const string PoliceCarHookupPrefix = "police_car.";
@@ -75,6 +82,9 @@ internal static partial class CameraModels
     /// Locators of one model whose directions are within this many degrees enforce the same direction.
     /// </summary>
     private const double SameDirectionDegrees = 5;
+
+    private static readonly byte[] SpeedCameraBytes = Encoding.ASCII.GetBytes(SpeedCameraHookupPrefix);
+    private static readonly byte[] PoliceCarBytes = Encoding.ASCII.GetBytes(PoliceCarHookupPrefix);
 
     /// <summary>
     /// Turns, in degrees, for models whose camera hookup contradicts how the map places them, applied on
@@ -92,52 +102,73 @@ internal static partial class CameraModels
         ["model2/speedcamera/speedcamera_small_01_it"] = 180,
     };
 
-    /// <summary>
-    /// Scans an extracted game.
-    /// </summary>
-    /// <param name="baseDirectory">The extracted game root (containing <c>def</c>, <c>model</c>, <c>map</c>).</param>
-    /// <returns>The camera and trap models found, sorted by model path.</returns>
-    /// <exception cref="InvalidOperationException">The game defines no speed camera hookups.</exception>
-    public static CameraModelScan Find(string baseDirectory)
-    {
-        var hookupFile = Path.Combine(baseDirectory, "unit", "hookup", "speed_camera.sii");
-        if (!File.Exists(hookupFile))
-        {
-            throw new InvalidOperationException($"{hookupFile} not found; it says which camera hookups enforce the reverse direction.");
-        }
+    private static readonly Regex UnitPattern = new(
+        @"^\s*(sign_model|model_def)\s*:\s*([\w.]+)\s*\{(.*?)^\s*\}",
+        RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-        var reversed = ReversedHookups(File.ReadAllText(hookupFile));
-        var units = UnitsByModel(Path.Combine(baseDirectory, "def", "world"));
+    private static readonly Regex ModelDescPattern = new(
+        "model_desc\\s*:\\s*\"/?([^\"]+)\\.pmd\"",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex HookupUnitPattern = new(
+        @"^\s*speed_camera\s*:\s*([\w.]+)\s*\{(.*?)^\s*\}",
+        RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex ReverseDirectionPattern = new(
+        @"^\s*reverse_direction\s*:\s*true\b",
+        RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Scans the game's files.
+    /// </summary>
+    /// <param name="files">The game's files: an extracted game or the installed archives.</param>
+    /// <returns>The camera and trap models found, sorted by model path.</returns>
+    /// <exception cref="InvalidOperationException">The game defines no speed camera hookups, or a camera's model is not a PMG 0x15 file.</exception>
+    public static CameraModelScan Find(IGameFiles files)
+    {
+        var hookups = files.Read("unit/hookup/speed_camera.sii")
+            ?? throw new InvalidOperationException(
+                $"unit/hookup/speed_camera.sii not found in {files.Source}; it says which camera hookups enforce the reverse direction.");
+
+        var reversed = ReversedHookups(Encoding.UTF8.GetString(hookups));
+        var units = UnitsByModel(files);
         var cameras = new List<CameraModel>();
         var read = 0;
 
-        foreach (var (model, modelUnits) in units.OrderBy(u => u.Key, StringComparer.Ordinal))
+        foreach (var entry in units.OrderBy(u => u.Key, StringComparer.Ordinal))
         {
-            var path = Path.Combine(baseDirectory, model + ".pmg");
-            if (!File.Exists(path))
+            var path = entry.Key + ".pmg";
+            var start = files.ReadStart(path, PmgStartBytes);
+            if (start is null)
             {
                 continue;
             }
 
             read++;
-            var bytes = File.ReadAllBytes(path);
-            if (bytes.AsSpan().IndexOf("speedcam."u8) < 0 && bytes.AsSpan().IndexOf("police_car."u8) < 0)
+            var locators = PmgLocators.TryRead(start);
+            if (locators is null)
             {
-                continue;
+                var whole = start.Length < PmgStartBytes ? start : files.Read(path)!;
+                if (IndexOf(whole, SpeedCameraBytes) < 0 && IndexOf(whole, PoliceCarBytes) < 0)
+                {
+                    continue;
+                }
+
+                locators = PmgLocators.Read(whole);
             }
 
-            var hookups = PmgLocators.Read(bytes).Where(l => l.Hookup is not null).ToList();
-            var locators = hookups
+            var withHookup = locators.Where(l => l.Hookup is not null).ToList();
+            var cameraLocators = withHookup
                 .Where(l => l.Hookup!.StartsWith(SpeedCameraHookupPrefix, StringComparison.Ordinal) && l.Hookup != TollHookup)
                 .ToList();
-            if (locators.Count > 0)
+            if (cameraLocators.Count > 0)
             {
-                cameras.Add(new CameraModel(model, modelUnits, Corrected(model, Direction(locators, reversed))));
+                cameras.Add(new CameraModel(entry.Key, entry.Value, Corrected(entry.Key, Direction(cameraLocators, reversed))));
             }
-            else if (hookups.Any(l => l.Hookup!.StartsWith(PoliceCarHookupPrefix, StringComparison.Ordinal)))
+            else if (withHookup.Any(l => l.Hookup!.StartsWith(PoliceCarHookupPrefix, StringComparison.Ordinal)))
             {
                 // A parked car watching a field of view, not a travel direction: it alerts from either side.
-                cameras.Add(new CameraModel(model, modelUnits, null, CameraKind.Trap));
+                cameras.Add(new CameraModel(entry.Key, entry.Value, null, CameraKind.Trap));
             }
         }
 
@@ -155,7 +186,7 @@ internal static partial class CameraModels
     /// <returns>Degrees clockwise from the node's forward axis, 0..360; <see langword="null"/> when the locators disagree.</returns>
     internal static double? Direction(
         IReadOnlyList<PmgLocator> locators,
-        IReadOnlySet<string> reversed)
+        ISet<string> reversed)
     {
         var directions = locators
             .Select(l => Normalize(MapCameras.CompassFromYawQuaternion(l.Rotation.W, l.Rotation.Y) + (reversed.Contains(l.Hookup!) ? 0 : 180)))
@@ -180,11 +211,12 @@ internal static partial class CameraModels
     /// </summary>
     /// <param name="sii">The content of <c>unit/hookup/speed_camera.sii</c>.</param>
     /// <returns>The hookup names with <c>reverse_direction: true</c>, for example <c>speedcam.r</c>.</returns>
-    internal static IReadOnlySet<string> ReversedHookups(string sii) =>
-        HookupUnitPattern().Matches(sii)
-            .Where(m => ReverseDirectionPattern().IsMatch(m.Groups[2].Value))
-            .Select(m => m.Groups[1].Value)
-            .ToHashSet(StringComparer.Ordinal);
+    internal static ISet<string> ReversedHookups(string sii) =>
+        new HashSet<string>(
+            HookupUnitPattern.Matches(sii).Cast<Match>()
+                .Where(m => ReverseDirectionPattern.IsMatch(m.Groups[2].Value))
+                .Select(m => m.Groups[1].Value),
+            StringComparer.Ordinal);
 
     /// <summary>
     /// Wraps an angle into 0..360, keeping one decimal.
@@ -198,34 +230,28 @@ internal static partial class CameraModels
     }
 
     /// <summary>
-    /// The smaller angle between two headings.
+    /// Reads which <c>sign_model</c> and <c>model_def</c> units use which model: every <c>def/world/sign*.sii</c> and
+    /// <c>model*.sii</c> (names compared without case, as a Windows file search does), in name order.
     /// </summary>
-    /// <param name="a">One heading.</param>
-    /// <param name="b">The other heading.</param>
-    /// <returns>Degrees, 0..180.</returns>
-    private static double AngleBetween(
-        double a,
-        double b)
-    {
-        var delta = Math.Abs(a - b) % 360;
-        return delta > 180 ? 360 - delta : delta;
-    }
-
-    /// <summary>
-    /// Reads which <c>sign_model</c> and <c>model_def</c> units use which model.
-    /// </summary>
-    /// <param name="worldDirectory">The <c>def/world</c> folder.</param>
+    /// <param name="files">The game's files.</param>
     /// <returns>Model path (no extension) to the units that place it.</returns>
-    internal static Dictionary<string, IReadOnlyList<PlacingUnit>> UnitsByModel(string worldDirectory)
+    internal static Dictionary<string, IReadOnlyList<PlacingUnit>> UnitsByModel(IGameFiles files)
     {
         var byModel = new Dictionary<string, List<PlacingUnit>>(StringComparer.Ordinal);
-        var files = Directory.GetFiles(worldDirectory, "sign*.sii")
-            .Concat(Directory.GetFiles(worldDirectory, "model*.sii"))
-            .OrderBy(f => f, StringComparer.Ordinal);
+        var names = files.Files("def/world")
+            .Where(n => n.EndsWith(".sii", StringComparison.OrdinalIgnoreCase)
+                && (n.StartsWith("sign", StringComparison.OrdinalIgnoreCase) || n.StartsWith("model", StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(n => n, StringComparer.Ordinal);
 
-        foreach (var file in files)
+        foreach (var name in names)
         {
-            foreach (var (unit, model) in ParseUnits(File.ReadAllText(file)))
+            var data = files.Read("def/world/" + name);
+            if (data is null)
+            {
+                continue;
+            }
+
+            foreach (var (unit, model) in ParseUnits(Encoding.UTF8.GetString(data)))
             {
                 if (!byModel.TryGetValue(model, out var list))
                 {
@@ -246,9 +272,9 @@ internal static partial class CameraModels
     /// <returns>Each unit with its model path (no extension, no leading slash).</returns>
     internal static IEnumerable<(PlacingUnit Unit, string Model)> ParseUnits(string sii)
     {
-        foreach (Match unit in UnitPattern().Matches(sii))
+        foreach (Match unit in UnitPattern.Matches(sii))
         {
-            var model = ModelDescPattern().Match(unit.Groups[3].Value);
+            var model = ModelDescPattern.Match(unit.Groups[3].Value);
             if (model.Success)
             {
                 var itemType = unit.Groups[1].Value == "sign_model" ? MapCameras.SignItemType : MapCameras.ModelItemType;
@@ -257,15 +283,54 @@ internal static partial class CameraModels
         }
     }
 
-    [GeneratedRegex(@"^\s*(sign_model|model_def)\s*:\s*([\w.]+)\s*\{(.*?)^\s*\}", RegexOptions.Multiline | RegexOptions.Singleline)]
-    private static partial Regex UnitPattern();
+    /// <summary>
+    /// The first offset of a byte pattern.
+    /// </summary>
+    /// <param name="data">The bytes to search.</param>
+    /// <param name="pattern">The pattern.</param>
+    /// <param name="start">Where to start.</param>
+    /// <returns>The offset, or -1.</returns>
+    internal static int IndexOf(
+        byte[] data,
+        byte[] pattern,
+        int start = 0)
+    {
+        var last = data.Length - pattern.Length;
+        for (var i = Math.Max(start, 0); i <= last; i++)
+        {
+            // The first byte with Array.IndexOf (a fast loop on every runtime), then the rest.
+            i = Array.IndexOf(data, pattern[0], i, last - i + 1);
+            if (i < 0)
+            {
+                return -1;
+            }
 
-    [GeneratedRegex("model_desc\\s*:\\s*\"/?([^\"]+)\\.pmd\"")]
-    private static partial Regex ModelDescPattern();
+            var j = 1;
+            while (j < pattern.Length && data[i + j] == pattern[j])
+            {
+                j++;
+            }
 
-    [GeneratedRegex(@"^\s*speed_camera\s*:\s*([\w.]+)\s*\{(.*?)^\s*\}", RegexOptions.Multiline | RegexOptions.Singleline)]
-    private static partial Regex HookupUnitPattern();
+            if (j == pattern.Length)
+            {
+                return i;
+            }
+        }
 
-    [GeneratedRegex(@"^\s*reverse_direction\s*:\s*true\b", RegexOptions.Multiline)]
-    private static partial Regex ReverseDirectionPattern();
+        return -1;
+    }
+
+    /// <summary>
+    /// The smaller angle between two headings.
+    /// </summary>
+    /// <param name="a">One heading.</param>
+    /// <param name="b">The other heading.</param>
+    /// <returns>Degrees, 0..180.</returns>
+    private static double AngleBetween(
+        double a,
+        double b)
+    {
+        var delta = Math.Abs(a - b) % 360;
+        return delta > 180 ? 360 - delta : delta;
+    }
 }

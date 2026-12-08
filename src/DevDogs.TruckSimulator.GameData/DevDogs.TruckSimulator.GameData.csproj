@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Reads the game's own files and builds game data from them: the radar camera list (docs/adr/ADR-0012). Used by
+    tools/DevDogs.TruckSimulator.DataTools (an extracted game, for the embedded lists) and the radar data builder (the
+    installed game's archives). netstandard2.0 without System.Memory, so .NET Framework code can use it too.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>DevDogs.TruckSimulator.GameData</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DevDogs.TruckSimulator.Core.Tests" />
+  </ItemGroup>
+</Project>

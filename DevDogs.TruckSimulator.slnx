@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/DevDogs.TruckSimulator.Core/DevDogs.TruckSimulator.Core.csproj" />
     <Project Path="src/DevDogs.TruckSimulator/DevDogs.TruckSimulator.csproj" />
+    <Project Path="src/DevDogs.TruckSimulator.GameData/DevDogs.TruckSimulator.GameData.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/DevDogs.TruckSimulator.Core.Tests/DevDogs.TruckSimulator.Core.Tests.csproj" />

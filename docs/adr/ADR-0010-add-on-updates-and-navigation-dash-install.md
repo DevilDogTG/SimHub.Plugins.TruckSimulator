@@ -1,0 +1,58 @@
+# ADR-0010: Show add-on updates on the Settings tab and offer to install Navigation Dash
+
+**Date:** 2026-12-08
+**Status:** accepted
+**Deciders:** DevilDogTG (maintainer)
+**Amends:** ADR-0007 (a new optional entry key), ADR-0009 ("Not covered": add-ons)
+
+## Context
+Navigation Dash 1.19.0 updates itself from its own page (its ADR-0010), reading its `channel.json` in the public
+`DevilDogTG/Packages.DevDogs.TruckSimulator`, where every DevDogs.TruckSimulator product publishes its packages
+(that repo's `CHANNELS.md`: schema 1, `stable` + `beta`, size and SHA-256 per package). The owner chose
+that over this plugin updating its add-ons, and asked for two things on this page:
+- Navigation Dash's update controls on the Settings tab too, next to this plugin's own, not only in its tab.
+- When Navigation Dash is not installed, a suggestion to install it, with a one-click install.
+
+## Options Considered
+
+### Option A: this plugin reads Navigation Dash's channel and installs its updates
+- **Cons:** rejected by the owner (Navigation Dash has its own updater); two updaters for one plugin.
+
+### Option B: Navigation Dash builds its block, this page hosts it; this page does only the first install
+- **Pros:** one updater per plugin, the same state wherever its controls show; the contract stays BCL + WPF types
+  (ADR-0007). The first install has no running Navigation Dash to ask, so it has to happen here.
+- **Cons:** this plugin keeps Navigation Dash's file list for the first install.
+
+## Decision
+Option B.
+- **Entry key `createUpdates`** (optional, ADR-0007 slot): a `Func<System.Windows.Controls.Control>` that builds the
+  add-on's compact updates block. The Settings tab shows one per add-on that sends it, under its UPDATES rows, ordered
+  by id; a new entry object rebuilds it; an exception shows as a line. Older add-ons do not send it; older versions of
+  this plugin ignore it.
+- **Navigation Dash's state** (Core `AddOns/NavigationDashInstall.Presence`): *running* when an entry `navigationdash`
+  (or `navigationdash.*`) is in the slot: its own block shows, nothing else; *installed but not running* when
+  `DevDogs.TruckSimulator.NavigationDash.dll` is in this plugin's folder without an entry: a hint to turn it on under
+  SimHub's Add/remove features; *missing*: the install card, unless the user chose "Not now" (setting
+  `SuggestNavigationDash`, on by default).
+- **Install card:** "Install Navigation Dash" reads
+  `https://raw.githubusercontent.com/DevilDogTG/Packages.DevDogs.TruckSimulator/main/products/navigationdash/channel.json`
+  (refused: `schema` above 1, another `product`) and takes `stable`, or on this plugin's Pre-release channel the higher
+  of `stable` and `beta`. The package must come from
+  `https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/navigationdash-v<version>/`, be at
+  most 20 MB, and match the channel's size and SHA-256. Every zip entry must be at the root, at most once, and one of
+  Navigation Dash's six files (`DevDogs.TruckSimulator.NavigationDash.dll`, `.Core.dll`, `.GameFiles.dll`,
+  `.PackBuilder.exe`, `.INSTALL.txt`, `.LICENSE.txt`), the three DLLs and the builder present.
+- **Fresh install only:** refused when any of those six files is already in the folder. Each file is written as
+  `<name>.<stamp>.update-new`, then renamed; any failure removes every file written. Then "Restart SimHub"
+  (`RequestApplicationExit(true)`, as ADR-0009); after the restart SimHub asks to enable the new plugin.
+- One installer per AppDomain (like the updater), so a page built again cannot install twice. Channel reading, the
+  package check, the install and the presence are in Core (`AddOns/`, unit-tested); the card is `UI/AddOnUpdates`.
+- This plugin's own updates still come from its GitHub releases (ADR-0009); moving them to the packages repo is a
+  separate step.
+
+## Consequences
+**Easier:** players see every DevDogs plugin's updates on one tab, and find and install Navigation Dash without
+leaving SimHub.
+**Harder:** a Navigation Dash release that adds a file needs this plugin's list updated for first installs (later
+updates are Navigation Dash's own). The checksum proves an undamaged download from the packages repo, not who made it,
+as in ADR-0009.

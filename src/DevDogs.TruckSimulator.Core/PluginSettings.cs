@@ -65,4 +65,10 @@ public sealed class PluginSettings
     /// (docs/adr/ADR-0009).
     /// </summary>
     public UpdateChannel UpdateChannel { get; set; } = UpdateChannel.Stable;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the Settings tab suggests installing Navigation Dash while it is not
+    /// installed (docs/adr/ADR-0010); "Not now" turns it off.
+    /// </summary>
+    public bool SuggestNavigationDash { get; set; } = true;
 }

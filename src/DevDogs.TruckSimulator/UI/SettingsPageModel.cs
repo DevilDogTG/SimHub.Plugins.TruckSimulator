@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Globalization;
 using DevDogs.TruckSimulator.Core;
+using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Updates;
@@ -19,6 +20,8 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="Version">The plugin version to show.</param>
 /// <param name="Updater">The update check and install; <see langword="null"/> when the version cannot be compared.</param>
 /// <param name="RestartSimHub">Asks SimHub to restart; <see langword="false"/> when this SimHub cannot be asked.</param>
+/// <param name="PluginFolder">The folder that holds this plugin's DLL (SimHub's folder).</param>
+/// <param name="NavigationDashInstaller">Installs Navigation Dash; <see langword="null"/> when it cannot be offered.</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -27,7 +30,9 @@ internal sealed record SettingsPageModel(
     string PropertyPrefix,
     string Version,
     Updater? Updater,
-    Func<bool> RestartSimHub);
+    Func<bool> RestartSimHub,
+    string PluginFolder,
+    NavigationDashInstaller? NavigationDashInstaller);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

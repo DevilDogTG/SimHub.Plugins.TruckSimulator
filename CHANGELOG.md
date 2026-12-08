@@ -2,6 +2,15 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Add-on updates on the Settings tab, under UPDATES: an add-on that offers them (Navigation Dash 1.19.0 or newer)
+  shows its own update controls there (docs/adr/ADR-0010).
+- While Navigation Dash is not installed, the Settings tab suggests it with a one-click install from the
+  DevDogs.TruckSimulator packages page (size and checksum checked), then offers to restart SimHub; "Not now" hides the
+  suggestion. When it is installed but not running, the tab says how to turn it on.
+
 ## [1.9.0] - 2026-12-08
 
 ### Added

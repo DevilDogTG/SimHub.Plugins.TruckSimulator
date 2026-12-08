@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 
 namespace DevDogs.TruckSimulator.Core.Tests.Updates;
 
-/// <summary>Builds release JSON, zips and folders for the update tests.</summary>
+/// <summary>Builds channel files, zips and folders for the update tests.</summary>
 internal static class UpdateTestData
 {
     public static SemanticVersion SemVer(string text) =>
@@ -36,34 +36,49 @@ internal static class UpdateTestData
 
     public static string Sha256(byte[] content) => Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
 
-    /// <summary>The JSON of <c>releases/latest</c> for a version, with its zip attached.</summary>
-    public static string ReleaseJson(string tag, byte[]? zip = null, string? digest = "auto", bool draft = false, bool prerelease = false, string? assetName = null, string downloadHost = "github.com")
+    /// <summary>
+    /// A channel file entry for a version (<c>CHANNELS.md</c> of the packages repo), with its zip at
+    /// <see cref="PluginReleases.PackageUrl"/>.
+    /// </summary>
+    public static JObject Entry(string version, byte[]? zip = null, string? sha256 = "auto", string? url = null, long? size = null)
     {
-        var version = tag.TrimStart('v');
-        var name = assetName ?? $"DevDogs.TruckSimulator-{version}.zip";
         zip ??= ReleaseZip();
-        var release = new JObject
+        var semver = SemVer(version);
+        var entry = new JObject
         {
-            ["tag_name"] = tag,
-            ["draft"] = draft,
-            ["prerelease"] = prerelease,
-            ["html_url"] = $"https://github.com/{GitHubReleases.Repository}/releases/tag/{tag}",
-            ["assets"] = new JArray
-            {
-                new JObject
-                {
-                    ["name"] = name,
-                    ["size"] = zip.Length,
-                    ["digest"] = digest == "auto" ? "sha256:" + Sha256(zip).ToUpperInvariant() : digest,
-                    ["browser_download_url"] = $"https://{downloadHost}/{GitHubReleases.Repository}/releases/download/{tag}/{name}",
-                },
-            },
+            ["version"] = version,
+            ["tag"] = $"{PluginReleases.ProductId}-v{version}",
+            ["url"] = url ?? PluginReleases.PackageUrl(semver).AbsoluteUri,
+            ["size"] = size ?? zip.Length,
+            ["notes"] = $"https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/tag/{PluginReleases.ProductId}-v{version}",
+            ["published"] = "2026-12-08",
         };
-        return release.ToString();
+        if (sha256 is not null)
+        {
+            entry["sha256"] = sha256 == "auto" ? Sha256(zip) : sha256;
+        }
+
+        return entry;
     }
 
-    /// <summary>The JSON of the <c>releases</c> list, from releases made by <see cref="ReleaseJson"/>, in the given order.</summary>
-    public static string ReleasesJson(params string[] releases) => new JArray(releases.Select(JObject.Parse)).ToString();
+    /// <summary>The plugin's channel file with a <c>stable</c> and a <c>beta</c> entry (either may be null).</summary>
+    public static string ChannelJson(JObject? stable, JObject? beta = null, string product = PluginReleases.ProductId, int schema = 1) =>
+        new JObject
+        {
+            ["schema"] = schema,
+            ["product"] = product,
+            ["stable"] = stable ?? (JToken)JValue.CreateNull(),
+            ["beta"] = beta ?? (JToken)JValue.CreateNull(),
+        }.ToString();
+
+    /// <summary>The plugin's channel file with only a <c>stable</c> entry for a version.</summary>
+    public static string StableChannel(string stableVersion, byte[]? zip = null) => ChannelJson(Entry(stableVersion, zip));
+
+    /// <summary>The release a channel offers, read as the updater reads it.</summary>
+    public static ReleaseInfo Release(string version, UpdateChannel channel = UpdateChannel.Stable) =>
+        PluginReleases.FromChannel(
+            SemVer(version).IsPreRelease ? ChannelJson(null, Entry(version)) : StableChannel(version),
+            SemVer(version).IsPreRelease ? UpdateChannel.PreRelease : channel)!;
 
     /// <summary>A temporary folder holding the installed plugin files, each with "old &lt;name&gt;" as content.</summary>
     public static TempFolder PluginFolder()

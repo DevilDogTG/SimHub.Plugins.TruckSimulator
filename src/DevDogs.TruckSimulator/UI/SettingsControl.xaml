@@ -117,7 +117,7 @@
                          Text="UPDATES" FontWeight="Bold" />
 
               <TextBlock Grid.Row="9" VerticalAlignment="Center" Text="Check for updates when this page opens"
-                         ToolTip="Once per SimHub session, asks GitHub for the newest release of the update channel and shows it above the tabs. It is installed only when you click Install." />
+                         ToolTip="Once per SimHub session, looks for a newer release in the DevDogs.TruckSimulator packages repo on GitHub and shows it above the tabs. It is installed only when you click Install." />
               <StackPanel Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <CheckBox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
                 <Button x:Name="CheckNowButton" Content="Check now" MinWidth="90" Padding="12,4" Margin="16,0,0,0"

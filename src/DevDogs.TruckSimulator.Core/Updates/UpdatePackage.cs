@@ -38,7 +38,7 @@ public sealed class UpdateException : Exception
 }
 
 /// <summary>
-/// What a release zip may hold, and reading it (docs/adr/ADR-0009).
+/// What a release zip may hold, and reading it (docs/adr/ADR-0009, ADR-0011).
 /// </summary>
 public static class UpdatePackage
 {
@@ -76,14 +76,14 @@ public static class UpdatePackage
     /// <returns>The reason, for the user.</returns>
     public static string? CannotInstallReason(ReleaseInfo release) => release.Package switch
     {
-        null => $"the release has no {GitHubReleases.PackageName(release.Version)}",
-        { Sha256: null } => "GitHub gave no checksum for the download",
-        { Size: <= 0 or > MaxDownloadSize } => "GitHub gave an unexpected size for the download",
+        null => release.NoPackageReason ?? $"the release has no {PluginReleases.PackageName(release.Version)}",
+        { Sha256: null } => "the channel gives no checksum for the download",
+        { Size: <= 0 or > MaxDownloadSize } => "the channel gives an unexpected size for the download",
         _ => null,
     };
 
     /// <summary>
-    /// Checks a download against the size and SHA-256 GitHub gave for it.
+    /// Checks a download against the size and SHA-256 the update channel gave for it.
     /// </summary>
     /// <param name="content">The downloaded bytes.</param>
     /// <param name="asset">The asset.</param>
@@ -92,14 +92,14 @@ public static class UpdatePackage
     {
         if (content.LongLength != asset.Size)
         {
-            throw new UpdateException($"the download has {content.LongLength:N0} bytes, GitHub says {asset.Size:N0}");
+            throw new UpdateException($"the download has {content.LongLength:N0} bytes, the channel says {asset.Size:N0}");
         }
 
         using var sha = SHA256.Create();
         var hash = string.Concat(sha.ComputeHash(content).Select(b => b.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
         if (!string.Equals(hash, asset.Sha256, StringComparison.Ordinal))
         {
-            throw new UpdateException("the download does not match GitHub's checksum");
+            throw new UpdateException("the download does not match the channel's checksum");
         }
     }
 

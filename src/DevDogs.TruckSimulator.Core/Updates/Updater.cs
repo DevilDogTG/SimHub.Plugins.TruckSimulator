@@ -16,7 +16,7 @@ public enum UpdateStage
     /// <summary>Not checked yet in this SimHub session.</summary>
     Idle,
 
-    /// <summary>Asking GitHub for the newest release.</summary>
+    /// <summary>Reading the update channel.</summary>
     Checking,
 
     /// <summary>No newer release.</summary>
@@ -63,14 +63,14 @@ public sealed record UpdateStatus(
 }
 
 /// <summary>
-/// Checks GitHub for a newer release of the plugin and installs it on request (docs/adr/ADR-0009). One instance serves
-/// the whole SimHub session: the plugin instance a game switch creates must see the same state.
+/// Reads the plugin's update channel in the packages repo for a newer release and installs it on request
+/// (docs/adr/ADR-0009, ADR-0011). One instance serves the whole SimHub session: the plugin instance a game switch
+/// creates must see the same state.
 /// </summary>
 public sealed class Updater
 {
     private readonly HttpClient _http;
-    private readonly Uri _latestReleaseUrl;
-    private readonly Uri _releasesUrl;
+    private readonly Uri _channelUrl;
     private readonly string _pluginFolder;
     private readonly ProductInfoHeaderValue _userAgent;
     private readonly Func<long> _stamp;
@@ -81,15 +81,14 @@ public sealed class Updater
     /// Initializes a new instance of the <see cref="Updater"/> class.
     /// </summary>
     /// <param name="http">The HTTP client; it must follow redirects (GitHub's downloads redirect to its file storage).</param>
-    /// <param name="repository">The repository to read releases from, <c>owner/name</c>.</param>
+    /// <param name="channelUrl">The plugin's channel file (<see cref="PluginReleases.ChannelUrl"/>).</param>
     /// <param name="installed">The running version.</param>
     /// <param name="pluginFolder">The folder that holds the plugin DLL (SimHub's folder).</param>
     /// <param name="stamp">Makes each install's temporary file names unique; the time in ticks when <see langword="null"/>.</param>
-    public Updater(HttpClient http, string repository, SemanticVersion installed, string pluginFolder, Func<long>? stamp = null)
+    public Updater(HttpClient http, Uri channelUrl, SemanticVersion installed, string pluginFolder, Func<long>? stamp = null)
     {
         _http = http;
-        _latestReleaseUrl = GitHubReleases.LatestReleaseUrl(repository);
-        _releasesUrl = GitHubReleases.ReleasesUrl(repository);
+        _channelUrl = channelUrl;
         _pluginFolder = pluginFolder;
         _userAgent = new ProductInfoHeaderValue("DevDogs.TruckSimulator", installed.ToString());
         _stamp = stamp ?? (() => DateTime.UtcNow.Ticks);
@@ -97,13 +96,13 @@ public sealed class Updater
     }
 
     /// <summary>
-    /// Creates the updater the plugin uses: releases of <see cref="GitHubReleases.Repository"/>, with its own HTTP client.
+    /// Creates the updater the plugin uses: its channel file in the packages repo, with its own HTTP client.
     /// </summary>
     /// <param name="installed">The running version.</param>
     /// <param name="pluginFolder">The folder that holds the plugin DLL (SimHub's folder).</param>
     /// <returns>The updater.</returns>
-    public static Updater ForGitHub(SemanticVersion installed, string pluginFolder) =>
-        new(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, GitHubReleases.Repository, installed, pluginFolder);
+    public static Updater ForPackagesRepository(SemanticVersion installed, string pluginFolder) =>
+        new(new HttpClient { Timeout = TimeSpan.FromSeconds(60) }, PluginReleases.ChannelUrl, installed, pluginFolder);
 
     /// <summary>
     /// Raised after <see cref="Status"/> changes, on any thread.
@@ -125,8 +124,8 @@ public sealed class Updater
     }
 
     /// <summary>
-    /// Asks GitHub for the newest release of a channel. Does nothing while a check or an install runs, or once an install
-    /// is done. Only a version above the running one is offered, on either channel.
+    /// Reads the update channel for the release a channel offers. Does nothing while a check or an install runs, or once
+    /// an install is done. Only a version above the running one is offered, on either channel.
     /// </summary>
     /// <param name="channel">Which releases to consider.</param>
     /// <param name="manual">Whether the user asked for it.</param>
@@ -190,30 +189,25 @@ public sealed class Updater
     }
 
     /// <summary>
-    /// The release a channel offers: on Stable GitHub's latest release that is not a pre-release, on Pre-release the
-    /// highest version of the newest releases. <see langword="null"/> when there is none.
+    /// The release a channel offers (<see cref="PluginReleases.FromChannel"/>): on Stable the channel file's
+    /// <c>stable</c> entry, on Pre-release the higher of <c>stable</c> and <c>beta</c>. <see langword="null"/> when
+    /// there is none.
     /// </summary>
     private async Task<ReleaseInfo?> NewestReleaseAsync(UpdateChannel channel, CancellationToken cancellationToken)
     {
-        if (channel == UpdateChannel.PreRelease)
-        {
-            var list = await GetJsonAsync(_releasesUrl, cancellationToken).ConfigureAwait(false);
-            return list is null ? null : GitHubReleases.Highest(GitHubReleases.ParseList(list));
-        }
-
-        var latest = await GetJsonAsync(_latestReleaseUrl, cancellationToken).ConfigureAwait(false);
-        return latest is null ? null : GitHubReleases.Parse(latest);
+        var json = await GetChannelAsync(cancellationToken).ConfigureAwait(false);
+        return PluginReleases.FromChannel(json, channel);
     }
 
-    /// <summary>Gets an API answer; <see langword="null"/> for 404 (no published release yet).</summary>
-    private async Task<string?> GetJsonAsync(Uri url, CancellationToken cancellationToken)
+    /// <summary>Gets the channel file's text.</summary>
+    private async Task<string> GetChannelAsync(CancellationToken cancellationToken)
     {
-        using var request = Request(url, "application/vnd.github+json");
-        request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+        using var request = Request(_channelUrl, "application/json");
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
-            return null; // no published release yet
+            // The file exists from 1.10.0 on: a missing one is a problem to show, not "up to date".
+            throw new UpdateException("the update channel was not found");
         }
 
         if (response.StatusCode is HttpStatusCode.Forbidden or (HttpStatusCode)429)

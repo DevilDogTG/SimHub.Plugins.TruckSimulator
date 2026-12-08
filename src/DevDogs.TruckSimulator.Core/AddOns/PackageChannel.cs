@@ -137,8 +137,10 @@ public static class PackageChannel
         var size = entry["size"]?.Type == JTokenType.Integer ? entry.Value<long>("size") : 0;
 
         string? reason = null;
+        var prefix = DownloadPrefix(productId, version);
         if (!Uri.TryCreate(entry.Value<string>("url"), UriKind.Absolute, out var download)
-            || !download.AbsoluteUri.StartsWith(DownloadPrefix(productId, version), StringComparison.Ordinal))
+            || !download.AbsoluteUri.StartsWith(prefix, StringComparison.Ordinal)
+            || download.AbsoluteUri.Substring(prefix.Length) is var file && (file.Length == 0 || file.IndexOfAny(['/', '%', '?', '#']) >= 0))
         {
             reason = "the channel points to a download outside the product's releases";
         }

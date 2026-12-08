@@ -55,6 +55,12 @@ public static class UpdatePackage
     public const string CoreDll = "DevDogs.TruckSimulator.Core.dll";
 
     /// <summary>
+    /// The radar data builder (docs/adr/ADR-0012), a .NET 10 program a later release adds to the zip. Allowed from
+    /// 1.11.1 on, a release before the one that ships it, so that release installs from the page (ADR-0009).
+    /// </summary>
+    public const string DataBuilder = "DevDogs.TruckSimulator.DataBuilder.exe";
+
+    /// <summary>
     /// The files an update may write into the SimHub folder. The <c>DevDogs.TruckSimulator.</c> prefix alone is not
     /// enough: Navigation Dash's files start with it too.
     /// </summary>
@@ -62,6 +68,7 @@ public static class UpdatePackage
     [
         PluginDll,
         CoreDll,
+        DataBuilder,
         "DevDogs.TruckSimulator.INSTALL.txt",
         "DevDogs.TruckSimulator.LICENSE.txt",
     ];

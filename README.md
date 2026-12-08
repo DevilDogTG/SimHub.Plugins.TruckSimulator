@@ -30,6 +30,10 @@ repo](https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator) (the plugin
 downloads from its releases; 1.6.0 to 1.10.0 read this repository's releases, which keep being published too
 ([ADR-0011](docs/adr/ADR-0011-update-from-the-packages-repository.md)).
 
+From 1.11.1 the page can also install `DevDogs.TruckSimulator.DataBuilder.exe`, the radar data builder a later
+release adds ([ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-players-pc.md)). 1.6.0 to 1.11.0
+cannot install that release from the page: install it by hand once.
+
 Turn the check off with *Check for updates when this page opens* in Settings; **Check now** works either way.
 If the page cannot install a release (for example the SimHub folder is not writable), its notice links the
 release page for a manual install. Design: [ADR-0009](docs/adr/ADR-0009-update-from-github-releases.md),

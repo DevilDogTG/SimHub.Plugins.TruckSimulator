@@ -22,6 +22,15 @@ public class UpdatePackageTests
     }
 
     [Fact]
+    public void Read_ZipWithTheDataBuilder_InstallsIt()
+    {
+        // The release that adds the radar data builder (ADR-0012) must install from the page on 1.11.1 and later.
+        var files = UpdatePackage.Read(Zip(UpdatePackage.PluginDll, UpdatePackage.CoreDll, "DevDogs.TruckSimulator.DataBuilder.exe"));
+
+        files.Select(f => f.Name).Should().Equal(UpdatePackage.PluginDll, UpdatePackage.CoreDll, UpdatePackage.DataBuilder);
+    }
+
+    [Fact]
     public void Read_NameInOtherCase_UsesTheAllowListSpelling()
     {
         var files = UpdatePackage.Read(Zip("devdogs.trucksimulator.dll", UpdatePackage.CoreDll));

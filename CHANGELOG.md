@@ -2,6 +2,11 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- The plugin page's tabs (and the add-on tabs) use SimHub's own tab style, the one SimHub's Dash Studio page has.
+
 ## [1.6.0] - 2026-12-08
 
 ### Added

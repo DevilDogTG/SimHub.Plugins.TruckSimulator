@@ -1,0 +1,195 @@
+using DevDogs.TruckSimulator.Core.Radar;
+using DevDogs.TruckSimulator.Core.Telemetry;
+
+namespace DevDogs.TruckSimulator.Core.Tests.Radar;
+
+/// <summary>
+/// The runner with a fake builder that writes lines and exits as each test scripts it.
+/// </summary>
+public sealed class RadarBuildRunnerTests : IDisposable
+{
+    private const string BuiltList = "uid,x,y,z,unit,model,sector,facing,kind\n0000000000000001,1.0,2.0,3.0,sign.cam,cam,sec+0000+0000,90.0,camera\n0000000000000002,4.0,5.0,6.0,sign.cam,cam,sec+0000+0000,,camera\n";
+
+    private readonly DirectoryInfo _store = Directory.CreateTempSubdirectory("ddtruck-runner-");
+    private readonly FakeProcesses _processes = new();
+    private readonly List<string> _log = [];
+
+    public RadarBuildRunnerTests()
+    {
+        Lists = new CameraLists(_store.FullName, _ => null, () => DateTime.UtcNow, TimeSpan.FromHours(1));
+        Runner = new RadarBuildRunner(_processes, @"C:\SimHub\DevDogs.TruckSimulator.DataBuilder.exe", Lists, _log.Add);
+    }
+
+    private CameraLists Lists { get; }
+
+    private RadarBuildRunner Runner { get; }
+
+    public void Dispose() => _store.Delete(recursive: true);
+
+    [Fact]
+    public async Task Start_BuildSucceeds_FollowsProgressAndUsesTheNewList()
+    {
+        var seen = new List<RadarBuildStatus>();
+        Runner.StatusChanged += (_, _) => seen.Add(Runner.Status!);
+        _processes.Script = (output, _) =>
+        {
+            output("DevDogs.TruckSimulator.DataBuilder 1.12.0");
+            output("progress 0.00 Opening the game's archives");
+            output("progress 0.37 Reading the map (402 of 1,148 sectors)");
+            WriteList("ets2", "1.62.3.3");
+            output("done 2 cameras, 0 traps -> store");
+            return 0;
+        };
+        Lists.For(TruckGame.Ets2).Should().BeNull();
+
+        Runner.Start(TruckGame.Ets2, @"D:\Steam\Euro Truck Simulator 2\").Should().BeTrue();
+        await Runner.Pending!;
+
+        Runner.Status.Should().Be(new RadarBuildStatus(TruckGame.Ets2, RadarBuildState.Done, 1, "Built from your game 1.62.3.3: 2 cameras."));
+        seen.Should().Contain(new RadarBuildStatus(TruckGame.Ets2, RadarBuildState.Running, 0.37, "Reading the map (402 of 1,148 sectors)"));
+        Lists.For(TruckGame.Ets2)!.IsBuilt.Should().BeTrue("the lists were refreshed at once, not at the next check an hour later");
+        _processes.Arguments.Should().Be($"radar --game-folder \"D:\\Steam\\Euro Truck Simulator 2\\\\\" --out \"{_store.FullName}\"");
+        File.ReadAllText(Runner.LogFile(TruckGame.Ets2)!).Should().Contain("progress 0.37 Reading the map").And.Contain("exit code 0");
+        _log.Should().ContainSingle().Which.Should().StartWith("Radar data build for Ets2: Done.");
+    }
+
+    [Fact]
+    public async Task Start_BuilderFails_ShowsItsErrorAndKeepsTheList()
+    {
+        _processes.Script = (output, error) =>
+        {
+            output("progress 0.10 Reading the models (1,800 of 18,177)");
+            error("error: D:\\Game has no version.scs: not an ETS2 or ATS folder.");
+            return 1;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        await Runner.Pending!;
+
+        Runner.Status!.State.Should().Be(RadarBuildState.Failed);
+        Runner.Status.Text.Should().Be("The build failed: D:\\Game has no version.scs: not an ETS2 or ATS folder. The camera list in use did not change.");
+        Runner.Status.Fraction.Should().Be(0.10);
+    }
+
+    [Fact]
+    public async Task Start_AnotherBuildOfTheGameRuns_IsBusy()
+    {
+        _processes.Script = (_, error) =>
+        {
+            error("error: another build of the ets2 camera list is running.");
+            return 3;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        await Runner.Pending!;
+
+        Runner.Status!.State.Should().Be(RadarBuildState.Busy);
+    }
+
+    [Fact]
+    public async Task Start_BuilderCannotStart_Fails()
+    {
+        _processes.StartError = new IOException("The radar data builder could not be started: file not found");
+
+        Runner.Start(TruckGame.Ats, @"D:\Game");
+        await Runner.Pending!;
+
+        Runner.Status.Should().Be(new RadarBuildStatus(TruckGame.Ats, RadarBuildState.Failed, 0, "The radar data builder could not be started: file not found"));
+    }
+
+    [Fact]
+    public async Task Cancel_KillsTheBuilder()
+    {
+        using var killed = new ManualResetEventSlim();
+        using var started = new ManualResetEventSlim();
+        _processes.OnKill = killed.Set;
+        _processes.Script = (output, _) =>
+        {
+            output("progress 0.50 Reading the map");
+            started.Set();
+            killed.Wait(TimeSpan.FromSeconds(10));
+            return -1;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        started.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken).Should().BeTrue();
+        Runner.Start(TruckGame.Ats, @"D:\Game").Should().BeFalse("one build at a time");
+        Runner.Cancel();
+        await Runner.Pending!;
+
+        Runner.Status!.State.Should().Be(RadarBuildState.Cancelled);
+        Runner.Status.Text.Should().Be("Cancelled. The camera list in use did not change.");
+    }
+
+    [Fact]
+    public void SystemBuilderProcesses_RunsAProcessAndReadsItsOutputErrorAndExitCode()
+    {
+        var output = new List<string>();
+        var error = new List<string>();
+
+        using var process = new SystemBuilderProcesses().Start("cmd.exe", "/c echo progress 0.50 Half& echo error: bad 1>&2& exit /b 3", output.Add, error.Add);
+        var exitCode = process.WaitForExit();
+
+        exitCode.Should().Be(3);
+        output.Should().Equal("progress 0.50 Half");
+        error.Should().Equal("error: bad ");
+    }
+
+    [Theory]
+    [InlineData("progress 0.37 Reading the map", 0.37, "Reading the map")]
+    [InlineData("progress 1.00 Done", 1.0, "Done")]
+    [InlineData("progress 2 Over", 1.0, "Over")]
+    public void Progress_ReadsFractionAndText(string line, double fraction, string text)
+    {
+        RadarBuildRunner.Progress(line).Should().Be((fraction, text));
+    }
+
+    [Theory]
+    [InlineData("game ets2 1.62.3.3 117 archives")]
+    [InlineData("progress x Reading")]
+    public void Progress_OtherLines_AreNotProgress(string line)
+    {
+        RadarBuildRunner.Progress(line).Should().BeNull();
+    }
+
+    private void WriteList(string game, string version)
+    {
+        var folder = Path.Combine(_store.FullName, game);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "camera_db.csv"), BuiltList);
+        File.WriteAllText(Path.Combine(folder, "camera_db.meta.json"), $$"""{"game":"{{game}}","game_version":"{{version}}","source":"built"}""");
+    }
+
+    private sealed class FakeProcesses : IBuilderProcesses
+    {
+        public Func<Action<string>, Action<string>, int> Script { get; set; } = (_, _) => 0;
+
+        public IOException? StartError { get; set; }
+
+        public Action? OnKill { get; set; }
+
+        public string? Arguments { get; private set; }
+
+        public IBuilderProcess Start(string fileName, string arguments, Action<string> output, Action<string> error)
+        {
+            if (StartError is not null)
+            {
+                throw StartError;
+            }
+
+            Arguments = arguments;
+            return new FakeProcess(this, output, error);
+        }
+
+        private sealed class FakeProcess(FakeProcesses owner, Action<string> output, Action<string> error) : IBuilderProcess
+        {
+            public int WaitForExit() => owner.Script(output, error);
+
+            public void Kill() => owner.OnKill?.Invoke();
+
+            public void Dispose()
+            {
+            }
+        }
+    }
+}

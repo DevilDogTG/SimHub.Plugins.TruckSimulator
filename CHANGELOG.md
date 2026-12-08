@@ -2,6 +2,21 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- The radar can use a speed camera list built from your own game: on the Settings tab, under the radar settings,
+  **Build from my game** for ETS2 or ATS reads the installed game and its DLC with the new
+  `DevDogs.TruckSimulator.DataBuilder.exe` (needs the .NET 10 Runtime, x64) and the radar switches to it without a
+  restart. The card says which list is in use and when it is older than the game you last ran
+  (docs/adr/ADR-0012). Games outside Steam can be picked by their folder.
+- `Radar.Debug.ListSource`: `built` (from your game) or `built-in`.
+
+### Changed
+- The release zip holds a fifth file, `DevDogs.TruckSimulator.DataBuilder.exe`; its license file now ends with the
+  notices for the works the game file readers follow. Versions 1.6.0 to 1.11.0 cannot install this release from the
+  plugin page: install it by hand once (1.11.1 and later can).
+
 ## [1.11.1] - 2026-12-08
 
 ### Changed

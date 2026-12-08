@@ -54,6 +54,16 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     internal static CameraLists RadarLists { get; } =
         new(CameraLists.DefaultStoreRoot, CameraDatabase.LoadEmbedded, () => DateTime.UtcNow, TimeSpan.FromSeconds(2));
 
+    /// <summary>
+    /// Gets the radar data builder's runner (docs/adr/ADR-0012), shared like <see cref="RadarLists"/> so a page built
+    /// again shows the running build. The builder is the plugin zip's <c>DevDogs.TruckSimulator.DataBuilder.exe</c>.
+    /// </summary>
+    internal static RadarBuildRunner RadarBuilder { get; } = new(
+        new SystemBuilderProcesses(),
+        Path.Combine(PluginFolder, UpdatePackage.DataBuilder),
+        RadarLists,
+        line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line));
+
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
     private readonly ProfileConfigWatcher _profileConfig = new();
@@ -202,7 +212,9 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             SharedUpdater.Value,
             RestartSimHub,
             PluginFolder,
-            SharedNavigationDashInstaller.Value));
+            SharedNavigationDashInstaller.Value,
+            RadarLists,
+            RadarBuilder));
 
     /// <summary>
     /// Creates the shared Navigation Dash installer and logs what it does.

@@ -58,6 +58,7 @@ public partial class SettingsControl : UserControl
     private int _recordingStatusCountdown;
     private readonly AddOnTabs _addOns;
     private readonly AddOnUpdates _addOnUpdates;
+    private readonly RadarDataCard _radarData;
     private int _addOnCountdown;
     private string? _restartNotice;
 
@@ -82,6 +83,7 @@ public partial class SettingsControl : UserControl
 
         _addOns = new AddOnTabs(Tabs);
         _addOnUpdates = new AddOnUpdates(AddOnUpdatesPanel, model);
+        _radarData = new RadarDataCard(RadarDataPanel, model);
         _timer.Tick += (_, _) => OnTimer();
     }
 
@@ -97,6 +99,7 @@ public partial class SettingsControl : UserControl
         RefreshRecordingStatus();
         _addOnUpdates.Attach();
         SyncAddOns();
+        _radarData.Attach();
         _timer.Start();
 
         if (_model.Updater is { } updater)
@@ -124,6 +127,7 @@ public partial class SettingsControl : UserControl
         _timer.Stop();
         LiveSwitch.IsChecked = false;
         _addOnUpdates.Detach();
+        _radarData.Detach();
 
         // The updater lives for the whole SimHub session; this page does not.
         if (_model.Updater is { } updater)
@@ -291,6 +295,8 @@ public partial class SettingsControl : UserControl
             _addOnCountdown = 10; // every 2 s: an add-on can register after the page was built
             SyncAddOns();
         }
+
+        _radarData.Tick();
     }
 
     /// <summary>

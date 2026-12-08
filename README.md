@@ -53,7 +53,8 @@ Open **Truck Simulator** in SimHub's left menu:
 
 - **Settings:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level, automatic high beams (Auto-detect / Always on /
   Always off), units (Auto-detect / Europe / UK / USA, also metric or imperial dashboard units), and the speed-camera radar's alert distance, cone
-  angle and "only cameras facing my direction" filter, and the update check and channel (see [Updates](#updates)).
+  angle and "only cameras facing my direction" filter, the radar's camera lists (see
+  [Camera lists from your game](#camera-lists-from-your-game)), and the update check and channel (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.
@@ -154,6 +155,18 @@ Warns when a fining speed camera, or in ATS a police speed trap, is ahead. Both 
 counts only when it faces your direction of travel, because that is the only traffic it fines (cameras
 that fine both directions, and police traps, count from either side). In real
 drives the game fined about 25 m before the camera, so the default 350 m alert gives plenty of warning.
+
+#### Camera lists from your game
+
+The list that comes with the plugin is read from one game version with one set of DLC. The Settings tab can build
+the list from your own installed game instead: under the radar settings, **Build from my game** next to ETS2 or ATS.
+The build reads the base game and your DLC (not mods) for a few seconds to a minute, then the radar uses that list
+right away, without restarting SimHub; **Build again** after a game update (the card says when the list is older
+than the game you last ran). Building needs the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+(x64); without it the radar uses the built-in list. Lists built from your game are in
+`%LOCALAPPDATA%\DevDogs\TruckSimulator\radar`; delete a game's folder there to go back to the built-in list. A game
+that is not in your Steam libraries can be picked by its folder. Design:
+[ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-players-pc.md).
 
 | Property | Type | Meaning |
 |---|---|---|

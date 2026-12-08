@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.11.0] - 2026-12-08
 
 ### Changed
 - The plugin page looks for updates in the [DevDogs.TruckSimulator packages

@@ -42,6 +42,13 @@ public partial class SettingsControl : UserControl
         new(UnitsMode.Usa, "USA"),
     ];
 
+    /// <summary>The choices of the "Update channel" setting, in display order.</summary>
+    private static readonly SettingOption<UpdateChannel>[] UpdateChannelOptions =
+    [
+        new(UpdateChannel.Stable, "Stable"),
+        new(UpdateChannel.PreRelease, "Pre-release"),
+    ];
+
     private readonly SettingsPageModel _model;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly ObservableCollection<LiveRow> _inputs = [];
@@ -66,6 +73,7 @@ public partial class SettingsControl : UserControl
 
         AutoHighBeamBox.ItemsSource = AutoHighBeamOptions;
         UnitsBox.ItemsSource = UnitsOptions;
+        UpdateChannelBox.ItemsSource = UpdateChannelOptions;
         InputsGrid.ItemsSource = _inputs;
         OutputsGrid.ItemsSource = _outputs;
         CollectionViewSource.GetDefaultView(_inputs).Filter = MatchesFilter;
@@ -94,7 +102,7 @@ public partial class SettingsControl : UserControl
             updater.StatusChanged += Updater_StatusChanged;
             if (_model.Settings.CheckForUpdates && updater.Status.Stage == UpdateStage.Idle)
             {
-                RunUpdate(() => updater.CheckAsync(manual: false));
+                RunUpdate(() => updater.CheckAsync(_model.Settings.UpdateChannel, manual: false));
             }
         }
 
@@ -170,7 +178,27 @@ public partial class SettingsControl : UserControl
     {
         if (_model.Updater is { } updater)
         {
-            RunUpdate(() => updater.CheckAsync(manual: true));
+            RunUpdate(() => updater.CheckAsync(_model.Settings.UpdateChannel, manual: true));
+        }
+    }
+
+    /// <summary>
+    /// Checks again on the new channel when this session already has a result from the other one, so the notice always
+    /// matches the setting. Before any check nothing runs: Check now (or the next automatic check) uses the new channel.
+    /// </summary>
+    /// <param name="sender">The channel box.</param>
+    /// <param name="e">The event data.</param>
+    private void UpdateChannelBox_SelectionChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (IsLoaded
+            && _model.Updater is { } updater
+            && UpdateChannelBox.SelectedValue is UpdateChannel channel
+            && updater.Status is { Stage: UpdateStage.UpToDate or UpdateStage.Available or UpdateStage.CheckFailed or UpdateStage.InstallFailed } status
+            && status.Channel != channel)
+        {
+            RunUpdate(() => updater.CheckAsync(channel, manual: true));
         }
     }
 
@@ -198,10 +226,10 @@ public partial class SettingsControl : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        var version = _model.Updater?.Status.Release?.Version;
+        var name = _model.Updater?.Status.Release is { } release ? UpdateNotice.Name(release) : "the new version";
         _restartNotice = _model.RestartSimHub()
             ? "Restarting SimHub..."
-            : $"Version {version} is installed. This SimHub cannot be restarted by a plugin: right-click the SimHub icon next to the clock, choose Exit, then start SimHub again.";
+            : $"This SimHub cannot be restarted by a plugin. To start using {name}, right-click the SimHub icon next to the clock, choose Exit, then start SimHub again.";
         ShowUpdate();
     }
 

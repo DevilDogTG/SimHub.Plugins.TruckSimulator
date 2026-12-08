@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.7.0] - 2026-12-08
 
 ### Added
 - Setting "Update channel": Stable (default) offers releases only, as before; Pre-release also offers

@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-08
 
 ### Added
 - Add-on updates on the Settings tab, under UPDATES: an add-on that offers them (Navigation Dash 1.19.0 or newer)

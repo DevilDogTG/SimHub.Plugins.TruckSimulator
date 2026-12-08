@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-08
 
 ### Added
 - Updates from the plugin page: the first time the page opens in a SimHub session it asks GitHub for the newest

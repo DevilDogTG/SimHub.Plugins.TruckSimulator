@@ -204,6 +204,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             return null;
         }
 
+        if (PluginFolder.Length == 0)
+        {
+            SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: the plugin's folder is unknown; update checks are off");
+            return null;
+        }
+
         var updater = Updater.ForGitHub(installed!, PluginFolder);
         var logged = UpdateStage.Idle;
         updater.StatusChanged += (_, _) =>
@@ -235,6 +241,11 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     /// </summary>
     private static void RemoveUpdateLeftovers()
     {
+        if (PluginFolder.Length == 0)
+        {
+            return;
+        }
+
         try
         {
             var removed = PluginFileSwap.RemoveLeftovers(PluginFolder);
@@ -243,7 +254,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
                 SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: removed {removed} files the last update replaced");
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             SimHub.Logging.Current.Warn($"DevDogs.TruckSimulator: could not look for files the last update replaced: {ex.Message}");
         }

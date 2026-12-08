@@ -141,8 +141,9 @@ public sealed class Updater
                 ? s with { Stage = UpdateStage.Available, Release = release }
                 : s with { Stage = UpdateStage.UpToDate, Release = null });
         }
-        catch (Exception ex) when (ex is UpdateException or HttpRequestException or TaskCanceledException or IOException)
+        catch (Exception ex)
         {
+            // Any failure ends the check: a stage left at Checking would keep the page's buttons off for the session.
             Set(s => s with { Stage = UpdateStage.CheckFailed, Error = Describe(ex) });
         }
     }
@@ -175,8 +176,9 @@ public sealed class Updater
             PluginFileSwap.Install(_pluginFolder, files, _stamp());
             Set(s => s with { Stage = UpdateStage.Installed });
         }
-        catch (Exception ex) when (ex is UpdateException or HttpRequestException or TaskCanceledException or IOException)
+        catch (Exception ex)
         {
+            // Any failure ends the install; PluginFileSwap has already put the folder back.
             Set(s => s with { Stage = UpdateStage.InstallFailed, Error = Describe(ex) });
         }
     }
@@ -246,7 +248,8 @@ public sealed class Updater
         UpdateException => ex.Message,
         TaskCanceledException => "GitHub did not answer in time",
         HttpRequestException => "could not reach GitHub (" + (ex.InnerException?.Message ?? ex.Message) + ")",
-        _ => ex.Message,
+        IOException or UnauthorizedAccessException => ex.Message,
+        _ => $"{ex.GetType().Name}: {ex.Message}",
     };
 
     /// <summary>Changes the status when <paramref name="allowed"/> holds, then raises <see cref="StatusChanged"/>.</summary>

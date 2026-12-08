@@ -7,9 +7,9 @@
       <TextBlock Text="DEVDOGS TRUCK SIMULATOR" FontSize="16" FontWeight="Bold" />
       <TextBlock x:Name="VersionText" Margin="0,4,0,0" Opacity="0.7" />
 
-      <!-- Update notice (docs/adr/ADR-0009): shown only when there is something to say. -->
-      <Border x:Name="UpdatePanel" Visibility="Collapsed" Margin="0,8,0,0" Padding="10,6" MaxWidth="760"
-              HorizontalAlignment="Left" BorderThickness="1" BorderBrush="#80FFA000" CornerRadius="3">
+      <!-- Update notice (docs/adr/ADR-0009): shown only when there is something to say; as wide as the page. -->
+      <Border x:Name="UpdatePanel" Visibility="Collapsed" Margin="0,8,0,0" Padding="10,6"
+              BorderThickness="1" BorderBrush="#80FFA000" CornerRadius="3">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="InstallButton" Content="Install" MinWidth="90" Padding="12,4" Margin="12,0,0,0"

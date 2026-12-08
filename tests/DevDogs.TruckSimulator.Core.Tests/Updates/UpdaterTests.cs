@@ -170,6 +170,39 @@ public class UpdaterTests
             "https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/trucksimulator-v1.11.0/DevDogs.TruckSimulator-1.11.0.zip");
     }
 
+    [Theory]
+    [InlineData("https://GitHub.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/trucksimulator-v1.11.0/DevDogs.TruckSimulator-1.11.0.zip")]
+    [InlineData("https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/x/../trucksimulator-v1.11.0/DevDogs.TruckSimulator-1.11.0.zip")]
+    public async Task InstallAsync_ChannelSpellsTheAddressDifferently_DownloadsFromTheCanonicalAddress(string url)
+    {
+        using var folder = PluginFolder();
+        var zip = ReleaseZip();
+        var (updater, http) = Create(folder, "1.10.0", r => IsChannel(r)
+            ? FakeHttp.Json(ChannelJson(Entry("1.11.0", zip, url: url)))
+            : FakeHttp.Bytes(zip));
+        await updater.CheckAsync(UpdateChannel.Stable, manual: false, Ct);
+
+        await updater.InstallAsync(Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.Installed);
+        http.Requests.Last().RequestUri!.OriginalString.Should().Be(
+            "https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/releases/download/trucksimulator-v1.11.0/DevDogs.TruckSimulator-1.11.0.zip");
+    }
+
+    [Fact]
+    public async Task CheckAsync_EntryWithoutAUsableVersion_FailsInsteadOfUpToDate()
+    {
+        using var folder = PluginFolder();
+        var stable = Entry("1.11.0");
+        stable["version"] = "1.11";
+        var (updater, _) = Create(folder, "1.10.0", _ => FakeHttp.Json(ChannelJson(stable)));
+
+        await updater.CheckAsync(UpdateChannel.Stable, manual: true, Ct);
+
+        updater.Status.Stage.Should().Be(UpdateStage.CheckFailed);
+        updater.Status.Error.Should().Be("the update channel has an entry without a usable version");
+    }
+
     [Fact]
     public async Task InstallAsync_UnexpectedException_FailsInsteadOfStayingInstalling()
     {

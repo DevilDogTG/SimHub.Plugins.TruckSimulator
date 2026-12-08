@@ -164,7 +164,7 @@ drives the game fined about 25 m before the camera, so the default 350 m alert g
 | `Radar.DistanceMeters` | number | Distance to it in metres, whatever the units. |
 | `Radar.CameraModel` | text | The camera or trap model, for example `speed_camera_ch` or `police_sc`. |
 | `Radar.OverSpeed` | bool | A camera is ahead and you are above the limit plus the over-speed margin (as `Job.OverSpeedLimit`). |
-| `Radar.Debug.*` | | Cameras loaded, database game version, truck X/Z, nearest camera (any direction) with distance, model and facing angle, alert counters. |
+| `Radar.Debug.*` | | Cameras loaded, database game version, list in use (`ListSource`: `built` from your game or `built-in`), truck X/Z, nearest camera (any direction) with distance, model and facing angle, alert counters. |
 
 The radar holds an alert until the camera is alongside, lets a nearer camera take over, and keeps the
 alert through pauses. Example dashboard: `examples/dashboards/DDTruck Radar Test`.

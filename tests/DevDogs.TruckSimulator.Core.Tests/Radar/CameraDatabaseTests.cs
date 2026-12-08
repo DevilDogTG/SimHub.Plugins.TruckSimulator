@@ -82,6 +82,28 @@ public class CameraDatabaseTests
     }
 
     [Fact]
+    public void Parse_BuiltList_ReadsSourceAndBuildTimeAsWritten()
+    {
+        const string meta = """{"game":"ets2","game_version":"1.62.3.3","source":"built","built_at":"2026-12-08T13:44:02Z"}""";
+
+        var database = CameraDatabase.Parse(TruckGame.Ets2, meta, new StringReader("uid,x,y,z,unit,model,sector"));
+
+        database.IsBuilt.Should().BeTrue();
+        database.Source.Should().Be("built");
+        database.BuiltAt.Should().Be("2026-12-08T13:44:02Z");
+    }
+
+    [Fact]
+    public void LoadEmbedded_IsNotBuilt()
+    {
+        var database = CameraDatabase.LoadEmbedded(TruckGame.Ets2)!;
+
+        database.IsBuilt.Should().BeFalse();
+        database.Source.Should().Contain("DataTools");
+        database.BuiltAt.Should().BeNull();
+    }
+
+    [Fact]
     public void Parse_MetadataForOtherGame_Throws()
     {
         var parse = () => CameraDatabase.Parse(TruckGame.Ats, Ets2Meta, new StringReader(""));

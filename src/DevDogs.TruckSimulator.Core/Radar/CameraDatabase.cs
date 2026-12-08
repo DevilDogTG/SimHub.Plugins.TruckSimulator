@@ -54,7 +54,22 @@ public sealed record CameraDatabase(
     string GameVersion,
     IReadOnlyList<SpeedCamera> Cameras)
 {
+    /// <summary>The <c>source</c> of a list built on the player's PC (docs/adr/ADR-0012).</summary>
+    public const string BuiltSource = "built";
+
     private const string ResourcePrefix = "DevDogs.TruckSimulator.Radar/";
+
+    /// <summary>
+    /// Gets who made the list, from its metadata: <see cref="BuiltSource"/> for one built on the player's PC, the
+    /// maintainer's tool for the embedded lists; empty when the metadata does not say.
+    /// </summary>
+    public string Source { get; init; } = "";
+
+    /// <summary>Gets when a built list was built (UTC, <c>yyyy-MM-ddTHH:mm:ssZ</c>), or <see langword="null"/>.</summary>
+    public string? BuiltAt { get; init; }
+
+    /// <summary>Gets a value indicating whether the list was built on the player's PC.</summary>
+    public bool IsBuilt => Source == BuiltSource;
 
     /// <summary>
     /// Loads the database built into the plugin for a game.
@@ -101,7 +116,8 @@ public sealed record CameraDatabase(
         string metaJson,
         TextReader csv)
     {
-        var meta = JsonConvert.DeserializeObject<Meta>(metaJson) ?? new Meta();
+        // Dates stay text: Newtonsoft would otherwise turn built_at into a DateTime and back in the local format.
+        var meta = JsonConvert.DeserializeObject<Meta>(metaJson, new JsonSerializerSettings { DateParseHandling = DateParseHandling.None }) ?? new Meta();
         if (!string.Equals(meta.Game, game.ToString(), StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException($"Camera database is for '{meta.Game}', not {game}.");
@@ -129,7 +145,7 @@ public sealed record CameraDatabase(
             }
         }
 
-        return new CameraDatabase(game, meta.GameVersion ?? "", cameras);
+        return new CameraDatabase(game, meta.GameVersion ?? "", cameras) { Source = meta.Source ?? "", BuiltAt = meta.BuiltAt };
     }
 
     /// <summary>
@@ -171,5 +187,13 @@ public sealed record CameraDatabase(
         /// <summary>Gets or sets the game version the map was extracted from.</summary>
         [JsonProperty("game_version")]
         public string? GameVersion { get; set; }
+
+        /// <summary>Gets or sets who made the list.</summary>
+        [JsonProperty("source")]
+        public string? Source { get; set; }
+
+        /// <summary>Gets or sets when a built list was built.</summary>
+        [JsonProperty("built_at")]
+        public string? BuiltAt { get; set; }
     }
 }

@@ -49,6 +49,8 @@ Option C.
   telemetry / Recording, ordered by id; a changed entry object rebuilds the tab's content; a missing entry removes the
   tab. An exception from `createSettings` shows as a message in that tab.
 - Reading the slot is in Core (`AddOns/AddOnSlot`, unit-tested); the tabs are in the plugin (`UI/AddOnTabs`).
+- **Updates block** (added 2026-12-08, ADR-0010): an entry may also carry `createUpdates`, a
+  `Func<System.Windows.Controls.Control>` for a compact updates block, shown on the Settings tab under UPDATES.
 - A breaking change to the entry needs a new slot name (`...AddOns.v2`), read next to v1 for a while.
 - **Version line** (added 2026-11-28, 1.4.0): the line under the page's title names each add-on after this plugin's
   version, for example `Version 1.4.0 · Navigation Dash 1.5.1`, refreshed with the tabs. Entries whose ids share the

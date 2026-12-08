@@ -132,6 +132,10 @@
                         SelectionChanged="UpdateChannelBox_SelectionChanged" />
             </Grid>
 
+            <!-- Add-ons under UPDATES (docs/adr/ADR-0010): each add-on's own updates block, or the Navigation Dash
+                 install card / "turn it on" hint; filled by UI/AddOnUpdates. -->
+            <StackPanel x:Name="AddOnUpdatesPanel" />
+
             <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Opacity="0.7"
                        Text="City and country translations are not included in this development build; localisation properties show the names the game reports." />
           </StackPanel>

@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DevDogs.TruckSimulator.Core;
+using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Localisation;
@@ -39,6 +40,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     /// each game switch); <see langword="null"/> when the plugin's version cannot be read (docs/adr/ADR-0009).
     /// </summary>
     private static readonly Lazy<Updater?> SharedUpdater = new(CreateUpdater);
+
+    /// <summary>
+    /// The install of Navigation Dash from the Settings tab (docs/adr/ADR-0010), shared like the updater so a page built
+    /// again cannot install twice.
+    /// </summary>
+    private static readonly Lazy<NavigationDashInstaller?> SharedNavigationDashInstaller = new(CreateNavigationDashInstaller);
 
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
@@ -186,7 +193,34 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             GetType().Name + ".",
             InformationalVersion,
             SharedUpdater.Value,
-            RestartSimHub));
+            RestartSimHub,
+            PluginFolder,
+            SharedNavigationDashInstaller.Value));
+
+    /// <summary>
+    /// Creates the shared Navigation Dash installer and logs what it does.
+    /// </summary>
+    /// <returns>The installer, or <see langword="null"/> when this plugin's version or folder is unknown.</returns>
+    private static NavigationDashInstaller? CreateNavigationDashInstaller()
+    {
+        if (!SemanticVersion.TryParse(InformationalVersion, out var installed) || PluginFolder.Length == 0)
+        {
+            return null;
+        }
+
+        var installer = NavigationDashInstaller.ForPackagesRepository(PluginFolder, installed!);
+        installer.StatusChanged += (_, _) =>
+        {
+            var status = installer.Status;
+            if (status.Stage is AddOnInstallStage.Installed or AddOnInstallStage.Failed)
+            {
+                SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: Navigation Dash install {status.Stage}"
+                    + (status.Release is { } release ? $" {release.Version}" : "")
+                    + (status.Error is { } error ? $": {error}" : ""));
+            }
+        };
+        return installer;
+    }
 
     /// <summary>
     /// Gets the folder SimHub loaded this plugin from (its install folder), where updates replace the plugin files.

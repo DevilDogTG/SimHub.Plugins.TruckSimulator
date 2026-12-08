@@ -57,6 +57,7 @@ public partial class SettingsControl : UserControl
     private readonly Dictionary<string, LiveRow> _outputsByName = new(StringComparer.Ordinal);
     private int _recordingStatusCountdown;
     private readonly AddOnTabs _addOns;
+    private readonly AddOnUpdates _addOnUpdates;
     private int _addOnCountdown;
     private string? _restartNotice;
 
@@ -80,6 +81,7 @@ public partial class SettingsControl : UserControl
         CollectionViewSource.GetDefaultView(_outputs).Filter = MatchesFilter;
 
         _addOns = new AddOnTabs(Tabs);
+        _addOnUpdates = new AddOnUpdates(AddOnUpdatesPanel, model);
         _timer.Tick += (_, _) => OnTimer();
     }
 
@@ -93,6 +95,7 @@ public partial class SettingsControl : UserControl
         RoutedEventArgs e)
     {
         RefreshRecordingStatus();
+        _addOnUpdates.Attach();
         SyncAddOns();
         _timer.Start();
 
@@ -120,6 +123,7 @@ public partial class SettingsControl : UserControl
     {
         _timer.Stop();
         LiveSwitch.IsChecked = false;
+        _addOnUpdates.Detach();
 
         // The updater lives for the whole SimHub session; this page does not.
         if (_model.Updater is { } updater)
@@ -294,7 +298,9 @@ public partial class SettingsControl : UserControl
     /// </summary>
     private void SyncAddOns()
     {
-        var line = AddOnVersions.Line(_model.Version, _addOns.Sync());
+        var addOns = _addOns.Sync();
+        _addOnUpdates.Sync(addOns);
+        var line = AddOnVersions.Line(_model.Version, addOns);
         if (VersionText.Text != line)
         {
             VersionText.Text = line;

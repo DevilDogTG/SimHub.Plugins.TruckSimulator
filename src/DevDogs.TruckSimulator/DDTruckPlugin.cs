@@ -211,17 +211,17 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         }
 
         var updater = Updater.ForGitHub(installed!, PluginFolder);
-        var logged = UpdateStage.Idle;
+        var logged = (UpdateStage.Idle, UpdateChannel.Stable);
         updater.StatusChanged += (_, _) =>
         {
             var status = updater.Status;
-            if (status.Stage == logged || status.Stage is UpdateStage.Checking or UpdateStage.Installing)
+            if ((status.Stage, status.Channel) == logged || status.Stage is UpdateStage.Checking or UpdateStage.Installing)
             {
                 return;
             }
 
-            logged = status.Stage;
-            var message = $"DevDogs.TruckSimulator update: {status.Stage}"
+            logged = (status.Stage, status.Channel);
+            var message = $"DevDogs.TruckSimulator update ({status.Channel}): {status.Stage}"
                 + (status.Release is { } release ? $" {release.Version}" : "")
                 + (status.Error is { } error ? $": {error}" : "");
             if (status.Stage is UpdateStage.CheckFailed or UpdateStage.InstallFailed)

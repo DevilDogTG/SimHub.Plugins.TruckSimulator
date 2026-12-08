@@ -52,6 +52,7 @@
                 <RowDefinition Height="40" />
                 <RowDefinition Height="48" />
                 <RowDefinition Height="40" />
+                <RowDefinition Height="40" />
               </Grid.RowDefinitions>
 
               <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Over speed margin (mph)"
@@ -114,12 +115,19 @@
                          Text="UPDATES" FontWeight="Bold" />
 
               <TextBlock Grid.Row="10" VerticalAlignment="Center" Text="Check for updates when this page opens"
-                         ToolTip="Once per SimHub session, asks GitHub for the newest release and shows it above the tabs. It is installed only when you click Install." />
+                         ToolTip="Once per SimHub session, asks GitHub for the newest release of the update channel and shows it above the tabs. It is installed only when you click Install." />
               <StackPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <CheckBox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
                 <Button x:Name="CheckNowButton" Content="Check now" MinWidth="90" Padding="12,4" Margin="16,0,0,0"
                         Click="CheckNowButton_Click" />
               </StackPanel>
+
+              <TextBlock Grid.Row="11" VerticalAlignment="Center" Text="Update channel"
+                         ToolTip="Stable offers releases only. Pre-release also offers pre-releases (test builds of the next version, which can have bugs), and the release that follows them. Neither installs an older version: after switching back to Stable you keep the pre-release until a newer release is out." />
+              <ComboBox x:Name="UpdateChannelBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center"
+                        SelectedValuePath="Value" DisplayMemberPath="Label"
+                        SelectedValue="{Binding Settings.UpdateChannel, Mode=TwoWay}"
+                        SelectionChanged="UpdateChannelBox_SelectionChanged" />
             </Grid>
 
             <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Opacity="0.7"

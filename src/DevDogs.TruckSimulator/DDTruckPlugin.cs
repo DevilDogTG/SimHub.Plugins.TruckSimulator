@@ -245,7 +245,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             return null;
         }
 
-        var updater = Updater.ForGitHub(installed!, PluginFolder);
+        var updater = Updater.ForPackagesRepository(installed!, PluginFolder);
         var logged = (UpdateStage.Idle, UpdateChannel.Stable);
         updater.StatusChanged += (_, _) =>
         {

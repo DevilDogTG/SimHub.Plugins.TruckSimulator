@@ -5,7 +5,7 @@ namespace DevDogs.TruckSimulator.Core.Tests.Updates;
 
 public class UpdateNoticeTests
 {
-    private static readonly ReleaseInfo Release160 = GitHubReleases.Parse(ReleaseJson("v1.6.0"))!;
+    private static readonly ReleaseInfo Release160 = Release("1.6.0");
 
     [Theory]
     [InlineData(UpdateStage.Idle)]
@@ -39,7 +39,7 @@ public class UpdateNoticeTests
     [Fact]
     public void Text_NewMajorVersion_WarnsAboutDashboards()
     {
-        var release = GitHubReleases.Parse(ReleaseJson("v2.0.0"))!;
+        var release = Release("2.0.0");
 
         UpdateNotice.Text(Status(UpdateStage.Available, release: release)).Should().Be(
             "Version 2.0.0 is available. It renames or removes properties, so dashboards made for this version may need changes.");
@@ -48,10 +48,10 @@ public class UpdateNoticeTests
     [Fact]
     public void Text_AvailableButNotInstallable_PointsToTheReleasePage()
     {
-        var release = GitHubReleases.Parse(ReleaseJson("v1.6.0", digest: null))!;
+        var release = PluginReleases.FromChannel(ChannelJson(Entry("1.6.0", sha256: null)), UpdateChannel.Stable)!;
 
         UpdateNotice.Text(Status(UpdateStage.Available, release: release)).Should().Be(
-            "Version 1.6.0 is available. It cannot be installed from here (GitHub gave no checksum for the download): download it from the release page.");
+            "Version 1.6.0 is available. It cannot be installed from here (the channel gives no checksum for the download): download it from the release page.");
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class UpdateNoticeTests
             .Should().Be("You have the latest version (1.7.0-dev.2).");
     }
 
-    private static ReleaseInfo PreRelease(string tag) => GitHubReleases.ParseList(ReleasesJson(ReleaseJson(tag, prerelease: true))).Single();
+    private static ReleaseInfo PreRelease(string tag) => Release(tag.TrimStart('v'));
 
     private static UpdateStatus Status(
         UpdateStage stage,

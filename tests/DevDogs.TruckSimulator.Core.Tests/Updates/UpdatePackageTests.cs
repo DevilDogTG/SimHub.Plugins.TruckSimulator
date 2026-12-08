@@ -93,7 +93,7 @@ public class UpdatePackageTests
 
         var verify = () => UpdatePackage.Verify(zip, Asset(zip.Length, new string('0', 64)));
 
-        verify.Should().Throw<UpdateException>().WithMessage("the download does not match GitHub's checksum");
+        verify.Should().Throw<UpdateException>().WithMessage("the download does not match the channel's checksum");
     }
 
     [Theory]
@@ -103,9 +103,9 @@ public class UpdatePackageTests
     {
         var release = new ReleaseInfo(SemVer("1.6.0"), null, Asset(size, new string('0', 64)), IsPreRelease: false);
 
-        UpdatePackage.CannotInstallReason(release).Should().Be("GitHub gave an unexpected size for the download");
+        UpdatePackage.CannotInstallReason(release).Should().Be("the channel gives an unexpected size for the download");
     }
 
     private static ReleaseAsset Asset(long size, string sha256) =>
-        new("DevDogs.TruckSimulator-1.6.0.zip", new Uri("https://github.com/x/y/releases/download/v1.6.0/DevDogs.TruckSimulator-1.6.0.zip"), size, sha256);
+        new("DevDogs.TruckSimulator-1.6.0.zip", PluginReleases.PackageUrl(SemVer("1.6.0")), size, sha256);
 }

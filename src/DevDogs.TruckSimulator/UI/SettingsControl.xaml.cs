@@ -172,7 +172,7 @@ public partial class SettingsControl : UserControl
     }
 
     /// <summary>
-    /// Asks GitHub for the newest release now, whatever the setting says.
+    /// Reads the update channel now, whatever the setting says.
     /// </summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The event data.</param>

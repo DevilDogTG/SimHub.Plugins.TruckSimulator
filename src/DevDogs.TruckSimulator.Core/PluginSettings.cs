@@ -55,8 +55,8 @@ public sealed class PluginSettings
     public UnitsMode Units { get; set; } = UnitsMode.AutoDetect;
 
     /// <summary>
-    /// Gets or sets a value indicating whether the plugin page asks GitHub for a newer release the first time it opens
-    /// in a SimHub session (docs/adr/ADR-0009). "Check now" works either way.
+    /// Gets or sets a value indicating whether the plugin page reads its update channel for a newer release the first time
+    /// it opens in a SimHub session (docs/adr/ADR-0009, ADR-0011). "Check now" works either way.
     /// </summary>
     public bool CheckForUpdates { get; set; } = true;
 

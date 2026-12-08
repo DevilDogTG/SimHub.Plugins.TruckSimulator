@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- `Dashboard.DisplayUnitMetric` and `Radar.Distance` follow the "Units" setting: metric when it (or, on
+  Auto-detect, the game) uses km, imperial when it uses miles. Before, they followed their own checkbox, which was
+  off (imperial) by default and could disagree with `Units.*`.
+- `SwitchDisplayUnit` turns the dashboard units over for the SimHub session only, until the units change; it is no
+  longer saved.
+
+### Removed
+- Setting "Display dash units in metric": the "Units" setting decides (docs/adr/ADR-0008).
+
 ## [1.7.0] - 2026-12-08
 
 ### Added

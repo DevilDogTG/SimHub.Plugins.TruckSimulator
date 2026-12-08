@@ -50,6 +50,7 @@
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="48" />
                 <RowDefinition Height="40" />
                 <RowDefinition Height="40" />
@@ -90,7 +91,7 @@
                         SelectedValue="{Binding Settings.Units, Mode=TwoWay}" />
 
               <TextBlock Grid.Row="4" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
-                         Text="SPEED-CAMERA RADAR (ETS2)" FontWeight="Bold" />
+                         Text="SPEED-CAMERA RADAR" FontWeight="Bold" />
 
               <TextBlock Grid.Row="5" VerticalAlignment="Center" Text="Alert distance (m)"
                          ToolTip="How far ahead a speed camera starts Radar.CameraAhead. The alert holds for 50 m more." />
@@ -113,20 +114,24 @@
               <CheckBox Grid.Row="7" Grid.Column="1" VerticalAlignment="Center"
                         IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
 
-              <TextBlock Grid.Row="8" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
+              <!-- Radar data (docs/adr/ADR-0012): the camera list each game uses and building it from the game;
+                   filled by UI/RadarDataCard. -->
+              <StackPanel x:Name="RadarDataPanel" Grid.Row="8" Grid.ColumnSpan="3" />
+
+              <TextBlock Grid.Row="9" Grid.ColumnSpan="3" VerticalAlignment="Bottom" Margin="0,0,0,6"
                          Text="UPDATES" FontWeight="Bold" />
 
-              <TextBlock Grid.Row="9" VerticalAlignment="Center" Text="Check for updates when this page opens"
+              <TextBlock Grid.Row="10" VerticalAlignment="Center" Text="Check for updates when this page opens"
                          ToolTip="Once per SimHub session, looks for a newer release in the DevDogs.TruckSimulator packages repo on GitHub and shows it above the tabs. It is installed only when you click Install." />
-              <StackPanel Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+              <StackPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <CheckBox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
                 <Button x:Name="CheckNowButton" Content="Check now" MinWidth="90" Padding="12,4" Margin="16,0,0,0"
                         Click="CheckNowButton_Click" />
               </StackPanel>
 
-              <TextBlock Grid.Row="10" VerticalAlignment="Center" Text="Update channel"
+              <TextBlock Grid.Row="11" VerticalAlignment="Center" Text="Update channel"
                          ToolTip="Stable offers releases only. Pre-release also offers pre-releases (test builds of the next version, which can have bugs), and the release that follows them. Neither installs an older version: after switching back to Stable you keep the pre-release until a newer release is out." />
-              <ComboBox x:Name="UpdateChannelBox" Grid.Row="10" Grid.Column="1" VerticalAlignment="Center"
+              <ComboBox x:Name="UpdateChannelBox" Grid.Row="11" Grid.Column="1" VerticalAlignment="Center"
                         SelectedValuePath="Value" DisplayMemberPath="Label"
                         SelectedValue="{Binding Settings.UpdateChannel, Mode=TwoWay}"
                         SelectionChanged="UpdateChannelBox_SelectionChanged" />

@@ -71,4 +71,16 @@ public sealed class PluginSettings
     /// installed (docs/adr/ADR-0010); "Not now" turns it off.
     /// </summary>
     public bool SuggestNavigationDash { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the ETS2 folder the radar data builder reads, picked on the page when Steam does not have the game;
+    /// empty: the one Steam has (docs/adr/ADR-0012).
+    /// </summary>
+    public string Ets2GameFolder { get; set; } = "";
+
+    /// <summary>
+    /// Gets or sets the ATS folder the radar data builder reads, picked on the page when Steam does not have the game;
+    /// empty: the one Steam has (docs/adr/ADR-0012).
+    /// </summary>
+    public string AtsGameFolder { get; set; } = "";
 }

@@ -4,6 +4,7 @@ using System.Globalization;
 using DevDogs.TruckSimulator.Core;
 using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Diagnostics;
+using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Updates;
 
@@ -22,6 +23,8 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="RestartSimHub">Asks SimHub to restart; <see langword="false"/> when this SimHub cannot be asked.</param>
 /// <param name="PluginFolder">The folder that holds this plugin's DLL (SimHub's folder).</param>
 /// <param name="NavigationDashInstaller">Installs Navigation Dash; <see langword="null"/> when it cannot be offered.</param>
+/// <param name="RadarLists">The camera list each game uses (docs/adr/ADR-0012).</param>
+/// <param name="RadarBuilder">Runs the radar data builder.</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -32,7 +35,9 @@ internal sealed record SettingsPageModel(
     Updater? Updater,
     Func<bool> RestartSimHub,
     string PluginFolder,
-    NavigationDashInstaller? NavigationDashInstaller);
+    NavigationDashInstaller? NavigationDashInstaller,
+    CameraLists RadarLists,
+    RadarBuildRunner RadarBuilder);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

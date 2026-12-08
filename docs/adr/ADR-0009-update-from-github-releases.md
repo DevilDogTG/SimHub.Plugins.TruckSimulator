@@ -68,6 +68,28 @@ Option C, installed on the user's click.
   and cannot install twice.
 - Version comparison, release parsing, the package check, the swap and the cleanup are in Core
   (`Updates/`, unit-tested); the web requests, the restart and the page are in the plugin.
+- **Update channels** (added 2026-12-08, 1.7.0): setting "Update channel", **Stable** (default) or **Pre-release**, so
+  testers can install dev builds from the page.
+  - Stable reads `releases/latest` as above, and also ignores a release whose tag has a pre-release part
+    (`v1.7.0-dev.1`) when GitHub does not mark it as a pre-release, so a dev build published by mistake does not
+    reach Stable users.
+  - Pre-release reads `GET /repos/{owner}/{repo}/releases?per_page=30` (newest first by creation, not by version),
+    skips drafts and tags that are not versions, and takes the **highest version**, pre-release or not: a tester on
+    `1.7.0-dev.2` is offered `1.7.0` when it ships. Still one request per check. A release without the zip is offered
+    with its release page, as on Stable.
+  - Neither channel goes back: only a version above the running one is offered. On Stable with a pre-release
+    running, a manual check says that no release is newer yet and that the first one that is will be offered.
+  - A pre-release (marked by GitHub, or with a pre-release tag) is named "pre-release X.Y.Z-dev.N" in the notice. The
+    major-version warning is unchanged.
+  - Changing the channel after a check in this SimHub session checks again on the new channel, so the notice always
+    matches the setting. Before any check nothing runs until Check now (or the next page open, when the automatic
+    check is on).
+  - Accepted (owner): a patch release made while a dev line is open (`1.6.2` after `1.7.0-dev.2`) is lower than the
+    pre-release, so Pre-release users get the fix only with the next dev build.
+  - Dev builds are published as GitHub pre-releases: an annotated tag `vX.Y.Z-dev.N` on the feature-branch commit
+    (the tag keeps the commit reachable after the rebase-merge), `--prerelease`, and the same zip as a release
+    (`DevDogs.TruckSimulator-X.Y.Z-dev.N.zip`, same file names, same digest check). The first build that has the
+    channel is installed by hand: 1.6.x reads only `releases/latest`.
 
 ## Consequences
 **Easier:** users learn about new releases and update without leaving SimHub. The release process does not change:

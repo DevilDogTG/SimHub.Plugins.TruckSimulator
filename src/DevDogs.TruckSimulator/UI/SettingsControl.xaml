@@ -142,11 +142,16 @@
                 <!-- This plugin's block, titled "Truck Simulator <version>" from code (a plain-text title keeps SimHub's
                      sub-section font); the notice is also shown above the tabs (docs/adr/ADR-0009). -->
                 <styles:SHSubSection x:Name="UpdatesBlock">
-                  <StackPanel>
-                    <Grid>
+                  <!-- the rows on the left, the notice with its buttons in a column of its own on their right -->
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Top">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="248" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="200" />
                       </Grid.ColumnDefinitions>
                       <Grid.RowDefinitions>
                         <RowDefinition Height="40" />
@@ -169,9 +174,10 @@
                                 SelectionChanged="UpdateChannelBox_SelectionChanged" />
                     </Grid>
 
-                    <StackPanel x:Name="BlockNoticePanel" Visibility="Collapsed" Margin="0,6,0,0">
+                    <StackPanel x:Name="BlockNoticePanel" Grid.Column="1" Visibility="Collapsed" Margin="24,0,0,0"
+                                VerticalAlignment="Center">
                       <TextBlock x:Name="BlockUpdateText" TextWrapping="Wrap" />
-                      <StackPanel x:Name="BlockButtons" Orientation="Horizontal" Margin="0,8,0,0">
+                      <WrapPanel x:Name="BlockButtons" Margin="0,8,0,0">
                         <styles:SHButtonPrimary x:Name="BlockInstallButton" Content="Install" MinWidth="90" Margin="0,0,12,0"
                                                 Click="InstallButton_Click" />
                         <styles:SHButtonSecondary x:Name="BlockRestartButton" Content="Restart SimHub" MinWidth="90" Margin="0,0,12,0"
@@ -179,9 +185,9 @@
                         <TextBlock x:Name="BlockReleaseLinkBlock" VerticalAlignment="Center">
                           <Hyperlink Click="ReleaseLink_Click"><Run x:Name="BlockReleaseLinkText" Text="What's new" /></Hyperlink>
                         </TextBlock>
-                      </StackPanel>
+                      </WrapPanel>
                     </StackPanel>
-                  </StackPanel>
+                  </Grid>
                 </styles:SHSubSection>
 
                 <!-- Add-ons under UPDATES (docs/adr/ADR-0010): each add-on's own updates block, or the Navigation Dash

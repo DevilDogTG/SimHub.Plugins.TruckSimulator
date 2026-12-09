@@ -19,8 +19,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
 - The built-in camera lists are now read from ETS2 1.62.3.3 (709 cameras: 2 new ones in Norway) and ATS 1.62.2.2
   (the same 5 cameras and 16 police traps as 1.61).
 - The release zip holds a fifth file, `DevDogs.TruckSimulator.DataBuilder.exe`; its license file now ends with the
-  notices for the works the game file readers follow. Versions 1.6.0 to 1.11.0 cannot install this release from the
-  plugin page: install it by hand once (1.11.1 and later can).
+  third-party notices (the works the game file readers follow, and the .NET app host the builder runs in). Versions
+  1.6.0 to 1.11.0 cannot install this release from the plugin page: install it by hand once (1.11.1 and later can).
 
 ## [1.11.1] - 2026-12-08
 

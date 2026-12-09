@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- The plugin page no longer repeats its name in a heading of its own (SimHub's page title already shows it); the
+  version line is now at the top.
+- Every tab uses the window's width: its content starts 12 px in from the tab and grows with the window up to 1200 px
+  (it was 700 px on Settings, 640 px on Recording), and shrinks on a narrow window. Every tab follows the same layout,
+  so content no longer moves sideways when switching tabs; Navigation Dash's tabs follow it from its next release
+  (docs/adr/ADR-0007).
+
 ## [1.13.0] - 2026-12-09
 
 ### Added

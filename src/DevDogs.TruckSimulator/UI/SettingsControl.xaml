@@ -16,9 +16,9 @@
     </Style>
   </UserControl.Resources>
   <DockPanel Margin="20">
+    <!-- No title of its own: SimHub's page title and the tab headers name the page (docs/adr/ADR-0007, tab layout). -->
     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-      <TextBlock Text="DEVDOGS TRUCK SIMULATOR" FontSize="16" FontWeight="Bold" />
-      <TextBlock x:Name="VersionText" Margin="0,4,0,0" Opacity="0.7" />
+      <TextBlock x:Name="VersionText" Opacity="0.7" />
 
       <!-- Update notice (docs/adr/ADR-0009): shown only when there is something to say; as wide as the page. -->
       <Border x:Name="UpdatePanel" Visibility="Collapsed" Style="{StaticResource UpdateNoticeFrame}">
@@ -48,62 +48,20 @@
       <!-- Settings -->
       <styles:SHTabItem Header="Settings">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <!-- Three foldable SimHub sections; every row has its label in a 260 px column, also in the add-ons'
-               update blocks (docs/adr/ADR-0010, "One look for every update block"). -->
-          <StackPanel Margin="12" MaxWidth="700" HorizontalAlignment="Left">
-            <styles:SHSection Title="GENERAL" ShowSeparator="True" Expandable="True"
-                              IsExpanded="{Binding Settings.GeneralSectionExpanded, Mode=TwoWay}">
-              <StackPanel>
-                <!-- the same indent as the rows of the sub-sections below -->
-                <Grid Margin="12,0,0,0">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="248" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="60" />
-                  </Grid.ColumnDefinitions>
-                  <Grid.RowDefinitions>
-                    <RowDefinition Height="40" />
-                    <RowDefinition Height="40" />
-                    <RowDefinition Height="40" />
-                    <RowDefinition Height="40" />
-                  </Grid.RowDefinitions>
-
-                  <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Over speed margin"
-                             ToolTip="Speed above the limit at which Job.OverSpeedLimit and Radar.OverSpeed turn on: one margin for km/h, one for mph. The plugin uses the one for the speed unit of the Units setting (the game's own on Auto-detect). Negative values warn below the limit." />
-                  <StackPanel Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <mah:NumericUpDown Width="90" Minimum="-15" Maximum="15" Interval="1" HasDecimals="False"
-                                       ToolTip="Used when the speed unit is km/h (-15 to 15)."
-                                       Value="{Binding Settings.OverSpeedMarginKmh, Mode=TwoWay}" />
-                    <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="km/h" />
-                    <mah:NumericUpDown Width="90" Margin="24,0,0,0" Minimum="-10" Maximum="10" Interval="1" HasDecimals="False"
-                                       ToolTip="Used when the speed unit is mph (-10 to 10)."
-                                       Value="{Binding Settings.OverSpeedMarginMph, Mode=TwoWay}" />
-                    <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="mph" />
-                  </StackPanel>
-
-                  <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Wear warning level"
-                             ToolTip="Average wear above which Damage.WearWarning turns on." />
-                  <Slider Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Minimum="0" Maximum="100"
-                          IsSnapToTickEnabled="True" TickFrequency="1"
-                          Value="{Binding Settings.WearWarningLevel, Mode=TwoWay}" />
-                  <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
-                             Text="{Binding Settings.WearWarningLevel, StringFormat={}{0} %}" />
-
-                  <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Automatic high beams"
-                             ToolTip="Sets Lights.AutoHighBeam. Auto-detect reads the game's &quot;Automatic high beams&quot; option from the loaded profile. Pick Always on or Always off if the plugin can't find your profile or picks the wrong one." />
-                  <ComboBox x:Name="AutoHighBeamBox" Grid.Row="2" Grid.Column="1" Width="200" HorizontalAlignment="Left"
-                            VerticalAlignment="Center" SelectedValuePath="Value" DisplayMemberPath="Label"
-                            SelectedValue="{Binding Settings.AutoHighBeam, Mode=TwoWay}" />
-
-                  <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Units"
-                             ToolTip="Sets Units.*, and metric or imperial for Dashboard.DisplayUnitMetric and Radar.Distance. Auto-detect reads the game's Regional settings (length, weight, temperature, volume, consumption, pressure, currency) from the loaded profile. Pick a region preset if the plugin can't find your profile or picks the wrong one." />
-                  <ComboBox x:Name="UnitsBox" Grid.Row="3" Grid.Column="1" Width="200" HorizontalAlignment="Left"
-                            VerticalAlignment="Center" SelectedValuePath="Value" DisplayMemberPath="Label"
-                            SelectedValue="{Binding Settings.Units, Mode=TwoWay}" />
-                </Grid>
-
-                <styles:SHSubSection Title="Speed-camera radar">
-                  <Grid>
+          <!-- Every tab's page (docs/adr/ADR-0007, tab layout): one column as wide as the tab up to 1200 px, on the left,
+               the content 12 px in. A star column fills whatever the content's own width; a MaxWidth alone would not. -->
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="1200" />
+            </Grid.ColumnDefinitions>
+            <!-- Three foldable SimHub sections; every row has its label in a 260 px column, also in the add-ons'
+                 update blocks (docs/adr/ADR-0010, "One look for every update block"). -->
+            <StackPanel Margin="12">
+              <styles:SHSection Title="GENERAL" ShowSeparator="True" Expandable="True"
+                                IsExpanded="{Binding Settings.GeneralSectionExpanded, Mode=TwoWay}">
+                <StackPanel>
+                  <!-- the same indent as the rows of the sub-sections below -->
+                  <Grid Margin="12,0,0,0">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="248" />
                       <ColumnDefinition Width="*" />
@@ -113,183 +71,242 @@
                       <RowDefinition Height="40" />
                       <RowDefinition Height="40" />
                       <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Alert distance"
-                               ToolTip="How far ahead a speed camera starts Radar.CameraAhead. The alert holds for 50 m more." />
-                    <Slider Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Minimum="100" Maximum="1000"
-                            IsSnapToTickEnabled="True" TickFrequency="10"
-                            Value="{Binding Settings.RadarAlertDistance, Mode=TwoWay}" />
-                    <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
-                               Text="{Binding Settings.RadarAlertDistance, StringFormat={}{0} m}" />
+                    <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Over speed margin"
+                               ToolTip="Speed above the limit at which Job.OverSpeedLimit and Radar.OverSpeed turn on: one margin for km/h, one for mph. The plugin uses the one for the speed unit of the Units setting (the game's own on Auto-detect). Negative values warn below the limit." />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+                      <mah:NumericUpDown Width="90" Minimum="-15" Maximum="15" Interval="1" HasDecimals="False"
+                                         ToolTip="Used when the speed unit is km/h (-15 to 15)."
+                                         Value="{Binding Settings.OverSpeedMarginKmh, Mode=TwoWay}" />
+                      <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="km/h" />
+                      <mah:NumericUpDown Width="90" Margin="24,0,0,0" Minimum="-10" Maximum="10" Interval="1" HasDecimals="False"
+                                         ToolTip="Used when the speed unit is mph (-10 to 10)."
+                                         Value="{Binding Settings.OverSpeedMarginMph, Mode=TwoWay}" />
+                      <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="mph" />
+                    </StackPanel>
 
-                    <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Cone angle"
-                               ToolTip="How far to either side of the travel direction a camera still counts as ahead. Wider catches bends but also parallel roads." />
-                    <Slider Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Minimum="5" Maximum="60"
+                    <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Wear warning level"
+                               ToolTip="Average wear above which Damage.WearWarning turns on." />
+                    <Slider Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Minimum="0" Maximum="100"
                             IsSnapToTickEnabled="True" TickFrequency="1"
-                            Value="{Binding Settings.RadarConeAngle, Mode=TwoWay}" />
+                            Value="{Binding Settings.WearWarningLevel, Mode=TwoWay}" />
                     <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
-                               Text="{Binding Settings.RadarConeAngle, StringFormat={}{0}°}" />
+                               Text="{Binding Settings.WearWarningLevel, StringFormat={}{0} %}" />
 
-                    <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Only cameras facing my direction"
-                               ToolTip="Cameras fine only traffic travelling the way they face. Off: alert for every camera ahead, including the opposite carriageway." />
-                    <styles:SHToggleCheckbox Grid.Row="2" Grid.Column="1" VerticalAlignment="Center"
-                                             IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
+                    <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Automatic high beams"
+                               ToolTip="Sets Lights.AutoHighBeam. Auto-detect reads the game's &quot;Automatic high beams&quot; option from the loaded profile. Pick Always on or Always off if the plugin can't find your profile or picks the wrong one." />
+                    <ComboBox x:Name="AutoHighBeamBox" Grid.Row="2" Grid.Column="1" Width="200" HorizontalAlignment="Left"
+                              VerticalAlignment="Center" SelectedValuePath="Value" DisplayMemberPath="Label"
+                              SelectedValue="{Binding Settings.AutoHighBeam, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Units"
+                               ToolTip="Sets Units.*, and metric or imperial for Dashboard.DisplayUnitMetric and Radar.Distance. Auto-detect reads the game's Regional settings (length, weight, temperature, volume, consumption, pressure, currency) from the loaded profile. Pick a region preset if the plugin can't find your profile or picks the wrong one." />
+                    <ComboBox x:Name="UnitsBox" Grid.Row="3" Grid.Column="1" Width="200" HorizontalAlignment="Left"
+                              VerticalAlignment="Center" SelectedValuePath="Value" DisplayMemberPath="Label"
+                              SelectedValue="{Binding Settings.Units, Mode=TwoWay}" />
                   </Grid>
-                </styles:SHSubSection>
-              </StackPanel>
-            </styles:SHSection>
 
-            <styles:SHSection Title="DATA BUILDER" ShowSeparator="True" Expandable="True"
-                              IsExpanded="{Binding Settings.DataBuilderSectionExpanded, Mode=TwoWay}">
-              <!-- Radar data (docs/adr/ADR-0012): the camera list each game uses and building it from the game;
-                   filled by UI/RadarDataCard. -->
-              <StackPanel x:Name="RadarDataPanel" />
-            </styles:SHSection>
-
-            <styles:SHSection Title="UPDATES" ShowSeparator="True" Expandable="True"
-                              IsExpanded="{Binding Settings.UpdatesSectionExpanded, Mode=TwoWay}">
-              <StackPanel>
-                <TextBlock Margin="12,0,0,0" TextWrapping="Wrap" Opacity="0.7"
-                           Text="New versions come from the DevDogs.TruckSimulator packages page on GitHub. Checking sends this PC's address to GitHub." />
-
-                <!-- This plugin's block, titled "Truck Simulator <version>" from code (a plain-text title keeps SimHub's
-                     sub-section font); the notice is also shown above the tabs (docs/adr/ADR-0009). -->
-                <styles:SHSubSection x:Name="UpdatesBlock">
-                  <!-- the rows on the left, the notice with its buttons in a column of its own on their right -->
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid VerticalAlignment="Top">
+                  <styles:SHSubSection Title="Speed-camera radar">
+                    <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="248" />
-                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="60" />
                       </Grid.ColumnDefinitions>
                       <Grid.RowDefinitions>
                         <RowDefinition Height="40" />
                         <RowDefinition Height="40" />
+                        <RowDefinition Height="40" />
                       </Grid.RowDefinitions>
 
-                      <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Check for updates when this page opens"
-                                 ToolTip="Once per SimHub session, looks for a newer release in the DevDogs.TruckSimulator packages repo on GitHub and shows it here and above the tabs. It is installed only when you click Install." />
-                      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <styles:SHToggleCheckbox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
-                        <styles:SHButtonSecondary x:Name="CheckNowButton" Content="Check now" MinWidth="90" Margin="16,0,0,0"
-                                                  Click="CheckNowButton_Click" />
-                      </StackPanel>
+                      <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Alert distance"
+                                 ToolTip="How far ahead a speed camera starts Radar.CameraAhead. The alert holds for 50 m more." />
+                      <Slider Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Minimum="100" Maximum="1000"
+                              IsSnapToTickEnabled="True" TickFrequency="10"
+                              Value="{Binding Settings.RadarAlertDistance, Mode=TwoWay}" />
+                      <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                 Text="{Binding Settings.RadarAlertDistance, StringFormat={}{0} m}" />
 
-                      <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Update channel"
-                                 ToolTip="Stable offers releases only. Pre-release also offers pre-releases (test builds of the next version, which can have bugs), and the release that follows them. Neither installs an older version: after switching back to Stable you keep the pre-release until a newer release is out." />
-                      <ComboBox x:Name="UpdateChannelBox" Grid.Row="1" Grid.Column="1" Width="200" HorizontalAlignment="Left"
-                                VerticalAlignment="Center" SelectedValuePath="Value" DisplayMemberPath="Label"
-                                SelectedValue="{Binding Settings.UpdateChannel, Mode=TwoWay}"
-                                SelectionChanged="UpdateChannelBox_SelectionChanged" />
+                      <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Cone angle"
+                                 ToolTip="How far to either side of the travel direction a camera still counts as ahead. Wider catches bends but also parallel roads." />
+                      <Slider Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Minimum="5" Maximum="60"
+                              IsSnapToTickEnabled="True" TickFrequency="1"
+                              Value="{Binding Settings.RadarConeAngle, Mode=TwoWay}" />
+                      <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                 Text="{Binding Settings.RadarConeAngle, StringFormat={}{0}°}" />
+
+                      <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Only cameras facing my direction"
+                                 ToolTip="Cameras fine only traffic travelling the way they face. Off: alert for every camera ahead, including the opposite carriageway." />
+                      <styles:SHToggleCheckbox Grid.Row="2" Grid.Column="1" VerticalAlignment="Center"
+                                               IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
                     </Grid>
+                  </styles:SHSubSection>
+                </StackPanel>
+              </styles:SHSection>
 
-                    <StackPanel x:Name="BlockNoticePanel" Grid.Column="1" Visibility="Collapsed" Margin="24,0,0,0"
-                                VerticalAlignment="Center">
-                      <TextBlock x:Name="BlockUpdateText" TextWrapping="Wrap" />
-                      <WrapPanel x:Name="BlockButtons" Margin="0,8,0,0">
-                        <styles:SHButtonPrimary x:Name="BlockInstallButton" Content="Install" MinWidth="90" Margin="0,0,12,0"
-                                                Click="InstallButton_Click" />
-                        <styles:SHButtonSecondary x:Name="BlockRestartButton" Content="Restart SimHub" MinWidth="90" Margin="0,0,12,0"
-                                                  Click="RestartButton_Click" />
-                        <TextBlock x:Name="BlockReleaseLinkBlock" VerticalAlignment="Center">
-                          <Hyperlink Click="ReleaseLink_Click"><Run x:Name="BlockReleaseLinkText" Text="What's new" /></Hyperlink>
-                        </TextBlock>
-                      </WrapPanel>
-                    </StackPanel>
-                  </Grid>
-                </styles:SHSubSection>
+              <styles:SHSection Title="DATA BUILDER" ShowSeparator="True" Expandable="True"
+                                IsExpanded="{Binding Settings.DataBuilderSectionExpanded, Mode=TwoWay}">
+                <!-- Radar data (docs/adr/ADR-0012): the camera list each game uses and building it from the game;
+                     filled by UI/RadarDataCard. -->
+                <StackPanel x:Name="RadarDataPanel" />
+              </styles:SHSection>
 
-                <!-- Add-ons under UPDATES (docs/adr/ADR-0010): each add-on's own updates block, or the Navigation Dash
-                     install card / "turn it on" hint; filled by UI/AddOnUpdates. -->
-                <StackPanel x:Name="AddOnUpdatesPanel" />
-              </StackPanel>
-            </styles:SHSection>
+              <styles:SHSection Title="UPDATES" ShowSeparator="True" Expandable="True"
+                                IsExpanded="{Binding Settings.UpdatesSectionExpanded, Mode=TwoWay}">
+                <StackPanel>
+                  <TextBlock Margin="12,0,0,0" TextWrapping="Wrap" Opacity="0.7"
+                             Text="New versions come from the DevDogs.TruckSimulator packages page on GitHub. Checking sends this PC's address to GitHub." />
 
-            <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Opacity="0.6"
-                       Text="City and country translations are not included in this development build; localisation properties show the names the game reports." />
-          </StackPanel>
+                  <!-- This plugin's block, titled "Truck Simulator <version>" from code (a plain-text title keeps SimHub's
+                       sub-section font); the notice is also shown above the tabs (docs/adr/ADR-0009). -->
+                  <styles:SHSubSection x:Name="UpdatesBlock">
+                    <!-- the rows on the left, the notice with its buttons in a column of its own on their right -->
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Grid VerticalAlignment="Top">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="248" />
+                          <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="40" />
+                          <RowDefinition Height="40" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Check for updates when this page opens"
+                                   ToolTip="Once per SimHub session, looks for a newer release in the DevDogs.TruckSimulator packages repo on GitHub and shows it here and above the tabs. It is installed only when you click Install." />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                          <styles:SHToggleCheckbox VerticalAlignment="Center" IsChecked="{Binding Settings.CheckForUpdates, Mode=TwoWay}" />
+                          <styles:SHButtonSecondary x:Name="CheckNowButton" Content="Check now" MinWidth="90" Margin="16,0,0,0"
+                                                    Click="CheckNowButton_Click" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Update channel"
+                                   ToolTip="Stable offers releases only. Pre-release also offers pre-releases (test builds of the next version, which can have bugs), and the release that follows them. Neither installs an older version: after switching back to Stable you keep the pre-release until a newer release is out." />
+                        <ComboBox x:Name="UpdateChannelBox" Grid.Row="1" Grid.Column="1" Width="200" HorizontalAlignment="Left"
+                                  VerticalAlignment="Center" SelectedValuePath="Value" DisplayMemberPath="Label"
+                                  SelectedValue="{Binding Settings.UpdateChannel, Mode=TwoWay}"
+                                  SelectionChanged="UpdateChannelBox_SelectionChanged" />
+                      </Grid>
+
+                      <StackPanel x:Name="BlockNoticePanel" Grid.Column="1" Visibility="Collapsed" Margin="24,0,0,0"
+                                  VerticalAlignment="Center">
+                        <TextBlock x:Name="BlockUpdateText" TextWrapping="Wrap" />
+                        <WrapPanel x:Name="BlockButtons" Margin="0,8,0,0">
+                          <styles:SHButtonPrimary x:Name="BlockInstallButton" Content="Install" MinWidth="90" Margin="0,0,12,0"
+                                                  Click="InstallButton_Click" />
+                          <styles:SHButtonSecondary x:Name="BlockRestartButton" Content="Restart SimHub" MinWidth="90" Margin="0,0,12,0"
+                                                    Click="RestartButton_Click" />
+                          <TextBlock x:Name="BlockReleaseLinkBlock" VerticalAlignment="Center">
+                            <Hyperlink Click="ReleaseLink_Click"><Run x:Name="BlockReleaseLinkText" Text="What's new" /></Hyperlink>
+                          </TextBlock>
+                        </WrapPanel>
+                      </StackPanel>
+                    </Grid>
+                  </styles:SHSubSection>
+
+                  <!-- Add-ons under UPDATES (docs/adr/ADR-0010): each add-on's own updates block, or the Navigation Dash
+                       install card / "turn it on" hint; filled by UI/AddOnUpdates. -->
+                  <StackPanel x:Name="AddOnUpdatesPanel" />
+                </StackPanel>
+              </styles:SHSection>
+
+              <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Opacity="0.6"
+                         Text="City and country translations are not included in this development build; localisation properties show the names the game reports." />
+            </StackPanel>
+          </Grid>
         </ScrollViewer>
       </styles:SHTabItem>
 
       <!-- Live telemetry -->
       <styles:SHTabItem x:Name="LiveTab" Header="Live telemetry">
-        <DockPanel Margin="12">
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,8"
-                       Text="Shows only what this plugin read from the game and what it published, to tell its values apart from SimHub's own. Display only; off by default and only refreshed while this tab is open." />
-            <StackPanel Orientation="Horizontal">
-              <CheckBox x:Name="LiveSwitch" VerticalAlignment="Center" Content="Show live values"
-                        Checked="LiveSwitch_Changed" Unchecked="LiveSwitch_Changed" />
-              <TextBlock Text="Filter" VerticalAlignment="Center" Margin="24,0,8,0" />
-              <TextBox x:Name="FilterBox" Width="240" VerticalAlignment="Center" TextChanged="FilterBox_TextChanged" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="1200" />
+          </Grid.ColumnDefinitions>
+          <DockPanel Margin="12">
+            <StackPanel DockPanel.Dock="Top">
+              <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,8"
+                         Text="Shows only what this plugin read from the game and what it published, to tell its values apart from SimHub's own. Display only; off by default and only refreshed while this tab is open." />
+              <StackPanel Orientation="Horizontal">
+                <CheckBox x:Name="LiveSwitch" VerticalAlignment="Center" Content="Show live values"
+                          Checked="LiveSwitch_Changed" Unchecked="LiveSwitch_Changed" />
+                <TextBlock Text="Filter" VerticalAlignment="Center" Margin="24,0,8,0" />
+                <TextBox x:Name="FilterBox" Width="240" VerticalAlignment="Center" TextChanged="FilterBox_TextChanged" />
+              </StackPanel>
+              <TextBlock x:Name="LiveStatusText" Margin="0,8,0,8" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock x:Name="LiveStatusText" Margin="0,8,0,8" TextWrapping="Wrap" />
-          </StackPanel>
 
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="12" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="2*" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="2*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
 
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="READ FROM THE GAME" FontWeight="Bold" Margin="0,0,0,4" />
-            <DataGrid x:Name="InputsGrid" Grid.Row="1" Grid.Column="0" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Field" Binding="{Binding Name}" Width="Auto" />
-                <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="Auto" />
-                <DataGridTextColumn Header="SimHub source" Binding="{Binding Source}" Width="*" />
-              </DataGrid.Columns>
-              <DataGrid.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="Copy SimHub source" Click="CopyInputSource_Click" />
-                </ContextMenu>
-              </DataGrid.ContextMenu>
-            </DataGrid>
+              <TextBlock Grid.Row="0" Grid.Column="0" Text="READ FROM THE GAME" FontWeight="Bold" Margin="0,0,0,4" />
+              <DataGrid x:Name="InputsGrid" Grid.Row="1" Grid.Column="0" AutoGenerateColumns="False" IsReadOnly="True"
+                        HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Field" Binding="{Binding Name}" Width="Auto" />
+                  <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="Auto" />
+                  <DataGridTextColumn Header="SimHub source" Binding="{Binding Source}" Width="*" />
+                </DataGrid.Columns>
+                <DataGrid.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Copy SimHub source" Click="CopyInputSource_Click" />
+                  </ContextMenu>
+                </DataGrid.ContextMenu>
+              </DataGrid>
 
-            <TextBlock Grid.Row="0" Grid.Column="2" Text="PUBLISHED BY THIS PLUGIN" FontWeight="Bold" Margin="0,0,0,4" />
-            <DataGrid x:Name="OutputsGrid" Grid.Row="1" Grid.Column="2" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
-              <DataGrid.Columns>
-                <DataGridTextColumn Header="Property" Binding="{Binding Name}" Width="*" />
-                <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="Auto" />
-              </DataGrid.Columns>
-              <DataGrid.ContextMenu>
-                <ContextMenu>
-                  <MenuItem Header="Copy property name" Click="CopyOutputName_Click" />
-                </ContextMenu>
-              </DataGrid.ContextMenu>
-            </DataGrid>
+              <TextBlock Grid.Row="0" Grid.Column="2" Text="PUBLISHED BY THIS PLUGIN" FontWeight="Bold" Margin="0,0,0,4" />
+              <DataGrid x:Name="OutputsGrid" Grid.Row="1" Grid.Column="2" AutoGenerateColumns="False" IsReadOnly="True"
+                        HeadersVisibility="Column" CanUserAddRows="False" SelectionMode="Single">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="Property" Binding="{Binding Name}" Width="*" />
+                  <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="Auto" />
+                </DataGrid.Columns>
+                <DataGrid.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Copy property name" Click="CopyOutputName_Click" />
+                  </ContextMenu>
+                </DataGrid.ContextMenu>
+              </DataGrid>
 
-            <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Text="RECENT EVENTS (NEWEST FIRST)" FontWeight="Bold" Margin="0,12,0,4" />
-            <ListBox x:Name="EventsList" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" FontFamily="Consolas" />
-          </Grid>
-        </DockPanel>
+              <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Text="RECENT EVENTS (NEWEST FIRST)" FontWeight="Bold" Margin="0,12,0,4" />
+              <ListBox x:Name="EventsList" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" FontFamily="Consolas" />
+            </Grid>
+          </DockPanel>
+        </Grid>
       </styles:SHTabItem>
 
       <!-- Recording -->
       <styles:SHTabItem Header="Recording">
-        <StackPanel Margin="12" MaxWidth="640" HorizontalAlignment="Left">
-          <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,8"
-                     Text="Records the game values this plugin reads, while ETS2 or ATS is running, to replay real drives in tests. About 15 MB per hour. Also available as the ToggleTelemetryRecording action." />
-          <StackPanel Orientation="Horizontal">
-            <Button x:Name="RecordButton" MinWidth="140" Padding="12,4" Click="RecordButton_Click" />
-            <Button MinWidth="140" Padding="12,4" Margin="8,0,0,0" Content="Open recordings folder" Click="OpenFolderButton_Click" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="1200" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Margin="12">
+            <TextBlock TextWrapping="Wrap" Opacity="0.7" Margin="0,0,0,8"
+                       Text="Records the game values this plugin reads, while ETS2 or ATS is running, to replay real drives in tests. About 15 MB per hour. Also available as the ToggleTelemetryRecording action." />
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="RecordButton" MinWidth="140" Padding="12,4" Click="RecordButton_Click" />
+              <Button MinWidth="140" Padding="12,4" Margin="8,0,0,0" Content="Open recordings folder" Click="OpenFolderButton_Click" />
+            </StackPanel>
+            <TextBlock x:Name="RecordingStatus" Margin="0,8,0,0" TextWrapping="Wrap" />
           </StackPanel>
-          <TextBlock x:Name="RecordingStatus" Margin="0,8,0,0" TextWrapping="Wrap" />
-        </StackPanel>
+        </Grid>
       </styles:SHTabItem>
     </styles:SHTabControl>
   </DockPanel>

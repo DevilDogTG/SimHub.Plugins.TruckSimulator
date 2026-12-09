@@ -25,6 +25,9 @@ namespace DevDogs.TruckSimulator.UI;
 /// </summary>
 public partial class SettingsControl : UserControl
 {
+    /// <summary>This plugin's name in its notice on the bar above the tabs, which holds other plugins' notices too.</summary>
+    private const string BarName = "Truck Simulator";
+
     /// <summary>The choices of the "Automatic high beams" setting, in display order.</summary>
     private static readonly SettingOption<AutoHighBeamMode>[] AutoHighBeamOptions =
     [
@@ -61,7 +64,11 @@ public partial class SettingsControl : UserControl
     private readonly AddOnNotices _addOnNotices;
     private readonly RadarDataCard _radarData;
     private int _addOnCountdown;
-    private string? _restartNotice;
+    /// <summary>
+    /// After Restart SimHub: <see langword="true"/> when SimHub is restarting, <see langword="false"/> when it cannot be
+    /// asked to; <see langword="null"/> before.
+    /// </summary>
+    private bool? _restarting;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsControl"/> class.
@@ -165,11 +172,13 @@ public partial class SettingsControl : UserControl
         }
 
         var status = updater.Status;
-        var text = status.Stage == UpdateStage.Installed && _restartNotice is not null ? _restartNotice : UpdateNotice.Text(status);
+        // the bar holds other plugins' notices too (ADR-0010), so there the text names this plugin; the block's title does
+        var barText = NoticeText(status, BarName);
+        var text = NoticeText(status, null);
         var shown = text is null ? Visibility.Collapsed : Visibility.Visible;
         UpdatePanel.Visibility = shown;
         BlockNoticePanel.Visibility = shown;
-        UpdateText.Text = text ?? "";
+        UpdateText.Text = barText ?? "";
         BlockUpdateText.Text = text ?? "";
 
         var installable = status.Stage is (UpdateStage.Available or UpdateStage.InstallFailed) && status.CannotInstallReason is null;
@@ -179,8 +188,8 @@ public partial class SettingsControl : UserControl
         BlockInstallButton.Visibility = install;
         RestartButton.Visibility = restart;
         BlockRestartButton.Visibility = restart;
-        RestartButton.IsEnabled = _restartNotice is null;
-        BlockRestartButton.IsEnabled = _restartNotice is null;
+        RestartButton.IsEnabled = _restarting is null;
+        BlockRestartButton.IsEnabled = _restarting is null;
 
         var showLink = status.Release?.PageUrl is not null
             && status.Stage is UpdateStage.Available or UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed;
@@ -254,11 +263,29 @@ public partial class SettingsControl : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        var name = _model.Updater?.Status.Release is { } release ? UpdateNotice.Name(release) : "the new version";
-        _restartNotice = _model.RestartSimHub()
+        _restarting = _model.RestartSimHub();
+        ShowUpdate();
+    }
+
+    /// <summary>
+    /// The update notice, or <see langword="null"/> when there is nothing to say; after Restart SimHub, what happened.
+    /// </summary>
+    /// <param name="status">The update status.</param>
+    /// <param name="product">The plugin's name where the notice must name it (the bar), or <see langword="null"/>.</param>
+    /// <returns>The text.</returns>
+    private string? NoticeText(
+        UpdateStatus status,
+        string? product)
+    {
+        if (status.Stage != UpdateStage.Installed || _restarting is not { } restarting)
+        {
+            return UpdateNotice.Text(status, product);
+        }
+
+        var name = status.Release is { } release ? UpdateNotice.Name(release, product) : (product ?? "the new version");
+        return restarting
             ? "Restarting SimHub..."
             : $"This SimHub cannot be restarted by a plugin. To start using {name}, right-click the SimHub icon next to the clock, choose Exit, then start SimHub again.";
-        ShowUpdate();
     }
 
     /// <summary>

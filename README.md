@@ -34,6 +34,9 @@ From 1.11.1 the page can also install `DevDogs.TruckSimulator.DataBuilder.exe`, 
 release adds ([ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-players-pc.md)). 1.6.0 to 1.11.0
 cannot install that release from the page: install it by hand once.
 
+From 1.13.0 the notice also shows in the *Truck Simulator* block of the Settings tab's **Updates** section, where
+each DevDogs plugin has a block of the same shape (an add-on such as Navigation Dash brings its own).
+
 Turn the check off with *Check for updates when this page opens* in Settings; **Check now** works either way.
 If the page cannot install a release (for example the SimHub folder is not writable), its notice links the
 release page for a manual install. Design: [ADR-0009](docs/adr/ADR-0009-update-from-github-releases.md),
@@ -51,10 +54,13 @@ Requires SimHub 9.x on Windows.
 
 Open **Truck Simulator** in SimHub's left menu:
 
-- **Settings:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level, automatic high beams (Auto-detect / Always on /
-  Always off), units (Auto-detect / Europe / UK / USA, also metric or imperial dashboard units), and the speed-camera radar's alert distance, cone
-  angle and "only cameras facing my direction" filter, the radar's camera lists (see
-  [Camera lists from your game](#camera-lists-from-your-game)), and the update check and channel (see [Updates](#updates)).
+- **Settings**, in three sections that can each be folded away:
+  - **General:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level,
+    automatic high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA, also metric
+    or imperial dashboard units), and the speed-camera radar's alert distance, cone angle and "only cameras facing my
+    direction" filter.
+  - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)).
+  - **Updates:** the update check and channel, for this plugin and for each add-on (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.
@@ -159,7 +165,8 @@ drives the game fined about 25 m before the camera, so the default 350 m alert g
 #### Camera lists from your game
 
 The list that comes with the plugin is read from one game version with one set of DLC. The Settings tab can build
-the list from your own installed game instead: under the radar settings, **Build from my game** next to ETS2 or ATS.
+the list from your own installed game instead: in the **Data builder** section, **Build from my game** next to ETS2 or
+ATS.
 The build reads the base game and your DLC (not mods) for a few seconds to a minute, then the radar uses that list
 right away, without restarting SimHub; **Build again** after a game update (the card says when the list is older
 than the game you last ran). Building needs the [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)

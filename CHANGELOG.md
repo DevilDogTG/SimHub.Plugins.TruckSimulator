@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-09
 
 ### Added
 - The radar can use a speed camera list built from your own game: on the Settings tab, under the radar settings,

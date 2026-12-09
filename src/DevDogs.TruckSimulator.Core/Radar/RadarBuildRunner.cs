@@ -216,7 +216,27 @@ public sealed class RadarBuildRunner
         string logFile)
     {
         StreamWriter? log = null;
-        string? lastError = null;
+        string? errorLine = null;
+        string? firstLine = null;
+        var outputFailed = false;
+
+        // The builder's output arrives on the process's reader threads, where an exception would end SimHub.
+        void Guard(Action handle)
+        {
+            try
+            {
+                handle();
+            }
+            catch (Exception ex)
+            {
+                if (!outputFailed)
+                {
+                    outputFailed = true;
+                    _log($"Radar data build for {game}: handling the builder's output failed: {ex.Message}");
+                }
+            }
+        }
+
         try
         {
             Directory.CreateDirectory(_lists.StoreRoot);
@@ -228,22 +248,29 @@ public sealed class RadarBuildRunner
             using (var process = _processes.Start(
                 BuilderPath,
                 arguments,
-                line =>
+                line => Guard(() =>
                 {
                     Write(log, line);
                     if (Progress(line) is { } progress)
                     {
                         Update(game, progress.Fraction, progress.Text);
                     }
-                },
-                line =>
+                }),
+                line => Guard(() =>
                 {
                     Write(log, line);
-                    if (line.Trim().Length > 0)
+
+                    // The builder's own "error: " lines say why; without one, the first line is the message of whatever
+                    // stopped it (the .NET host's, or an unhandled exception's), and the lines after it are details.
+                    if (line.StartsWith("error: ", StringComparison.Ordinal))
                     {
-                        lastError = line.StartsWith("error: ", StringComparison.Ordinal) ? line.Substring(7) : line.Trim();
+                        errorLine = line.Substring(7);
                     }
-                }))
+                    else if (firstLine is null && line.Trim().Length > 0)
+                    {
+                        firstLine = line.Trim();
+                    }
+                })))
             {
                 lock (_gate)
                 {
@@ -258,13 +285,15 @@ public sealed class RadarBuildRunner
             }
 
             Write(log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} exit code {exitCode}");
-            return Finish(game, exitCode, lastError);
+            return Finish(game, exitCode, errorLine ?? firstLine);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
+            // Whatever went wrong, the build ends with a status: one left Running would show on the page for good, and
+            // every later build would join it.
             if (log is not null)
             {
-                Write(log, ex.Message);
+                Guard(() => Write(log, ex.Message));
             }
 
             return End(game, RadarBuildState.Failed, ex.Message);
@@ -285,7 +314,7 @@ public sealed class RadarBuildRunner
     /// </summary>
     /// <param name="game">The game.</param>
     /// <param name="exitCode">The builder's exit code.</param>
-    /// <param name="lastError">Its last error line, if any.</param>
+    /// <param name="lastError">Why it failed, from its error output, if it said.</param>
     /// <returns>The status it ended with.</returns>
     private RadarBuildStatus Finish(
         TruckGame game,
@@ -298,16 +327,17 @@ public sealed class RadarBuildRunner
             cancelled = _cancelled;
         }
 
-        if (cancelled)
-        {
-            return End(game, RadarBuildState.Cancelled, "Cancelled. The camera list in use did not change.");
-        }
-
+        // A builder that finished before the cancel reached it has put its list in place: that is a build, not a cancel.
         if (exitCode == 0)
         {
             _lists.Refresh();
             var info = _lists.Describe(game);
             return End(game, RadarBuildState.Done, $"Built from your game {info.GameVersion}: {RadarDataText.Counts(info.Cameras, info.Traps)}.");
+        }
+
+        if (cancelled)
+        {
+            return End(game, RadarBuildState.Cancelled, "Cancelled. The camera list in use did not change.");
         }
 
         if (exitCode == 3)
@@ -374,9 +404,28 @@ public sealed class RadarBuildRunner
     private void SetStatus(RadarBuildStatus status) => Status = status;
 
     /// <summary>
-    /// Raises <see cref="StatusChanged"/>, outside the lock.
+    /// Raises <see cref="StatusChanged"/>, outside the lock. A handler that throws is logged and the others still run:
+    /// this runs on the build's threads, where an exception would stop the build or end SimHub.
     /// </summary>
-    private void OnStatusChanged() => StatusChanged?.Invoke(this, EventArgs.Empty);
+    private void OnStatusChanged()
+    {
+        if (StatusChanged is not { } handlers)
+        {
+            return;
+        }
+
+        foreach (EventHandler handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                _log($"Radar data build: a handler of the build's state failed: {ex.Message}");
+            }
+        }
+    }
 
     /// <summary>
     /// Writes a line to the build log.

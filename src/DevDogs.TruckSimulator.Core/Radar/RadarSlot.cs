@@ -28,7 +28,11 @@ public static class RadarSlot
     /// <summary><c>build</c>'s <c>state</c>: no list was built; the list in use did not change.</summary>
     public const string Failed = "failed";
 
-    /// <summary><c>build</c>'s <c>state</c>: the caller cancelled; the list in use did not change.</summary>
+    /// <summary>
+    /// <c>build</c>'s <c>state</c>: the build was cancelled, by this caller or by the player on the plugin page (its
+    /// Cancel stops any running build), or the caller stopped waiting for a build it joined; the list in use did not
+    /// change.
+    /// </summary>
     public const string Cancelled = "cancelled";
 
     private static readonly object Gate = new();
@@ -50,7 +54,7 @@ public static class RadarSlot
     /// </list>
     /// Null arguments throw <see cref="ArgumentNullException"/>.
     /// </summary>
-    /// <param name="version">This plugin's version.</param>
+    /// <param name="version">This plugin's version: <c>X.Y.Z</c>, or <c>X.Y.Z-dev.N</c> for a dev build.</param>
     /// <param name="lists">The lists the radar uses.</param>
     /// <param name="runner">The builder's runner, shared with the plugin page.</param>
     /// <param name="runtimeInstalled">Whether the .NET runtime the builder needs is installed.</param>
@@ -302,11 +306,24 @@ public static class RadarSlot
         }
         catch (Exception ex)
         {
-            return new Dictionary<string, object>(StringComparer.Ordinal)
+            var text = $"The build failed: {ex.Message}";
+            try
             {
-                ["state"] = Failed,
-                ["text"] = $"The build failed: {ex.Message}",
-            };
+                return Outcome(lists, game, Failed, text);
+            }
+            catch (Exception)
+            {
+                // Even the list in use cannot be described: the answer still says how the build ended.
+                return new Dictionary<string, object>(StringComparer.Ordinal)
+                {
+                    ["state"] = Failed,
+                    ["text"] = text,
+                    ["source"] = "none",
+                    ["gameVersion"] = "",
+                    ["cameras"] = 0,
+                    ["traps"] = 0,
+                };
+            }
         }
     }
 

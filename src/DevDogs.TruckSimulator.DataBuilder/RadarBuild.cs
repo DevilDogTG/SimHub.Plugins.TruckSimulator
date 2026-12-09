@@ -73,6 +73,10 @@ internal static class RadarBuild
             progress.Step(0, "Opening the game's archives");
             using var files = new ArchiveGameFiles(gameFolder);
             output.WriteLine($"game {game.Game} {game.Version} {files.Archives.Count} archives");
+            foreach (var skipped in files.Skipped)
+            {
+                output.WriteLine($"note: {skipped} is not a HashFS v2 archive (not the base game or a DLC): left out.");
+            }
 
             var scan = CameraModels.Find(
                 files,

@@ -91,7 +91,7 @@ internal sealed class RadarDataCard
     {
         Builder.StatusChanged -= OnBuilderChanged;
         Builder.StatusChanged += OnBuilderChanged;
-        Refresh();
+        Refresh(environment: true);
     }
 
     /// <summary>
@@ -100,30 +100,39 @@ internal sealed class RadarDataCard
     public void Detach() => Builder.StatusChanged -= OnBuilderChanged;
 
     /// <summary>
-    /// Refreshes the card when it is due (the page's timer).
+    /// Refreshes the lists in use when it is due (the page's timer); the rest is read again only when the page is
+    /// shown, a folder is picked or a build ends.
     /// </summary>
     public void Tick()
     {
         if (DateTime.UtcNow - _refreshedAt >= RefreshEvery)
         {
-            Refresh();
+            Refresh(environment: false);
         }
     }
 
     /// <summary>
-    /// Reads the games, their lists, the runtime and the builder, and shows them.
+    /// Shows the lists in use and the build state.
     /// </summary>
-    public void Refresh()
+    /// <param name="environment">
+    /// Also read the runtime, the builder, the game folders and the game versions (registry, Steam's library file and
+    /// the game logs): not on every tick, since this runs on the page's thread.
+    /// </param>
+    private void Refresh(bool environment)
     {
         _refreshedAt = DateTime.UtcNow;
-        var runtime = RadarEnvironment.Runtime() is not null;
-        var builder = File.Exists(Builder.BuilderPath);
-        _runtimeText.Visibility = runtime ? Visibility.Collapsed : Visibility.Visible;
-        _builderText.Visibility = builder ? Visibility.Collapsed : Visibility.Visible;
-        _canBuild = runtime && builder;
+        if (environment)
+        {
+            var runtime = RadarEnvironment.Runtime() is not null;
+            var builder = File.Exists(Builder.BuilderPath);
+            _runtimeText.Visibility = runtime ? Visibility.Collapsed : Visibility.Visible;
+            _builderText.Visibility = builder ? Visibility.Collapsed : Visibility.Visible;
+            _canBuild = runtime && builder;
+        }
+
         foreach (var block in _blocks.Values)
         {
-            block.Refresh();
+            block.Refresh(environment);
         }
     }
 
@@ -156,7 +165,7 @@ internal sealed class RadarDataCard
             if (status is { State: not RadarBuildState.Running })
             {
                 // A finished build changes the list in use.
-                Refresh();
+                Refresh(environment: true);
                 return;
             }
 
@@ -186,6 +195,7 @@ internal sealed class RadarDataCard
         private readonly Run _resultText = new();
         private readonly Hyperlink _log = new(new Run("Open the build log"));
         private string? _gameFolder;
+        private string? _gameVersion;
         private string? _pickProblem;
 
         /// <summary>
@@ -242,15 +252,21 @@ internal sealed class RadarDataCard
         /// <summary>
         /// Shows the game's list, notice and folder, then the build state.
         /// </summary>
-        public void Refresh()
+        /// <param name="environment">Also read the game's folder and the version it last ran.</param>
+        public void Refresh(bool environment)
         {
+            if (environment)
+            {
+                _gameFolder = RadarEnvironment.GameFolder(_card._model.Settings, _game);
+                _gameVersion = RadarEnvironment.GameVersion(_game);
+            }
+
             var info = _card._model.RadarLists.Describe(_game);
             _list.Text = RadarDataText.ListLine(info);
-            var notice = RadarDataText.Notice(info, RadarEnvironment.GameVersion(_game));
+            var notice = RadarDataText.Notice(info, _gameVersion);
             _notice.Text = notice ?? "";
             _notice.Visibility = notice is null ? Visibility.Collapsed : Visibility.Visible;
 
-            _gameFolder = RadarEnvironment.GameFolder(_card._model.Settings, _game);
             _folderText.Text = _pickProblem
                 ?? (_gameFolder is null ? "Not found in your Steam libraries." : $"Game folder: {_gameFolder}.");
             ((Run)_choose.Inlines.FirstInline).Text = _gameFolder is null ? "Choose the game folder" : "Choose another";
@@ -329,7 +345,7 @@ internal sealed class RadarDataCard
                 _pickProblem = RadarDataText.NotGameFolder(folder, _game);
             }
 
-            Refresh();
+            Refresh(environment: true);
         }
     }
 }

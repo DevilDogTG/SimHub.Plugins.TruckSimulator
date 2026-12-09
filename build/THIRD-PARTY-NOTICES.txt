@@ -15,6 +15,10 @@ GDeflate           The decoder for HashFS v2 GDeflate data was written from the 
                    libdeflate fork (MIT / Apache-2.0) and Microsoft DirectStorage (Apache-2.0). No code copied.
                    https://datatracker.ietf.org/doc/draft-uralsky-gdeflate/  https://github.com/microsoft/DirectStorage
 
+.NET app host     DevDogs.TruckSimulator.DataBuilder.exe is the .NET app host (apphost) with the builder bundled in
+                   it, as the .NET SDK publishes a single-file, framework-dependent program.
+                   MIT License, Copyright (c) .NET Foundation and Contributors. https://github.com/dotnet/runtime
+
 The MIT License text, as each of the works above gives it with its copyright line:
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

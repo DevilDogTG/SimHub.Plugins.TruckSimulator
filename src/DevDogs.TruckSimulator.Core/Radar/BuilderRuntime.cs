@@ -7,9 +7,9 @@ namespace DevDogs.TruckSimulator.Core.Radar;
 
 /// <summary>
 /// The .NET runtime the radar data builder needs (docs/adr/ADR-0012): it is a framework-dependent .NET 10 x64 program
-/// with <c>RollForward</c> Major, so any released x64 <c>Microsoft.NETCore.App</c> from 10 on runs it. Looked for where
-/// the builder's app host looks: <c>DOTNET_ROOT_X64</c>, <c>DOTNET_ROOT</c>, the install location .NET registers, and
-/// Program Files (the 64-bit one: SimHub is a 32-bit process). The same check as Navigation Dash's map builder.
+/// with <c>RollForward</c> Major, so any released x64 <c>Microsoft.NETCore.App</c> from 10 on runs it. Looked for in the
+/// one folder the builder's app host uses (<see cref="HostRoot"/>): <c>DOTNET_ROOT_X64</c> or <c>DOTNET_ROOT</c> when
+/// set, else the install location .NET registers, else Program Files (the 64-bit one: SimHub is a 32-bit process).
 /// </summary>
 public static class BuilderRuntime
 {
@@ -18,6 +18,23 @@ public static class BuilderRuntime
 
     /// <summary>Where players get the runtime.</summary>
     public const string DownloadUrl = "https://dotnet.microsoft.com/download/dotnet/10.0";
+
+    /// <summary>
+    /// The one .NET folder the builder's app host uses, in its order: <c>DOTNET_ROOT_X64</c>, else <c>DOTNET_ROOT</c>,
+    /// when set; else the install location .NET registers, when there is one; else the default folder. The host does
+    /// not look further when the folder it picked has no runtime for the builder.
+    /// </summary>
+    /// <param name="dotnetRootX64">The <c>DOTNET_ROOT_X64</c> variable.</param>
+    /// <param name="dotnetRoot">The <c>DOTNET_ROOT</c> variable.</param>
+    /// <param name="registered">The registered install location.</param>
+    /// <param name="defaultRoot">The default folder (<c>Program Files\dotnet</c>, the 64-bit one).</param>
+    /// <returns>The folder.</returns>
+    public static string? HostRoot(
+        string? dotnetRootX64,
+        string? dotnetRoot,
+        string? registered,
+        string? defaultRoot) =>
+        new[] { dotnetRootX64, dotnetRoot, registered }.FirstOrDefault(root => !string.IsNullOrWhiteSpace(root)) ?? defaultRoot;
 
     /// <summary>
     /// The runtime the builder would run on, from all the .NET folders together.

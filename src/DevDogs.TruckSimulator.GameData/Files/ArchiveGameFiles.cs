@@ -21,16 +21,27 @@ public sealed class ArchiveGameFiles : IGameFiles
     /// </summary>
     /// <param name="gameFolder">The game's folder, holding <c>base.scs</c>, <c>def.scs</c>, <c>dlc_*.scs</c>, ...</param>
     /// <exception cref="IOException">An archive cannot be read.</exception>
-    /// <exception cref="InvalidDataException">An archive is not HashFS v2.</exception>
+    /// <exception cref="InvalidDataException">A HashFS v2 archive is damaged.</exception>
     public ArchiveGameFiles(string gameFolder)
     {
         GameFolder = gameFolder ?? throw new ArgumentNullException(nameof(gameFolder));
         try
         {
+            var skipped = new List<string>();
             foreach (var file in ArchiveFiles(gameFolder))
             {
+                // The base game and DLC are all HashFS v2; a zip or HashFS v1 .scs (a mod put in the game folder) is not
+                // part of them and is left out rather than failing the build.
+                if (!HashFsV2Archive.IsHashFsV2(file))
+                {
+                    skipped.Add(Path.GetFileName(file));
+                    continue;
+                }
+
                 _stack.Mount(HashFsV2Archive.Open(file));
             }
+
+            Skipped = skipped;
         }
         catch
         {
@@ -44,6 +55,9 @@ public sealed class ArchiveGameFiles : IGameFiles
 
     /// <summary>Gets the archive file names, in the order they are mounted.</summary>
     public IReadOnlyList<string> Archives => _stack.Archives.Select(a => Path.GetFileName(a.Source)).ToList();
+
+    /// <summary>Gets the <c>.scs</c> files left out because they are not HashFS v2 archives (zip or HashFS v1).</summary>
+    public IReadOnlyList<string> Skipped { get; } = [];
 
     /// <inheritdoc />
     public string Source => GameFolder;

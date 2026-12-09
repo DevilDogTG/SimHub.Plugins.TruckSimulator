@@ -151,6 +151,49 @@ public sealed class RadarBuildTests : IDisposable
     }
 
     [Fact]
+    public void RemoveLeftovers_BuildKilledMidSwap_PutsThePreviousListBack()
+    {
+        // Killed between moving the list aside and moving the new one in: no list, the previous one in .building.
+        var aside = Path.Combine(StoreRoot, ".building", "ets2-4242-old");
+        Directory.CreateDirectory(aside);
+        File.WriteAllText(Path.Combine(aside, "camera_db.csv"), "previous");
+        var half = Path.Combine(StoreRoot, ".building", "ets2-4242");
+        Directory.CreateDirectory(half);
+        File.WriteAllText(Path.Combine(half, "camera_db.csv"), "new, not swapped in");
+
+        new RadarStore(StoreRoot).RemoveLeftovers("ets2");
+
+        File.ReadAllText(Path.Combine(ListFolder, "camera_db.csv")).Should().Be("previous");
+        Directory.GetDirectories(Path.Combine(StoreRoot, ".building")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RemoveLeftovers_ListInPlace_DeletesAnOldCopyAside()
+    {
+        Directory.CreateDirectory(ListFolder);
+        File.WriteAllText(Path.Combine(ListFolder, "camera_db.csv"), "current");
+        var aside = Path.Combine(StoreRoot, ".building", "ets2-4242-old");
+        Directory.CreateDirectory(aside);
+        File.WriteAllText(Path.Combine(aside, "camera_db.csv"), "older, still open when its build ended");
+
+        new RadarStore(StoreRoot).RemoveLeftovers("ets2");
+
+        File.ReadAllText(Path.Combine(ListFolder, "camera_db.csv")).Should().Be("current");
+        Directory.Exists(aside).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Run_ScsThatIsNotAGameArchive_IsLeftOutWithANote()
+    {
+        WriteGame();
+        File.WriteAllBytes(Path.Combine(GameFolder, "zz_mod.scs"), Text("PK\u0003\u0004 a zip mod put in the game folder........................"));
+
+        Run().Should().Be(RadarBuild.Done, _error.ToString());
+
+        _output.ToString().Should().Contain("note: zz_mod.scs is not a HashFS v2 archive (not the base game or a DLC): left out.");
+    }
+
+    [Fact]
     public async Task Install_OldListOpenForAWhile_WaitsAndReplacesIt()
     {
         var cancel = TestContext.Current.CancellationToken;

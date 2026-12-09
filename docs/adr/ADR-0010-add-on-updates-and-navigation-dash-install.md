@@ -61,16 +61,20 @@ Navigation Dash install card or hint.
 Every block, this plugin's and each add-on's `createUpdates` block, has the same shape, from `SimHub.Plugins.Styles`:
 - An `SHSubSection` whose `Title` is the plain string `"<Name> <version>"`, for example `Navigation Dash 1.21.0`. Plain
   text keeps SimHub's sub-section font; a composite title (a panel of text blocks) loses it.
-- Rows in a `Grid`, 40 px high, the label (`TextBlock`, centred) in a 248 px column: the sub-section indents its
-  content 12 px, so the controls start 260 px from the section's edge, as in GENERAL.
+- The content is a `Grid` of two columns: the rows on the left (`Auto`), the notice on their right (`*`).
+- The rows: a `Grid` aligned to the top, rows 40 px high, the label (`TextBlock`, centred) in a 248 px column and the
+  controls in a 200 px column. The sub-section indents its content 12 px, so the controls start 260 px from the
+  section's edge, as in GENERAL, and the notice column starts at the same place in every block.
   1. "Check for updates when this page opens": an `SHToggleCheckbox` without content, then an `SHButtonSecondary`
      "Check now" (`MinWidth` 90, 16 px to its left).
   2. "Update channel": a `ComboBox`, 200 px wide, left-aligned, "Stable" / "Pre-release"; what they mean goes in the
      tooltip, not a line under it.
-- Under the rows (6 px), only when there is something to say: the notice (a wrapping `TextBlock`, the add-on's
-  `UpdateNotice` text), then (8 px) a row with `SHButtonPrimary` "Install", `SHButtonSecondary` "Restart SimHub" (each
-  `MinWidth` 90, 12 px to its right) and the "What's new" / "Release page" link; the row is collapsed when none of them
-  shows.
+- The notice column (24 px to the left, centred against the rows), only when there is something to say: the notice (a
+  wrapping `TextBlock`, the add-on's `UpdateNotice` text), then (8 px) a `WrapPanel` with `SHButtonPrimary`
+  "Install", `SHButtonSecondary` "Restart SimHub" (each `MinWidth` 90, 12 px to its right) and the "What's new" /
+  "Release page" link; the panel is collapsed when none of them shows. A long notice makes the block taller; the rows
+  stay at the top. (Owner, after 1.13.0-dev.2: the notice beside the rows, as Data builder's Build button sits beside
+  its game; 1.13.0-dev.1 and -dev.2 had it under the rows.)
 - No title line or explanation of its own: the sub-section title names the add-on, and UPDATES says where updates
   come from.
 

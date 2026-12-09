@@ -50,6 +50,8 @@ internal sealed class RadarDataCard
         _builderText.Text = RadarDataText.BuilderMissing + " Install this version from its release zip to build lists.";
 
         var content = new StackPanel();
+        // every game's button column as wide as the widest one ("Build from my game" next to "Build again")
+        Grid.SetIsSharedSizeScope(content, true);
         content.Children.Add(new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
@@ -179,9 +181,10 @@ internal sealed class RadarDataCard
         private readonly Run _folderText = new();
         private readonly Hyperlink _choose = new(new Run("Choose the game folder"));
         private readonly SHButtonSecondary _build = new() { MinWidth = 90 };
-        private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 1, Width = 200, Height = 12, Margin = new Thickness(12, 0, 0, 0) };
+        private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 1, Width = 200, Height = 12 };
         private readonly TextBlock _progressText = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
-        private readonly SHButtonSecondary _cancel = new() { Content = "Cancel", MinWidth = 90, Margin = new Thickness(12, 0, 0, 0) };
+        private readonly StackPanel _progressRow = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
+        private readonly SHButtonSecondary _cancel = new() { Content = "Cancel", MinWidth = 90 };
         private readonly TextBlock _result = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         private readonly Run _resultText = new();
         private readonly Hyperlink _log = new(new Run("Open the build log"));
@@ -205,19 +208,28 @@ internal sealed class RadarDataCard
             _folder.Inlines.Add(new Run(" "));
             _folder.Inlines.Add(_choose);
 
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            buttons.Children.Add(_build);
-            buttons.Children.Add(_progress);
-            buttons.Children.Add(_progressText);
-            buttons.Children.Add(_cancel);
+            _progressRow.Children.Add(_progress);
+            _progressRow.Children.Add(_progressText);
 
-            Root = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
-            Root.Children.Add(new TextBlock { Text = RadarDataText.GameName(game), FontWeight = FontWeights.SemiBold });
-            Root.Children.Add(_list);
-            Root.Children.Add(_notice);
-            Root.Children.Add(_folder);
-            Root.Children.Add(buttons);
-            Root.Children.Add(_result);
+            // the game's text on the left; Build (Cancel while it builds) in a column of its own on the right
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock { Text = RadarDataText.GameName(game), FontWeight = FontWeights.SemiBold });
+            text.Children.Add(_list);
+            text.Children.Add(_notice);
+            text.Children.Add(_folder);
+            text.Children.Add(_progressRow);
+            text.Children.Add(_result);
+
+            var actions = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            actions.Children.Add(_build);
+            actions.Children.Add(_cancel);
+            Grid.SetColumn(actions, 1);
+
+            Root = new Grid { Margin = new Thickness(0, 12, 0, 0) };
+            Root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "RadarBuild" });
+            Root.Children.Add(text);
+            Root.Children.Add(actions);
 
             _build.Click += (_, _) =>
             {
@@ -238,7 +250,7 @@ internal sealed class RadarDataCard
         }
 
         /// <summary>Gets the block's root element.</summary>
-        public StackPanel Root { get; }
+        public Grid Root { get; }
 
         /// <summary>
         /// Shows the game's list, notice and folder, then the build state.
@@ -275,9 +287,8 @@ internal sealed class RadarDataCard
             var running = status?.State == RadarBuildState.Running;
             _build.Visibility = mine && running ? Visibility.Collapsed : Visibility.Visible;
             _build.IsEnabled = !running && _card._canBuild && _gameFolder is not null;
-            _progress.Visibility = mine && running ? Visibility.Visible : Visibility.Collapsed;
-            _progressText.Visibility = _progress.Visibility;
-            _cancel.Visibility = _progress.Visibility;
+            _progressRow.Visibility = mine && running ? Visibility.Visible : Visibility.Collapsed;
+            _cancel.Visibility = _progressRow.Visibility;
             if (mine && running)
             {
                 _progress.Value = status!.Fraction;

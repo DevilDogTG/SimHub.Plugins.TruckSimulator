@@ -297,9 +297,18 @@ public partial class SettingsControl : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        if (_model.Updater?.Status.Release?.PageUrl is { } page)
+        if (_model.Updater?.Status.Release?.PageUrl is not { } page)
+        {
+            return;
+        }
+
+        try
         {
             Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // no browser registered: nothing to do
         }
     }
 

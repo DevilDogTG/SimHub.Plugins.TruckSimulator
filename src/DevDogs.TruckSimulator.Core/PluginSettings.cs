@@ -83,4 +83,13 @@ public sealed class PluginSettings
     /// empty: the one Steam has (docs/adr/ADR-0012).
     /// </summary>
     public string AtsGameFolder { get; set; } = "";
+
+    /// <summary>Gets or sets a value indicating whether the Settings tab's General section is unfolded.</summary>
+    public bool GeneralSectionExpanded { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the Settings tab's Data builder section is unfolded.</summary>
+    public bool DataBuilderSectionExpanded { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the Settings tab's Updates section is unfolded.</summary>
+    public bool UpdatesSectionExpanded { get; set; } = true;
 }

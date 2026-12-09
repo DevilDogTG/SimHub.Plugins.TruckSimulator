@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using System.Windows.Media;
 using DevDogs.TruckSimulator.Core.AddOns;
+using SimHub.Plugins.Styles;
 
 namespace DevDogs.TruckSimulator.UI;
 
@@ -24,12 +24,13 @@ internal sealed class AddOnUpdates
     private readonly StackPanel _panel;
     private readonly SettingsPageModel _model;
     private readonly Dictionary<string, (FrameworkElement Block, object Entry)> _blocks = new(StringComparer.Ordinal);
-    private readonly Border _card;
+    private readonly SHSubSection _card;
     private readonly TextBlock _cardText = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly Button _install = new() { Content = "Install Navigation Dash", Padding = new Thickness(12, 4, 12, 4) };
-    private readonly Button _notNow = new() { Content = "Not now", MinWidth = 90, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(12, 0, 0, 0) };
-    private readonly Button _restart = new() { Content = "Restart SimHub", MinWidth = 90, Padding = new Thickness(12, 4, 12, 4) };
-    private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.7, Margin = new Thickness(0, 12, 0, 0) };
+    private readonly SHButtonPrimary _install = new() { Content = "Install Navigation Dash", MinWidth = 90, Margin = new Thickness(0, 0, 12, 0) };
+    private readonly SHButtonSecondary _notNow = new() { Content = "Not now", MinWidth = 90, Margin = new Thickness(0, 0, 12, 0) };
+    private readonly SHButtonSecondary _restart = new() { Content = "Restart SimHub", MinWidth = 90, Margin = new Thickness(0, 0, 12, 0) };
+    private readonly TextBlock _hint = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.7 };
+    private readonly SHSubSection _hintSection;
     private IReadOnlyList<AddOn> _addOns = [];
     private int _notRunningSyncs; // refreshes in a row that found Navigation Dash's DLL without its slot entry
     private string? _restartNotice;
@@ -50,20 +51,13 @@ internal sealed class AddOnUpdates
         buttons.Children.Add(_install);
         buttons.Children.Add(_notNow);
         buttons.Children.Add(_restart);
-        buttons.Children.Add(new TextBlock(link) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) });
+        buttons.Children.Add(new TextBlock(link) { VerticalAlignment = VerticalAlignment.Center });
         var content = new StackPanel();
-        content.Children.Add(new TextBlock { Text = "Navigation Dash", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
         content.Children.Add(_cardText);
         content.Children.Add(buttons);
-        _card = new Border
-        {
-            Child = content,
-            Margin = new Thickness(0, 12, 0, 0),
-            Padding = new Thickness(10, 8, 10, 8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x29, 0x9B, 0xE6)),
-            CornerRadius = new CornerRadius(3),
-        };
+        // the same sub-section look as the update blocks above it (docs/adr/ADR-0010)
+        _card = new SHSubSection { Title = "Navigation Dash", Content = content };
+        _hintSection = new SHSubSection { Title = "Navigation Dash", Content = _hint };
 
         _install.Click += (_, _) => Install();
         _notNow.Click += (_, _) =>
@@ -166,7 +160,7 @@ internal sealed class AddOnUpdates
             // only after two refreshes in a row: a game switch leaves the slot empty for a moment
             case NavigationDashPresence.Disabled when _notRunningSyncs >= 2:
                 _hint.Text = "Navigation Dash is installed but not running. Turn on \"DevDogs Navigation Dash\" under SimHub's Add/remove features, or restart SimHub if you just installed it.";
-                return _hint;
+                return _hintSection;
             default:
                 return null;
         }

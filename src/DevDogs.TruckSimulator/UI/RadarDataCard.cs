@@ -9,11 +9,12 @@ using System.Windows.Media;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Telemetry;
 using Microsoft.Win32;
+using SimHub.Plugins.Styles;
 
 namespace DevDogs.TruckSimulator.UI;
 
 /// <summary>
-/// The Radar data card under the radar settings (docs/adr/ADR-0012): for ETS2 and ATS, the camera list the radar uses,
+/// The Radar data card in the Settings tab's Data builder section (docs/adr/ADR-0012): for ETS2 and ATS, the camera list the radar uses,
 /// a notice when it is older than the game, and building the list from the installed game with progress and Cancel.
 /// One build runs at a time (<see cref="RadarBuildRunner"/>, shared by every page instance).
 /// </summary>
@@ -49,12 +50,10 @@ internal sealed class RadarDataCard
         _builderText.Text = RadarDataText.BuilderMissing + " Install this version from its release zip to build lists.";
 
         var content = new StackPanel();
-        content.Children.Add(new TextBlock { Text = "Camera lists", FontWeight = FontWeights.SemiBold });
         content.Children.Add(new TextBlock
         {
             TextWrapping = TextWrapping.Wrap,
             Opacity = 0.7,
-            Margin = new Thickness(0, 2, 0, 0),
             Text = "The radar can use a speed camera list built from your own game and its DLC instead of the one that comes "
                 + "with the plugin. A build reads the game's files for a few seconds to a minute; build again after a game update.",
         });
@@ -67,15 +66,7 @@ internal sealed class RadarDataCard
             content.Children.Add(block.Root);
         }
 
-        panel.Children.Add(new Border
-        {
-            Child = content,
-            Margin = new Thickness(0, 8, 0, 8),
-            Padding = new Thickness(10, 8, 10, 8),
-            BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x29, 0x9B, 0xE6)),
-            CornerRadius = new CornerRadius(3),
-        });
+        panel.Children.Add(new SHSubSection { Title = "Speed-camera lists", Content = content });
     }
 
     /// <summary>Gets the panel the card is in.</summary>
@@ -187,10 +178,10 @@ internal sealed class RadarDataCard
         private readonly TextBlock _folder = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.7, Margin = new Thickness(0, 2, 0, 0) };
         private readonly Run _folderText = new();
         private readonly Hyperlink _choose = new(new Run("Choose the game folder"));
-        private readonly Button _build = new() { MinWidth = 90, Padding = new Thickness(12, 4, 12, 4) };
+        private readonly SHButtonSecondary _build = new() { MinWidth = 90 };
         private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 1, Width = 200, Height = 12, Margin = new Thickness(12, 0, 0, 0) };
         private readonly TextBlock _progressText = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), TextWrapping = TextWrapping.Wrap };
-        private readonly Button _cancel = new() { Content = "Cancel", MinWidth = 90, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(12, 0, 0, 0) };
+        private readonly SHButtonSecondary _cancel = new() { Content = "Cancel", MinWidth = 90, Margin = new Thickness(12, 0, 0, 0) };
         private readonly TextBlock _result = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
         private readonly Run _resultText = new();
         private readonly Hyperlink _log = new(new Run("Open the build log"));

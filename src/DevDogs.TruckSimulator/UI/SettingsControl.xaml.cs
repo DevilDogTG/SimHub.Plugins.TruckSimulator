@@ -72,6 +72,7 @@ public partial class SettingsControl : UserControl
         _model = model;
         DataContext = model;
         VersionText.Text = AddOnVersions.Line(model.Version, []);
+        UpdatesBlock.Title = "Truck Simulator " + model.Version;
 
         AutoHighBeamBox.ItemsSource = AutoHighBeamOptions;
         UnitsBox.ItemsSource = UnitsOptions;
@@ -146,31 +147,48 @@ public partial class SettingsControl : UserControl
         EventArgs e) => Dispatcher.BeginInvoke(new Action(ShowUpdate));
 
     /// <summary>
-    /// Shows the update notice under the version line, with the buttons and link that fit it (docs/adr/ADR-0009).
+    /// Shows the update notice twice, with the buttons and link that fit it: under the version line, seen from every tab
+    /// (docs/adr/ADR-0009), and in this plugin's block under UPDATES, as the add-ons show theirs (ADR-0010).
     /// </summary>
     private void ShowUpdate()
     {
         if (_model.Updater is not { } updater)
         {
             UpdatePanel.Visibility = Visibility.Collapsed;
+            BlockUpdateText.Text = "Updates cannot be checked from here (this build's version or folder is unknown).";
+            BlockNoticePanel.Visibility = Visibility.Visible;
+            BlockButtons.Visibility = Visibility.Collapsed;
             CheckNowButton.IsEnabled = false;
             return;
         }
 
         var status = updater.Status;
         var text = status.Stage == UpdateStage.Installed && _restartNotice is not null ? _restartNotice : UpdateNotice.Text(status);
-        UpdatePanel.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
+        var shown = text is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePanel.Visibility = shown;
+        BlockNoticePanel.Visibility = shown;
         UpdateText.Text = text ?? "";
+        BlockUpdateText.Text = text ?? "";
 
         var installable = status.Stage is (UpdateStage.Available or UpdateStage.InstallFailed) && status.CannotInstallReason is null;
-        InstallButton.Visibility = installable ? Visibility.Visible : Visibility.Collapsed;
-        RestartButton.Visibility = status.Stage == UpdateStage.Installed ? Visibility.Visible : Visibility.Collapsed;
+        var install = installable ? Visibility.Visible : Visibility.Collapsed;
+        var restart = status.Stage == UpdateStage.Installed ? Visibility.Visible : Visibility.Collapsed;
+        InstallButton.Visibility = install;
+        BlockInstallButton.Visibility = install;
+        RestartButton.Visibility = restart;
+        BlockRestartButton.Visibility = restart;
         RestartButton.IsEnabled = _restartNotice is null;
+        BlockRestartButton.IsEnabled = _restartNotice is null;
 
         var showLink = status.Release?.PageUrl is not null
             && status.Stage is UpdateStage.Available or UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed;
-        ReleaseLinkBlock.Visibility = showLink ? Visibility.Visible : Visibility.Collapsed;
-        ReleaseLinkText.Text = status.Stage == UpdateStage.InstallFailed || status.CannotInstallReason is not null ? "Release page" : "What's new";
+        var link = showLink ? Visibility.Visible : Visibility.Collapsed;
+        var linkText = status.Stage == UpdateStage.InstallFailed || status.CannotInstallReason is not null ? "Release page" : "What's new";
+        ReleaseLinkBlock.Visibility = link;
+        BlockReleaseLinkBlock.Visibility = link;
+        ReleaseLinkText.Text = linkText;
+        BlockReleaseLinkText.Text = linkText;
+        BlockButtons.Visibility = installable || showLink || status.Stage == UpdateStage.Installed ? Visibility.Visible : Visibility.Collapsed;
 
         CheckNowButton.IsEnabled = status.Stage is not (UpdateStage.Checking or UpdateStage.Installing or UpdateStage.Installed);
     }

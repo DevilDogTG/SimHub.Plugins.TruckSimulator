@@ -8,7 +8,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
 - The Settings tab is now three sections in SimHub's own style, each of which can be folded away (the page remembers
   which): **General** (over speed margin, wear warning level, automatic high beams, units, and the speed-camera
   radar settings), **Data builder** (the speed-camera lists built from your game) and **Updates**. Slider values show
-  their unit (`350 m`, `25°`, `10 %`), and on/off settings are switches.
+  their unit (`350 m`, `25°`, `10 %`), and on/off settings are switches. In **Data builder**, each game's **Build**
+  button (**Cancel** while it builds) sits in a column of its own on the right, the progress under the game's text.
 - Under **Updates**, every plugin has a block of the same shape: its name and version, the check-on-open switch and
   **Check now**, the update channel, then the update notice with **Install** and **What's new**. This plugin's notice
   shows there and, as before, above the tabs. Navigation Dash's block takes the same shape in its next release

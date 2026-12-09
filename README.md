@@ -151,9 +151,9 @@ Translated names are not included yet; these properties show the names the game 
 
 ### Speed-camera radar (ETS2 and ATS)
 Warns when a fining speed camera, or in ATS a police speed trap, is ahead. Both come from the game's map
-(ETS2 1.61: 707 cameras; ATS 1.61: 5 cameras and 16 parked police cars that check your speed). A camera
-counts only when it faces your direction of travel, because that is the only traffic it fines (cameras
-that fine both directions, and police traps, count from either side). In real
+(built in: ETS2 1.62.3.3, 709 cameras; ATS 1.62.2.2, 5 cameras and 16 parked police cars that check your
+speed). A camera counts only when it faces your direction of travel, because that is the only traffic it fines
+(cameras that fine both directions, and police traps, count from either side). In real
 drives the game fined about 25 m before the camera, so the default 350 m alert gives plenty of warning.
 
 #### Camera lists from your game

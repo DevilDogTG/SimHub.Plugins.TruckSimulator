@@ -144,8 +144,8 @@ public class CameraDatabaseTests
         var database = CameraDatabase.LoadEmbedded(TruckGame.Ets2);
 
         database.Should().NotBeNull();
-        database!.GameVersion.Should().Be("1.61.1.9");
-        database.Cameras.Should().HaveCount(707);
+        database!.GameVersion.Should().Be("1.62.3.3");
+        database.Cameras.Should().HaveCount(709);
         database.Cameras.Count(c => c.X is > 8500 and < 13500 && c.Z is > -11500 and < -8000).Should().BeGreaterThanOrEqualTo(20);
     }
 
@@ -200,7 +200,7 @@ public class CameraDatabaseTests
         var database = CameraDatabase.LoadEmbedded(TruckGame.Ats);
 
         database.Should().NotBeNull();
-        database!.GameVersion.Should().Be("1.61.3.1");
+        database!.GameVersion.Should().Be("1.62.2.2");
         database.Cameras.Where(c => c.Kind == SpeedCameraKind.Camera).Should().HaveCount(5)
             .And.OnlyContain(c => c.Model == "speedcamera_pole" && c.Facing != null);
         database.Cameras.Where(c => c.Kind == SpeedCameraKind.Trap).Should().HaveCount(16)

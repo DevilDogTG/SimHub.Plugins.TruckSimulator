@@ -1,6 +1,6 @@
 {
   "game": "ats",
-  "game_version": "1.61.3.1",
+  "game_version": "1.62.2.2",
   "cameras": 5,
   "traps": 16,
   "source": "DevDogs.TruckSimulator tools/DevDogs.TruckSimulator.DataTools (cameras)",

@@ -132,19 +132,21 @@ public sealed class CameraScanTests : IDisposable
             .Should().Equal(("sec+0000+0000", true, true), ("sec+0001+0000", false, true));
     }
 
-    [Fact]
-    public void MetaJson_LaysOutTheMetadataAsTheEmbeddedListsHaveIt()
+    [Theory]
+    [InlineData("ats", "1.62.2.2", 5, 16)]
+    [InlineData("ets2", "1.62.3.3", 709, 0)]
+    public void MetaJson_LaysOutTheMetadataAsTheEmbeddedListsHaveIt(string game, string version, int cameraCount, int trapCount)
     {
-        // The ATS list's meta was written by DataTools with System.Text.Json (WriteIndented, relaxed escaping).
-        var cameras = Enumerable.Range(0, 5).Select(i => Camera(i, CameraKind.Camera))
-            .Concat(Enumerable.Range(5, 16).Select(i => Camera(i, CameraKind.Trap)))
+        // The embedded lists' meta was written by DataTools (System.Text.Json layout: WriteIndented, relaxed escaping).
+        var cameras = Enumerable.Range(0, cameraCount).Select(i => Camera(i, CameraKind.Camera))
+            .Concat(Enumerable.Range(cameraCount, trapCount).Select(i => Camera(i, CameraKind.Trap)))
             .ToList();
         var core = typeof(DevDogs.TruckSimulator.Core.Radar.CameraDatabase).Assembly;
-        var name = core.GetManifestResourceNames().Single(n => n.Replace('\\', '/') == "DevDogs.TruckSimulator.Radar/ats/camera_db.meta.json");
+        var name = core.GetManifestResourceNames().Single(n => n.Replace('\\', '/') == $"DevDogs.TruckSimulator.Radar/{game}/camera_db.meta.json");
         using var embedded = core.GetManifestResourceStream(name)!;
         var expected = new StreamReader(embedded).ReadToEnd().Replace("\r\n", "\n");
 
-        CameraDatabaseFile.MetaJson(CameraDatabaseFile.Meta("ats", "1.61.3.1", cameras)).Should().Be(expected);
+        CameraDatabaseFile.MetaJson(CameraDatabaseFile.Meta(game, version, cameras)).Should().Be(expected);
     }
 
     [Fact]

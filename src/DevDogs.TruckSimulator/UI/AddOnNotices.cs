@@ -17,7 +17,9 @@ internal sealed class AddOnNotices
 {
     private readonly StackPanel _panel;
     private readonly Style _frameStyle;
-    private readonly Dictionary<string, (FrameworkElement Frame, object Entry)> _frames = new(StringComparer.Ordinal);
+    // per add-on id: its framed notice, or null when this registration's notice could not be built (not asked again
+    // until the add-on registers again)
+    private readonly Dictionary<string, (FrameworkElement? Frame, object Entry)> _frames = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AddOnNotices"/> class.
@@ -50,17 +52,14 @@ internal sealed class AddOnNotices
                 continue;
             }
 
-            if (Build(addOn) is { } frame)
-            {
-                _frames[addOn.Id] = (frame, addOn.Entry);
-            }
-            else
-            {
-                _frames.Remove(addOn.Id);
-            }
+            _frames[addOn.Id] = (Build(addOn), addOn.Entry);
         }
 
-        var wanted = _frames.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => (UIElement)f.Value.Frame).ToList();
+        var wanted = _frames
+            .Where(f => f.Value.Frame is not null)
+            .OrderBy(f => f.Key, StringComparer.Ordinal)
+            .Select(f => (UIElement)f.Value.Frame!)
+            .ToList();
         if (!_panel.Children.Cast<UIElement>().SequenceEqual(wanted))
         {
             _panel.Children.Clear();
@@ -73,20 +72,21 @@ internal sealed class AddOnNotices
 
     /// <summary>
     /// The add-on's notice in its frame, or <see langword="null"/> when it can't be built: nothing is shown on the bar
-    /// then (the add-on's block under UPDATES still has its notice, or the reason it can't be shown).
+    /// then (the add-on's block under UPDATES still has its notice, or the reason it can't be shown), and the reason
+    /// goes to SimHub's log once for this registration.
     /// </summary>
     private FrameworkElement? Build(AddOn addOn)
     {
         if (addOn.CreateNotice is not Func<Control> create)
         {
-            return null;
+            return Skip(addOn, "its createNotice is not a Func<Control>");
         }
 
         try
         {
             if (create() is not { } notice)
             {
-                return null;
+                return Skip(addOn, "its createNotice returned nothing");
             }
 
             // the frame shows only while the add-on's control does: it collapses itself when it has nothing to say
@@ -94,11 +94,17 @@ internal sealed class AddOnNotices
             frame.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(UIElement.Visibility)) { Source = notice });
             return frame;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // another plugin's code (or a control it already placed elsewhere): leave the bar as it is instead of
             // breaking this page
-            return null;
+            return Skip(addOn, ex.Message);
         }
+    }
+
+    private static FrameworkElement? Skip(AddOn addOn, string reason)
+    {
+        SimHub.Logging.Current?.Warn($"DevDogs.TruckSimulator: {addOn.Title}'s update notice is not shown on the bar: {reason}");
+        return null;
     }
 }

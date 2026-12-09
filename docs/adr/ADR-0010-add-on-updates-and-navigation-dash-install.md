@@ -84,8 +84,9 @@ The Navigation Dash install card and the "turn it on" hint are `SHSubSection`s t
 
 The slot contract does not change (`createUpdates` is still a `Func<Control>`): a Navigation Dash from before this
 look shows its old block, with its own title line, until it is updated, and this plugin before 1.13.0 shows the new
-block under its old rows. While UPDATES is folded a block may not be loaded, so an add-on that checks for updates when
-its block loads checks when the section is unfolded (this plugin checks when the page loads).
+block under its old rows. A block is loaded while the Settings tab is shown, UPDATES folded or not (folding only hides
+it), and unloaded when another tab is chosen, so an add-on that checks for updates when its block loads checks when
+the Settings tab is opened (this plugin checks when the page loads).
 
 ## Amendment (1.13.0, 2026-12-09): add-on notices on the bar (`createNotice`)
 Asked from the Navigation Dash session (owner: "can navdash update notify on bar too?"): an add-on's update notice

@@ -7,7 +7,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
 ### Added
 - Add-ons can show their update notice on the bar above the tabs too, under this plugin's own and in the same frame,
   so it is seen from every tab (add-on slot key `createNotice`, docs/adr/ADR-0010). Navigation Dash does so from its
-  next release.
+  next release. Each notice on the bar names its plugin ("Truck Simulator version 1.13.0 is available."); in the
+  plugin's block under **Updates** the text stays short, as the block's title names it.
 
 ### Changed
 - The Settings tab is now three sections in SimHub's own style, each of which can be folded away (the page remembers

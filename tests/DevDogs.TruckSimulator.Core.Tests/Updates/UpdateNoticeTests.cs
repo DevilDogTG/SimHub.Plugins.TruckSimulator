@@ -103,6 +103,35 @@ public class UpdateNoticeTests
             .Should().Be("You have the latest version (1.7.0-dev.2).");
     }
 
+    [Theory]
+    [InlineData(UpdateStage.Available, false, "Truck Simulator version 1.6.0 is available.")]
+    [InlineData(UpdateStage.Installing, false, "Installing Truck Simulator version 1.6.0...")]
+    [InlineData(UpdateStage.Installed, false, "Truck Simulator version 1.6.0 is installed. Restart SimHub to start using it.")]
+    [InlineData(UpdateStage.InstallFailed, false, "Could not install Truck Simulator version 1.6.0: disk full.")]
+    [InlineData(UpdateStage.Checking, true, "Checking for Truck Simulator updates...")]
+    [InlineData(UpdateStage.UpToDate, true, "You have the latest Truck Simulator version (1.5.0).")]
+    [InlineData(UpdateStage.CheckFailed, true, "Could not check for Truck Simulator updates: disk full.")]
+    public void Text_WithTheProduct_NamesThePluginOnTheBar(UpdateStage stage, bool manual, string expected)
+    {
+        UpdateNotice.Text(Status(stage, manual, Release160, error: "disk full"), "Truck Simulator").Should().Be(expected);
+    }
+
+    [Fact]
+    public void Text_WithTheProduct_NamesThePluginInAPreReleaseNotice()
+    {
+        UpdateNotice.Text(Status(UpdateStage.Available, release: PreRelease("v1.7.0-dev.1"), channel: UpdateChannel.PreRelease), "Truck Simulator")
+            .Should().Be("Truck Simulator pre-release 1.7.0-dev.1 is available.");
+        UpdateNotice.Text(Status(UpdateStage.UpToDate, manual: true, installed: "1.7.0-dev.2"), "Truck Simulator")
+            .Should().Be("You have Truck Simulator pre-release 1.7.0-dev.2. No release is newer yet; the first one that is will be offered here.");
+    }
+
+    [Fact]
+    public void Name_WithTheProduct_PutsItFirst()
+    {
+        UpdateNotice.Name(Release160, "Truck Simulator").Should().Be("Truck Simulator version 1.6.0");
+        UpdateNotice.Name(Release160).Should().Be("version 1.6.0");
+    }
+
     private static ReleaseInfo PreRelease(string tag) => Release(tag.TrimStart('v'));
 
     private static UpdateStatus Status(

@@ -102,8 +102,14 @@ place something there. The owner chose this plugin to draw the frame, so the loo
   there is something to say (the same notices as its block). Its layout is that of this plugin's notice: a
   `DockPanel`, on the right `SHButtonPrimary` "Install" and `SHButtonSecondary` "Restart SimHub" (`MinWidth` 90, 12 px
   to the left of each), on the left the wrapping notice text with the "What's new" / "Release page" link under it
-  (2 px). Its own name goes in the text (for example "Navigation Dash 1.22.0 is available."), since the bar holds the
-  notices of more than one plugin.
+  (2 px). Its own name goes in the text (for example "Navigation Dash version 1.22.0 is available."), since the bar
+  holds the notices of more than one plugin. An add-on may keep its bar to news (a newer version, installing,
+  installed, install failed) and leave a manual check's result in its block, next to the button that asked for it;
+  Navigation Dash does (owner, 2026-12-09).
+- **This plugin's notice on the bar names it too** (owner, 2026-12-09): `UpdateNotice.Text(status, "Truck Simulator")`
+  ("Truck Simulator version 1.13.0 is available.", "You have the latest Truck Simulator version (1.13.0)."). In its
+  block under UPDATES the text stays short, since the block's title names the plugin. It keeps showing a manual
+  check's result on the bar, as since ADR-0009.
 - An older host ignores the key; an add-on that does not send it shows no notice on the bar.
 
 ## Consequences

@@ -11,6 +11,9 @@ All notable changes to this project. Versions follow [semantic versioning](https
   restart. The card says which list is in use and when it is older than the game you last ran
   (docs/adr/ADR-0012). Games outside Steam can be picked by their folder.
 - `Radar.Debug.ListSource`: `built` (from your game) or `built-in`.
+- For Navigation Dash: the radar's camera list in use, and building it from your game, through the AppDomain slot
+  `DevDogs.TruckSimulator.Radar.v1` (contract in docs/adr/ADR-0012), so its map can show the same cameras as the
+  radar. A Navigation Dash release that uses it follows; until then it keeps reading the built-in list.
 
 ### Changed
 - The release zip holds a fifth file, `DevDogs.TruckSimulator.DataBuilder.exe`; its license file now ends with the

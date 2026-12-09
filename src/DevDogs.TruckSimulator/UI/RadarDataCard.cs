@@ -43,11 +43,10 @@ internal sealed class RadarDataCard
 
         var download = new Hyperlink(new Run("Download the .NET 10 Runtime"));
         download.Click += (_, _) => Open(BuilderRuntime.DownloadUrl);
-        _runtimeText.Inlines.Add(new Run("Building a list needs the .NET 10 Runtime (x64), which is not installed. "));
+        _runtimeText.Inlines.Add(new Run(RadarDataText.RuntimeMissing + " "));
         _runtimeText.Inlines.Add(download);
         _runtimeText.Inlines.Add(new Run(" (\"Run desktop apps\" or \".NET Runtime\"); the radar works without it, on the built-in list."));
-        _builderText.Text = "The radar data builder (DevDogs.TruckSimulator.DataBuilder.exe) is not in the SimHub folder. "
-            + "Install this version from its release zip to build lists.";
+        _builderText.Text = RadarDataText.BuilderMissing + " Install this version from its release zip to build lists.";
 
         var content = new StackPanel();
         content.Children.Add(new TextBlock { Text = "Camera lists", FontWeight = FontWeights.SemiBold });
@@ -327,7 +326,7 @@ internal sealed class RadarDataCard
             }
             else
             {
-                _pickProblem = $"{folder} is not {name}'s folder (no bin\\win_x64\\{SteamGames.ExecutableName(_game)}).";
+                _pickProblem = RadarDataText.NotGameFolder(folder, _game);
             }
 
             Refresh();

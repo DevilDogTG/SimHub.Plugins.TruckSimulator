@@ -113,6 +113,23 @@ public sealed class RadarEnvironmentTests : IDisposable
 
 public class RadarDataTextTests
 {
+    [Theory]
+    [InlineData(709, 0, "709 cameras")]
+    [InlineData(5, 16, "5 cameras, 16 speed traps")]
+    [InlineData(1, 1, "1 camera, 1 speed trap")]
+    [InlineData(0, 0, "0 cameras")]
+    public void Counts_SingularForOne(int cameras, int traps, string expected)
+    {
+        RadarDataText.Counts(cameras, traps).Should().Be(expected);
+    }
+
+    [Fact]
+    public void NotGameFolder_NamesTheGameAndItsExecutable()
+    {
+        RadarDataText.NotGameFolder(@"D:\Games\ATS", TruckGame.Ets2)
+            .Should().Be(@"D:\Games\ATS is not Euro Truck Simulator 2's folder (no bin\win_x64\eurotrucks2.exe).");
+    }
+
     [Fact]
     public void ListLine_SaysWhichListAndHowManyCameras()
     {

@@ -88,8 +88,30 @@ Option C.
   of Navigation Dash reading this plugin's embedded resources), and *build* a game's list (progress, cancel; a second
   caller joins a running build). Navigation Dash's *Build map data* runs *build* first when the list is not
   player-built or is older than the game; a failed radar build never stops the map build, which goes on with the
-  list in use and says so. With an older plugin that has no slot, Navigation Dash keeps reading the embedded list. The
-  exact signatures are fixed in Core with their tests and added here when they ship.
+  list in use and says so. With an older plugin that has no slot, Navigation Dash keeps reading the embedded list.
+  The contract (Core `Radar/RadarSlot`, unit-tested through the delegates as Navigation Dash calls them):
+  - **Slot:** AppDomain data `DevDogs.TruckSimulator.Radar.v1`, a read-only `IDictionary<string, object>` (ordinal
+    keys). This plugin sets a new one in `Init` and clears the slot in `End` only while it still holds that object
+    (ADR-0007's rule, with the host writing and the add-on reading). The delegates work on the plugin's shared lists and
+    runner, so any instance's entry serves. Game ids are `ets2` / `ats` in any case; another id is no game. Null
+    arguments throw `ArgumentNullException`.
+  - `version`: string, this plugin's `X.Y.Z`.
+  - `describe`: `Func<string, IDictionary<string, object>>`, the list a game uses now, looking at the store first:
+    `source` (`built`, `built-in` or `none`), `gameVersion` (string, empty for none), `cameras` and `traps` (int) and,
+    when they apply, `builtAt` (`yyyy-MM-ddTHH:mm:ssZ`) and `problem` (why a built list in the store is not used).
+  - `export`: `Func<string, string, string?>` (game, folder): writes the list in use as
+    `<folder>\<game>\camera_db.csv` and `camera_db.meta.json` (the layout Navigation Dash's `CameraExport` writes),
+    the text the radar read, UTF-8 without a byte order mark; returns the CSV's path, or null when the game has no list.
+    It throws `IOException` / `UnauthorizedAccessException` when it cannot write.
+  - `build`: `Func<string, string, Action<double, string>?, CancellationToken, Task<IDictionary<string, object>>>`
+    (game, game folder, progress, cancel). It checks first and starts nothing when a check fails: the game id, the
+    builder next to the plugin, the .NET runtime, that the folder is that game's (`version.scs` and its executable).
+    A running build of the game is joined (its progress at once); a running build of the other game is waited for,
+    then this one starts. Progress is the fraction (0 to 1) and the builder's text, on a worker thread. Cancel stops
+    the build when this call started it, and only stops waiting when it joined one. The task never faults; it ends
+    with `state` (`done`, `failed` or `cancelled`), `text` (what to show) and `describe`'s keys for the list in use
+    after it.
+  - A breaking change needs a new slot name (`...Radar.v2`), set next to v1 for a while.
 - **Embedded lists stay** as the fallback and keep being refreshed by the maintainer with DataTools (ETS2 1.62.3.3 and
   ATS 1.62.2.2 in the release that ships the builder).
 - **Rollout:** 1.11.1 adds `DevDogs.TruckSimulator.DataBuilder.exe` to the update allow-list (ADR-0009) and changes

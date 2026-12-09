@@ -73,6 +73,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private RecordingSection _recording = null!; // assigned in Init
     private string _recordingsFolder = "";
     private ITelemetrySection[] _sections = [];
+    private IDictionary<string, object>? _radarSlot;
 
     /// <summary>
     /// Gets or sets the SimHub plugin manager; assigned by SimHub before <see cref="Init"/> is called.
@@ -137,6 +138,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             section.Register(_bridge);
         }
 
+        // Navigation Dash takes its map's cameras from the radar's lists through this slot (docs/adr/ADR-0012).
+        _radarSlot = RadarSlot.Create(InformationalVersion, RadarLists, RadarBuilder, () => RadarEnvironment.Runtime() is not null);
+        RadarSlot.Register(_radarSlot);
+
         SimHub.Logging.Current.Info($"DevDogs.TruckSimulator {InformationalVersion} loaded; recordings go to {_recordingsFolder}");
     }
 
@@ -191,6 +196,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     /// <param name="pluginManager">The SimHub plugin manager.</param>
     public void End(PluginManager pluginManager)
     {
+        RadarSlot.Unregister(_radarSlot);
         _recording.Recorder.Dispose();
         _profileConfig.Dispose();
         this.SaveCommonSettings(SettingsKey, Settings);

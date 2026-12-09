@@ -104,6 +104,33 @@ public class CameraDatabaseTests
     }
 
     [Fact]
+    public void LoadEmbedded_KeepsTheResourcesText()
+    {
+        var database = CameraDatabase.LoadEmbedded(TruckGame.Ats)!;
+        var assembly = typeof(CameraDatabase).Assembly;
+        string Resource(string file)
+        {
+            var name = assembly.GetManifestResourceNames().Single(n => n.Replace('\\', '/') == "DevDogs.TruckSimulator.Radar/ats/" + file);
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            return reader.ReadToEnd();
+        }
+
+        database.Files.Should().Be(new CameraListFiles(Resource("camera_db.meta.json"), Resource("camera_db.csv")));
+    }
+
+    [Fact]
+    public void Parse_Files_KeepsThem()
+    {
+        var files = new CameraListFiles(Ets2Meta, "uid,x,y,z,unit,model,sector\n0000000000000001,1,2,3,sign.cam,cam,sec+0000+0000\n");
+
+        var database = CameraDatabase.Parse(TruckGame.Ets2, files);
+
+        database.Files.Should().BeSameAs(files);
+        database.Cameras.Should().ContainSingle();
+        CameraDatabase.Parse(TruckGame.Ets2, Ets2Meta, new StringReader(files.Csv)).Files.Should().BeNull();
+    }
+
+    [Fact]
     public void Parse_MetadataForOtherGame_Throws()
     {
         var parse = () => CameraDatabase.Parse(TruckGame.Ats, Ets2Meta, new StringReader(""));

@@ -72,6 +72,12 @@ public sealed record CameraDatabase(
     public bool IsBuilt => Source == BuiltSource;
 
     /// <summary>
+    /// Gets the text the list was read from, kept so the list in use can be handed on as is (the Navigation Dash slot's
+    /// <c>export</c>, docs/adr/ADR-0012); <see langword="null"/> for a list made in code.
+    /// </summary>
+    public CameraListFiles? Files { get; init; }
+
+    /// <summary>
     /// Loads the database built into the plugin for a game.
     /// </summary>
     /// <param name="game">The game.</param>
@@ -97,7 +103,27 @@ public sealed record CameraDatabase(
             return null;
         }
 
-        return Parse(game, new StreamReader(meta).ReadToEnd(), new StreamReader(csv));
+        return Parse(game, new CameraListFiles(new StreamReader(meta).ReadToEnd(), new StreamReader(csv).ReadToEnd()));
+    }
+
+    /// <summary>
+    /// Reads a database from its files' text, as <see cref="Parse(TruckGame, string, TextReader)"/>, and keeps the
+    /// text in <see cref="Files"/>.
+    /// </summary>
+    /// <param name="game">The game the database belongs to.</param>
+    /// <param name="files">The <c>camera_db.meta.json</c> and <c>camera_db.csv</c> text.</param>
+    /// <returns>The database.</returns>
+    /// <exception cref="InvalidDataException">The metadata names a different game.</exception>
+    public static CameraDatabase Parse(
+        TruckGame game,
+        CameraListFiles files)
+    {
+        if (files is null)
+        {
+            throw new ArgumentNullException(nameof(files));
+        }
+
+        return Parse(game, files.Meta, new StringReader(files.Csv)) with { Files = files };
     }
 
     /// <summary>

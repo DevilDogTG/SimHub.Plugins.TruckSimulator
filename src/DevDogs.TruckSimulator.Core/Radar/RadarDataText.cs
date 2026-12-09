@@ -9,6 +9,23 @@ namespace DevDogs.TruckSimulator.Core.Radar;
 /// </summary>
 public static class RadarDataText
 {
+    /// <summary>Why no list can be built: the .NET runtime the builder needs is missing.</summary>
+    public const string RuntimeMissing = "Building a list needs the .NET 10 Runtime (x64), which is not installed.";
+
+    /// <summary>Why no list can be built: the builder is not next to the plugin.</summary>
+    public const string BuilderMissing = "The radar data builder (DevDogs.TruckSimulator.DataBuilder.exe) is not in the SimHub folder.";
+
+    /// <summary>
+    /// Why a folder cannot be built from: it is not the game's.
+    /// </summary>
+    /// <param name="folder">The folder.</param>
+    /// <param name="game">The game.</param>
+    /// <returns>The line.</returns>
+    public static string NotGameFolder(
+        string folder,
+        TruckGame game) =>
+        $"{folder} is not {GameName(game)}'s folder (no bin\\win_x64\\{SteamGames.ExecutableName(game)}).";
+
     /// <summary>
     /// The game's name as the card shows it.
     /// </summary>
@@ -22,13 +39,24 @@ public static class RadarDataText
     };
 
     /// <summary>
+    /// A list's size: <c>709 cameras</c>, <c>5 cameras, 16 speed traps</c>, <c>1 camera, 1 speed trap</c>.
+    /// </summary>
+    /// <param name="cameras">The fining cameras.</param>
+    /// <param name="traps">The police speed traps; left out when none.</param>
+    /// <returns>The words.</returns>
+    public static string Counts(
+        int cameras,
+        int traps) =>
+        $"{cameras:N0} camera{(cameras == 1 ? "" : "s")}" + (traps > 0 ? $", {traps:N0} speed trap{(traps == 1 ? "" : "s")}" : "");
+
+    /// <summary>
     /// Which list the radar uses.
     /// </summary>
     /// <param name="info">The list in use.</param>
     /// <returns>The line.</returns>
     public static string ListLine(CameraListInfo info)
     {
-        var counts = $"{info.Cameras:N0} cameras" + (info.Traps > 0 ? $", {info.Traps:N0} speed traps" : "");
+        var counts = Counts(info.Cameras, info.Traps);
         return info.Source switch
         {
             CameraListSource.Built => $"Using the list built from your game {info.GameVersion}{BuiltOn(info.BuiltAt)}: {counts}.",

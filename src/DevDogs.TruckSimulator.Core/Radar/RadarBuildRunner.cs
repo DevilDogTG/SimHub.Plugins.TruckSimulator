@@ -41,6 +41,17 @@ public sealed record RadarBuildStatus(
     string Text);
 
 /// <summary>
+/// A build a caller started or joined (<see cref="RadarBuildRunner.StartOrJoin"/>).
+/// </summary>
+/// <param name="Game">The game being built: another game's when that build was already running.</param>
+/// <param name="Started">Whether this call started the build.</param>
+/// <param name="Ended">Ends with the build's last status.</param>
+public sealed record RadarBuild(
+    TruckGame Game,
+    bool Started,
+    Task<RadarBuildStatus> Ended);
+
+/// <summary>
 /// Runs <c>DevDogs.TruckSimulator.DataBuilder.exe</c> for one game at a time (docs/adr/ADR-0012): reads its
 /// <c>progress &lt;fraction&gt; &lt;text&gt;</c> lines, its <c>error: </c> lines and its exit code (0 done, 1 failed,
 /// 2 usage, 3 another build of the game is running), writes everything to <c>&lt;store&gt;\&lt;game&gt;-build.log</c>,
@@ -96,8 +107,8 @@ public sealed class RadarBuildRunner
         }
     }
 
-    /// <summary>Gets the running (or last) build's task, for tests.</summary>
-    public Task? Pending { get; private set; }
+    /// <summary>Gets the running (or last) build's task, which ends with its last status.</summary>
+    public Task<RadarBuildStatus>? Pending { get; private set; }
 
     /// <summary>
     /// The log file of a game's last build.
@@ -114,37 +125,55 @@ public sealed class RadarBuildRunner
     /// <returns><see langword="true"/> when the build started.</returns>
     public bool Start(
         TruckGame game,
+        string gameFolder) => StartOrJoin(game, gameFolder) is { Started: true };
+
+    /// <summary>
+    /// Starts building a game's list or, when a build runs (of either game), gives that build.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="gameFolder">The installed game's folder.</param>
+    /// <returns>The build, or <see langword="null"/> for a game with no id.</returns>
+    public RadarBuild? StartOrJoin(
+        TruckGame game,
         string gameFolder)
     {
         if (LogFile(game) is not { } logFile)
         {
-            return false;
+            return null;
         }
 
+        RadarBuild build;
         lock (_gate)
         {
-            if (Status?.State == RadarBuildState.Running)
+            if (Status is { State: RadarBuildState.Running } running && Pending is { } pending)
             {
-                return false;
+                return new RadarBuild(running.Game, Started: false, pending);
             }
 
             _cancelled = false;
             SetStatus(new RadarBuildStatus(game, RadarBuildState.Running, 0, "Starting the builder..."));
             Pending = Task.Run(() => Run(game, gameFolder, logFile));
+            build = new RadarBuild(game, Started: true, Pending);
         }
 
         OnStatusChanged();
-        return true;
+        return build;
     }
 
     /// <summary>
     /// Cancels the running build.
     /// </summary>
-    public void Cancel()
+    public void Cancel() => Cancel(null);
+
+    /// <summary>
+    /// Cancels a build while it still runs, and no other.
+    /// </summary>
+    /// <param name="build">The build's task, from <see cref="StartOrJoin"/>.</param>
+    public void Cancel(Task<RadarBuildStatus>? build)
     {
         lock (_gate)
         {
-            if (Status?.State != RadarBuildState.Running)
+            if (Status?.State != RadarBuildState.Running || (build is not null && !ReferenceEquals(Pending, build)))
             {
                 return;
             }
@@ -180,7 +209,8 @@ public sealed class RadarBuildRunner
     /// <param name="game">The game.</param>
     /// <param name="gameFolder">The game's folder.</param>
     /// <param name="logFile">The build log.</param>
-    private void Run(
+    /// <returns>The build's last status.</returns>
+    private RadarBuildStatus Run(
         TruckGame game,
         string gameFolder,
         string logFile)
@@ -228,7 +258,7 @@ public sealed class RadarBuildRunner
             }
 
             Write(log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} exit code {exitCode}");
-            Finish(game, exitCode, lastError);
+            return Finish(game, exitCode, lastError);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -237,7 +267,7 @@ public sealed class RadarBuildRunner
                 Write(log, ex.Message);
             }
 
-            End(game, RadarBuildState.Failed, ex.Message);
+            return End(game, RadarBuildState.Failed, ex.Message);
         }
         finally
         {
@@ -256,7 +286,8 @@ public sealed class RadarBuildRunner
     /// <param name="game">The game.</param>
     /// <param name="exitCode">The builder's exit code.</param>
     /// <param name="lastError">Its last error line, if any.</param>
-    private void Finish(
+    /// <returns>The status it ended with.</returns>
+    private RadarBuildStatus Finish(
         TruckGame game,
         int exitCode,
         string? lastError)
@@ -269,23 +300,23 @@ public sealed class RadarBuildRunner
 
         if (cancelled)
         {
-            End(game, RadarBuildState.Cancelled, "Cancelled. The camera list in use did not change.");
+            return End(game, RadarBuildState.Cancelled, "Cancelled. The camera list in use did not change.");
         }
-        else if (exitCode == 0)
+
+        if (exitCode == 0)
         {
             _lists.Refresh();
             var info = _lists.Describe(game);
-            End(game, RadarBuildState.Done, $"Built from your game {info.GameVersion}: {info.Cameras:N0} cameras{(info.Traps > 0 ? $", {info.Traps:N0} speed traps" : "")}.");
+            return End(game, RadarBuildState.Done, $"Built from your game {info.GameVersion}: {RadarDataText.Counts(info.Cameras, info.Traps)}.");
         }
-        else if (exitCode == 3)
+
+        if (exitCode == 3)
         {
-            End(game, RadarBuildState.Busy, "Another build of this game's camera list is running. Try again when it is done.");
+            return End(game, RadarBuildState.Busy, "Another build of this game's camera list is running. Try again when it is done.");
         }
-        else
-        {
-            var reason = lastError ?? $"the builder stopped with exit code {exitCode}";
-            End(game, RadarBuildState.Failed, $"The build failed: {reason.TrimEnd('.')}. The camera list in use did not change.");
-        }
+
+        var reason = lastError ?? $"the builder stopped with exit code {exitCode}";
+        return End(game, RadarBuildState.Failed, $"The build failed: {reason.TrimEnd('.')}. The camera list in use did not change.");
     }
 
     /// <summary>
@@ -318,18 +349,22 @@ public sealed class RadarBuildRunner
     /// <param name="game">The game.</param>
     /// <param name="state">How it ended.</param>
     /// <param name="text">What to show.</param>
-    private void End(
+    /// <returns>The status set.</returns>
+    private RadarBuildStatus End(
         TruckGame game,
         RadarBuildState state,
         string text)
     {
         _log($"Radar data build for {game}: {state}. {text}");
+        RadarBuildStatus status;
         lock (_gate)
         {
-            SetStatus(new RadarBuildStatus(game, state, state == RadarBuildState.Done ? 1 : Status?.Fraction ?? 0, text));
+            status = new RadarBuildStatus(game, state, state == RadarBuildState.Done ? 1 : Status?.Fraction ?? 0, text);
+            SetStatus(status);
         }
 
         OnStatusChanged();
+        return status;
     }
 
     /// <summary>

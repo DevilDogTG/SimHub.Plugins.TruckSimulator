@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
 namespace DevDogs.TruckSimulator.Core.Radar;
@@ -53,6 +54,14 @@ public sealed record CameraListInfo(
 /// </summary>
 public sealed class CameraLists
 {
+    /// <summary>The list's CSV file name, in the store and in an export.</summary>
+    public const string CsvFile = "camera_db.csv";
+
+    /// <summary>The list's metadata file name, in the store and in an export.</summary>
+    public const string MetaFile = "camera_db.meta.json";
+
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private readonly Func<TruckGame, CameraDatabase?> _builtIn;
     private readonly Func<DateTime> _utcNow;
     private readonly TimeSpan _checkEvery;
@@ -132,6 +141,43 @@ public sealed class CameraLists
     }
 
     /// <summary>
+    /// Writes the list a game uses now, looking at the store first, as <c>&lt;folder&gt;\&lt;game&gt;\camera_db.csv</c>
+    /// and <c>camera_db.meta.json</c>: the text the list was read from, as UTF-8 without a byte order mark.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="folder">The folder to write the game's folder in.</param>
+    /// <returns>The CSV's path, or <see langword="null"/> when the game has no list (or none read from files).</returns>
+    /// <exception cref="IOException">A file cannot be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder cannot be written.</exception>
+    public string? Export(
+        TruckGame game,
+        string folder)
+    {
+        if (folder is null)
+        {
+            throw new ArgumentNullException(nameof(folder));
+        }
+
+        CameraListFiles? files;
+        lock (_gate)
+        {
+            files = Current(game, force: true).List?.Files;
+        }
+
+        if (files is null || GameId(game) is not { } id)
+        {
+            return null;
+        }
+
+        var target = Path.Combine(folder, id);
+        Directory.CreateDirectory(target);
+        var csv = Path.Combine(target, CsvFile);
+        File.WriteAllText(csv, files.Csv, Utf8NoBom);
+        File.WriteAllText(Path.Combine(target, MetaFile), files.Meta, Utf8NoBom);
+        return csv;
+    }
+
+    /// <summary>
     /// Looks at the store now, for every game, instead of at the next check (call after a build).
     /// </summary>
     public void Refresh()
@@ -166,8 +212,8 @@ public sealed class CameraLists
     {
         try
         {
-            var meta = new FileInfo(Path.Combine(folder, "camera_db.meta.json"));
-            var csv = new FileInfo(Path.Combine(folder, "camera_db.csv"));
+            var meta = new FileInfo(Path.Combine(folder, MetaFile));
+            var csv = new FileInfo(Path.Combine(folder, CsvFile));
             return meta.Exists && csv.Exists ? (meta.LastWriteTimeUtc, csv.LastWriteTimeUtc, csv.Length) : default;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -243,9 +289,9 @@ public sealed class CameraLists
             string? problem;
             try
             {
-                var meta = ReadShared(Path.Combine(folder, "camera_db.meta.json"));
-                var csv = ReadShared(Path.Combine(folder, "camera_db.csv"));
-                list = CameraDatabase.Parse(game, meta, new StringReader(csv));
+                var meta = ReadShared(Path.Combine(folder, MetaFile));
+                var csv = ReadShared(Path.Combine(folder, CsvFile));
+                list = CameraDatabase.Parse(game, new CameraListFiles(meta, csv));
                 problem = list.Cameras.Count == 0 ? "The camera list built from your game has no cameras." : null;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Newtonsoft.Json.JsonException)

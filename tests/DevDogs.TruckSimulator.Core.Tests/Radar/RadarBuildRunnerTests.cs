@@ -11,7 +11,7 @@ public sealed class RadarBuildRunnerTests : IDisposable
     private const string BuiltList = "uid,x,y,z,unit,model,sector,facing,kind\n0000000000000001,1.0,2.0,3.0,sign.cam,cam,sec+0000+0000,90.0,camera\n0000000000000002,4.0,5.0,6.0,sign.cam,cam,sec+0000+0000,,camera\n";
 
     private readonly DirectoryInfo _store = Directory.CreateTempSubdirectory("ddtruck-runner-");
-    private readonly FakeProcesses _processes = new();
+    private readonly FakeBuilderProcesses _processes = new();
     private readonly List<string> _log = [];
 
     public RadarBuildRunnerTests()
@@ -122,6 +122,55 @@ public sealed class RadarBuildRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task StartOrJoin_WhileABuildRuns_GivesThatBuild()
+    {
+        using var release = new ManualResetEventSlim();
+        _processes.Script = (_, _) =>
+        {
+            release.Wait(TimeSpan.FromSeconds(10));
+            return 1;
+        };
+
+        var first = Runner.StartOrJoin(TruckGame.Ats, @"D:\ATS")!;
+        var second = Runner.StartOrJoin(TruckGame.Ets2, @"D:\ETS2")!;
+        release.Set();
+        var status = await first.Ended;
+
+        first.Should().Be(new RadarBuild(TruckGame.Ats, true, first.Ended));
+        second.Should().Be(new RadarBuild(TruckGame.Ats, false, first.Ended), "the ETS2 caller is given the running ATS build");
+        status.Should().Be(Runner.Status, "the task ends with the build's last status");
+        status.State.Should().Be(RadarBuildState.Failed);
+        _processes.Starts.Should().Be(1);
+        Runner.StartOrJoin(TruckGame.Unknown, @"D:\Game").Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Cancel_AnotherBuild_LeavesTheRunningOne()
+    {
+        using var release = new ManualResetEventSlim();
+        var kills = 0;
+        _processes.OnKill = () => Interlocked.Increment(ref kills);
+        _processes.Script = (_, _) =>
+        {
+            release.Wait(TimeSpan.FromSeconds(10));
+            return 0;
+        };
+        Runner.Start(TruckGame.Ats, @"D:\ATS");
+        var earlier = Runner.Pending!;
+        release.Set();
+        await earlier;
+        release.Reset();
+        var running = Runner.StartOrJoin(TruckGame.Ets2, @"D:\ETS2")!;
+
+        Runner.Cancel(earlier);
+        release.Set();
+        var status = await running.Ended;
+
+        kills.Should().Be(0);
+        status.State.Should().Be(RadarBuildState.Done);
+    }
+
+    [Fact]
     public void SystemBuilderProcesses_RunsAProcessAndReadsItsOutputErrorAndExitCode()
     {
         var output = new List<string>();
@@ -158,38 +207,5 @@ public sealed class RadarBuildRunnerTests : IDisposable
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "camera_db.csv"), BuiltList);
         File.WriteAllText(Path.Combine(folder, "camera_db.meta.json"), $$"""{"game":"{{game}}","game_version":"{{version}}","source":"built"}""");
-    }
-
-    private sealed class FakeProcesses : IBuilderProcesses
-    {
-        public Func<Action<string>, Action<string>, int> Script { get; set; } = (_, _) => 0;
-
-        public IOException? StartError { get; set; }
-
-        public Action? OnKill { get; set; }
-
-        public string? Arguments { get; private set; }
-
-        public IBuilderProcess Start(string fileName, string arguments, Action<string> output, Action<string> error)
-        {
-            if (StartError is not null)
-            {
-                throw StartError;
-            }
-
-            Arguments = arguments;
-            return new FakeProcess(this, output, error);
-        }
-
-        private sealed class FakeProcess(FakeProcesses owner, Action<string> output, Action<string> error) : IBuilderProcess
-        {
-            public int WaitForExit() => owner.Script(output, error);
-
-            public void Kill() => owner.OnKill?.Invoke();
-
-            public void Dispose()
-            {
-            }
-        }
     }
 }

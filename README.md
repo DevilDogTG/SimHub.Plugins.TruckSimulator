@@ -35,7 +35,9 @@ release adds ([ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-pl
 cannot install that release from the page: install it by hand once.
 
 From 1.13.0 the notice also shows in the *Truck Simulator* block of the Settings tab's **Updates** section, where
-each DevDogs plugin has a block of the same shape (an add-on such as Navigation Dash brings its own).
+each DevDogs plugin has a block of the same shape (an add-on such as Navigation Dash brings its own). On the bar
+above the tabs the notice names the plugin (*Truck Simulator version 1.13.1 is available*), and an add-on can show
+its own notice under it (Navigation Dash 1.22.0 does when it has a newer version).
 
 Turn the check off with *Check for updates when this page opens* in Settings; **Check now** works either way.
 If the page cannot install a release (for example the SimHub folder is not writable), its notice links the

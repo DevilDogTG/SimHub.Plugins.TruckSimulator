@@ -2,13 +2,14 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.13.0] - 2026-12-09
 
 ### Added
 - Add-ons can show their update notice on the bar above the tabs too, under this plugin's own and in the same frame,
-  so it is seen from every tab (add-on slot key `createNotice`, docs/adr/ADR-0010). Navigation Dash does so from its
-  next release. Each notice on the bar names its plugin ("Truck Simulator version 1.13.0 is available."); in the
-  plugin's block under **Updates** the text stays short, as the block's title names it.
+  so it is seen from every tab (add-on slot key `createNotice`, docs/adr/ADR-0010). Navigation Dash 1.22.0 does so
+  when it has a newer version. Each notice on the bar names its plugin ("Truck Simulator version 1.13.1 is
+  available."); in the plugin's block under **Updates** the text stays short, as the block's title names it. An
+  add-on whose notice cannot be shown is left off the bar, with the reason in SimHub's log.
 
 ### Changed
 - The Settings tab is now three sections in SimHub's own style, each of which can be folded away (the page remembers
@@ -18,8 +19,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
   button (**Cancel** while it builds) sits in a column of its own on the right, the progress under the game's text.
 - Under **Updates**, every plugin has a block of the same shape: its name and version, the check-on-open switch and
   **Check now**, the update channel, and beside them, in a column of their own, the update notice with **Install** and
-  **What's new**. This plugin's notice shows there and, as before, above the tabs. Navigation Dash's block takes the
-  same shape in its next release (docs/adr/ADR-0010); the Navigation Dash install card and hint already have it.
+  **What's new**. This plugin's notice shows there and, as before, above the tabs. Navigation Dash's block has the
+  same shape from Navigation Dash 1.22.0 (docs/adr/ADR-0010), and so do the Navigation Dash install card and hint.
 
 ## [1.12.0] - 2026-12-09
 

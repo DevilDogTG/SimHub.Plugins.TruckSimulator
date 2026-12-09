@@ -4,14 +4,24 @@
              xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
              xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
              Loaded="UserControl_Loaded" Unloaded="UserControl_Unloaded">
+  <UserControl.Resources>
+    <!-- The frame of an update notice on the bar above the tabs: this plugin's and each add-on's (UI/AddOnNotices,
+         docs/adr/ADR-0010). -->
+    <Style x:Key="UpdateNoticeFrame" TargetType="Border">
+      <Setter Property="Margin" Value="0,8,0,0" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#80FFA000" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+  </UserControl.Resources>
   <DockPanel Margin="20">
     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
       <TextBlock Text="DEVDOGS TRUCK SIMULATOR" FontSize="16" FontWeight="Bold" />
       <TextBlock x:Name="VersionText" Margin="0,4,0,0" Opacity="0.7" />
 
       <!-- Update notice (docs/adr/ADR-0009): shown only when there is something to say; as wide as the page. -->
-      <Border x:Name="UpdatePanel" Visibility="Collapsed" Margin="0,8,0,0" Padding="10,6"
-              BorderThickness="1" BorderBrush="#80FFA000" CornerRadius="3">
+      <Border x:Name="UpdatePanel" Visibility="Collapsed" Style="{StaticResource UpdateNoticeFrame}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <styles:SHButtonPrimary x:Name="InstallButton" Content="Install" MinWidth="90" Margin="12,0,0,0"
@@ -27,6 +37,10 @@
           </StackPanel>
         </DockPanel>
       </Border>
+
+      <!-- Add-ons' update notices (docs/adr/ADR-0010, createNotice), each in the same frame, ordered by id; filled by
+           UI/AddOnNotices. -->
+      <StackPanel x:Name="AddOnNoticesPanel" />
     </StackPanel>
 
     <!-- SimHub's own tab style (as in Dash Studio); add-on tabs are SHTabItems too (UI/AddOnTabs). -->

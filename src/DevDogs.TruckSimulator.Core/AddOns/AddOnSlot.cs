@@ -23,7 +23,18 @@ namespace DevDogs.TruckSimulator.Core.AddOns;
 /// Optionally, the delegate that builds the add-on's compact updates block for the Settings tab (a
 /// <c>Func&lt;System.Windows.Controls.Control&gt;</c>, docs/adr/ADR-0010), or <see langword="null"/>.
 /// </param>
-public sealed record AddOn(string Id, string Title, string? Version, Delegate CreateSettings, object Entry, Delegate? CreateUpdates = null);
+/// <param name="CreateNotice">
+/// Optionally, the delegate that builds the add-on's update notice for the bar above the page's tabs (a
+/// <c>Func&lt;System.Windows.Controls.Control&gt;</c>, docs/adr/ADR-0010), or <see langword="null"/>.
+/// </param>
+public sealed record AddOn(
+    string Id,
+    string Title,
+    string? Version,
+    Delegate CreateSettings,
+    object Entry,
+    Delegate? CreateUpdates = null,
+    Delegate? CreateNotice = null);
 
 /// <summary>
 /// Reads the add-ons from the AppDomain data slot other DevDogs plugins register in (docs/adr/ADR-0007). Only BCL types
@@ -34,7 +45,8 @@ public static class AddOnSlot
     /// <summary>
     /// The AppDomain data slot: a <see cref="ConcurrentDictionary{TKey, TValue}"/> of add-on id to an entry
     /// (<see cref="IDictionary{TKey, TValue}"/> of string to object) with <c>title</c>, <c>createSettings</c> and,
-    /// optionally, <c>version</c> and <c>createUpdates</c> (docs/adr/ADR-0010). The first add-on creates it; this plugin only reads it.
+    /// optionally, <c>version</c>, <c>createUpdates</c> and <c>createNotice</c> (docs/adr/ADR-0010). The first add-on creates it;
+    /// this plugin only reads it.
     /// </summary>
     public const string SlotName = "DevDogs.TruckSimulator.AddOns.v1";
 
@@ -70,7 +82,8 @@ public static class AddOnSlot
             var title = values.TryGetValue("title", out var t) && t is string s && s.Length > 0 ? s : pair.Key;
             var version = values.TryGetValue("version", out var v) ? v as string : null;
             var updates = values.TryGetValue("createUpdates", out var u) ? u as Delegate : null;
-            result.Add(new AddOn(pair.Key, title, version, createSettings, pair.Value, updates));
+            var notice = values.TryGetValue("createNotice", out var n) ? n as Delegate : null;
+            result.Add(new AddOn(pair.Key, title, version, createSettings, pair.Value, updates, notice));
         }
 
         return result;

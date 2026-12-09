@@ -58,6 +58,7 @@ public partial class SettingsControl : UserControl
     private int _recordingStatusCountdown;
     private readonly AddOnTabs _addOns;
     private readonly AddOnUpdates _addOnUpdates;
+    private readonly AddOnNotices _addOnNotices;
     private readonly RadarDataCard _radarData;
     private int _addOnCountdown;
     private string? _restartNotice;
@@ -84,6 +85,7 @@ public partial class SettingsControl : UserControl
 
         _addOns = new AddOnTabs(Tabs);
         _addOnUpdates = new AddOnUpdates(AddOnUpdatesPanel, model);
+        _addOnNotices = new AddOnNotices(AddOnNoticesPanel, (Style)FindResource("UpdateNoticeFrame"));
         _radarData = new RadarDataCard(RadarDataPanel, model);
         _timer.Tick += (_, _) => OnTimer();
     }
@@ -324,6 +326,7 @@ public partial class SettingsControl : UserControl
     {
         var addOns = _addOns.Sync();
         _addOnUpdates.Sync(addOns);
+        _addOnNotices.Sync(addOns);
         var line = AddOnVersions.Line(_model.Version, addOns);
         if (VersionText.Text != line)
         {

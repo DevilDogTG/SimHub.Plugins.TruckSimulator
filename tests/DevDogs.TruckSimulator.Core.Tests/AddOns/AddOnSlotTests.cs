@@ -86,6 +86,26 @@ public class AddOnSlotTests
     }
 
     [Fact]
+    public void Read_NoticeDelegate_IsReadWhenThere()
+    {
+        Func<object> notice = () => new object();
+        Func<object> updates = () => new object();
+        var withNotice = Entry();
+        withNotice["createNotice"] = notice;
+        withNotice["createUpdates"] = updates;
+        var wrongType = Entry();
+        wrongType["createNotice"] = "not a delegate";
+        var slot = new ConcurrentDictionary<string, object> { ["a"] = withNotice, ["b"] = wrongType, ["c"] = Entry() };
+
+        var addOns = AddOnSlot.Read(slot);
+
+        addOns[0].CreateNotice.Should().BeSameAs(notice);
+        addOns[0].CreateUpdates.Should().BeSameAs(updates);
+        addOns[1].CreateNotice.Should().BeNull();
+        addOns[2].CreateNotice.Should().BeNull();
+    }
+
+    [Fact]
     public void Read_UnknownKeys_AreIgnored()
     {
         var entry = Entry();

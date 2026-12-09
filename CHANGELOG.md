@@ -4,6 +4,11 @@ All notable changes to this project. Versions follow [semantic versioning](https
 
 ## [Unreleased]
 
+### Added
+- Add-ons can show their update notice on the bar above the tabs too, under this plugin's own and in the same frame,
+  so it is seen from every tab (add-on slot key `createNotice`, docs/adr/ADR-0010). Navigation Dash does so from its
+  next release.
+
 ### Changed
 - The Settings tab is now three sections in SimHub's own style, each of which can be folded away (the page remembers
   which): **General** (over speed margin, wear warning level, automatic high beams, units, and the speed-camera
@@ -12,8 +17,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
   button (**Cancel** while it builds) sits in a column of its own on the right, the progress under the game's text.
 - Under **Updates**, every plugin has a block of the same shape: its name and version, the check-on-open switch and
   **Check now**, the update channel, and beside them, in a column of their own, the update notice with **Install** and
-  **What's new**. This plugin's notice shows there and, as before, above the tabs. Navigation Dash's block takes the same shape in its next release
-  (docs/adr/ADR-0010); the Navigation Dash install card and hint already have it.
+  **What's new**. This plugin's notice shows there and, as before, above the tabs. Navigation Dash's block takes the
+  same shape in its next release (docs/adr/ADR-0010); the Navigation Dash install card and hint already have it.
 
 ## [1.12.0] - 2026-12-09
 

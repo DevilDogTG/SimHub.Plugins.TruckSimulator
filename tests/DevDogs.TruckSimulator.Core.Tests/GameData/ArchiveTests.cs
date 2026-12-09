@@ -114,6 +114,33 @@ public sealed class HashFsV2ArchiveTests : IDisposable
     }
 
     [Fact]
+    public void ArchiveGameFiles_ZipOrHashFsV1Scs_IsLeftOutAndNamed()
+    {
+        Archive("base.scs", 0, ("def/world/sign.sii", Text("base"), true));
+        File.WriteAllBytes(Path.Combine(_folder.FullName, "a_mod.scs"), Text("PK\u0003\u0004 a zip mod put in the game folder........................"));
+        File.WriteAllBytes(Path.Combine(_folder.FullName, "old_mod.scs"), [.. Text("SCS#"), 1, 0, .. new byte[60]]);
+        File.WriteAllBytes(Path.Combine(_folder.FullName, "empty.scs"), []);
+
+        using var files = new ArchiveGameFiles(_folder.FullName);
+
+        files.Archives.Should().Equal("base.scs");
+        files.Skipped.Should().Equal("a_mod.scs", "empty.scs", "old_mod.scs");
+        files.Read("def/world/sign.sii").Should().Equal(Text("base"));
+        HashFsV2Archive.IsHashFsV2(Path.Combine(_folder.FullName, "base.scs")).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ArchiveGameFiles_DamagedHashFsV2_StillFails()
+    {
+        File.WriteAllBytes(Path.Combine(_folder.FullName, "base.scs"), [.. Text("SCS#"), 2, 0, .. Text("XX")]);
+
+        var open = () => new ArchiveGameFiles(_folder.FullName);
+
+        open.Should().Throw<Exception>("a game archive that cannot be read is not skipped")
+            .Which.Should().Match<Exception>(e => e is IOException || e is InvalidDataException);
+    }
+
+    [Fact]
     public void InstalledGame_Read_ReadsTheGameAndVersionFromVersionScs()
     {
         Archive("version.scs", 0, ("version.sii", Text("SiiNunit\n{\nfs_pack_set : _nameless.2d74.4ec0 {\n application: eut2\n version: \"1.62.3.3\"\n platforms: 1\n}\n}\n"), true));

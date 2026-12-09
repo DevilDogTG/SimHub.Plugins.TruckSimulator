@@ -44,7 +44,7 @@ internal static class RadarEnvironment
     /// The .NET runtime the builder would run on.
     /// </summary>
     /// <returns>Its version, or <see langword="null"/> when it must be installed.</returns>
-    public static Version? Runtime() => BuilderRuntime.Find(DotnetRoots());
+    public static Version? Runtime() => BuilderRuntime.Find([DotnetRoot()]);
 
     /// <summary>
     /// The Steam folder from the registry.
@@ -66,27 +66,25 @@ internal static class RadarEnvironment
     }
 
     /// <summary>
-    /// Where the builder's app host looks for an x64 .NET: <c>DOTNET_ROOT_X64</c>, <c>DOTNET_ROOT</c>, the install
-    /// location .NET registers (in the 32-bit registry view, as the host reads it), and the 64-bit Program Files
+    /// The folder the builder's app host takes an x64 .NET from (<see cref="BuilderRuntime.HostRoot"/>):
+    /// <c>DOTNET_ROOT_X64</c> or <c>DOTNET_ROOT</c> (the builder inherits SimHub's environment), else the install
+    /// location .NET registers (in the 32-bit registry view, as the host reads it), else the 64-bit Program Files
     /// (<c>ProgramW6432</c>: SimHub is a 32-bit process, where Program Files is the x86 one).
     /// </summary>
-    /// <returns>The folders.</returns>
-    private static List<string?> DotnetRoots()
+    /// <returns>The folder.</returns>
+    private static string? DotnetRoot()
     {
-        var roots = new List<string?>
-        {
-            Environment.GetEnvironmentVariable("DOTNET_ROOT_X64"),
-            Environment.GetEnvironmentVariable("DOTNET_ROOT"),
-            Registered(),
-        };
         var programFiles = Environment.GetEnvironmentVariable("ProgramW6432");
         if (string.IsNullOrEmpty(programFiles))
         {
             programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         }
 
-        roots.Add(Path.Combine(programFiles, "dotnet"));
-        return roots;
+        return BuilderRuntime.HostRoot(
+            Environment.GetEnvironmentVariable("DOTNET_ROOT_X64"),
+            Environment.GetEnvironmentVariable("DOTNET_ROOT"),
+            Registered(),
+            Path.Combine(programFiles, "dotnet"));
     }
 
     /// <summary>

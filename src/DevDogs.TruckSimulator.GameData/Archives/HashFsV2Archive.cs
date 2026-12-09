@@ -54,6 +54,26 @@ internal sealed class HashFsV2Archive : IGameArchive
     public string Source { get; }
 
     /// <summary>
+    /// Whether a file is a HashFS v2 archive, by its first bytes (<c>SCS#</c> and version 2). A zip or a HashFS v1
+    /// archive is not.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <returns><see langword="true"/> for HashFS v2.</returns>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    public static bool IsHashFsV2(string path)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 16);
+        var header = new byte[6];
+        var read = 0;
+        while (read < header.Length && file.Read(header, read, header.Length - read) is var count and > 0)
+        {
+            read += count;
+        }
+
+        return read == header.Length && Encoding.ASCII.GetString(header, 0, 4) == "SCS#" && BitConverter.ToUInt16(header, 4) == 2;
+    }
+
+    /// <summary>
     /// Opens an archive; reads only its header and tables.
     /// </summary>
     /// <param name="path">The <c>.scs</c> file.</param>

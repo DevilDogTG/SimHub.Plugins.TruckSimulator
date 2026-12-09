@@ -88,6 +88,28 @@ public sealed class RadarEnvironmentTests : IDisposable
     }
 
     [Theory]
+    [InlineData(@"D:\x64", @"D:\root", @"C:\registered", @"C:\Program Files\dotnet", @"D:\x64")]
+    [InlineData(null, @"D:\root", @"C:\registered", @"C:\Program Files\dotnet", @"D:\root")]
+    [InlineData("", " ", @"C:\registered", @"C:\Program Files\dotnet", @"C:\registered")]
+    [InlineData(null, null, null, @"C:\Program Files\dotnet", @"C:\Program Files\dotnet")]
+    public void BuilderRuntime_HostRoot_TheOneFolderTheAppHostUses(string? x64, string? root, string? registered, string defaultRoot, string expected)
+    {
+        BuilderRuntime.HostRoot(x64, root, registered, defaultRoot).Should().Be(expected);
+    }
+
+    [Fact]
+    public void BuilderRuntime_DotnetRootWithoutTheRuntime_IsNoRuntime_EvenWhenProgramFilesHasIt()
+    {
+        var programFiles = Path.Combine(_root.FullName, "dotnet");
+        Directory.CreateDirectory(Path.Combine(programFiles, "shared", "Microsoft.NETCore.App", "10.0.15"));
+        var dotnetRoot = Path.Combine(_root.FullName, "old-dotnet");
+        Directory.CreateDirectory(Path.Combine(dotnetRoot, "shared", "Microsoft.NETCore.App", "8.0.22"));
+
+        BuilderRuntime.Find([BuilderRuntime.HostRoot(null, dotnetRoot, null, programFiles)])
+            .Should().BeNull("the app host takes DOTNET_ROOT alone and does not look in Program Files");
+    }
+
+    [Theory]
     [InlineData(@"D:\SteamLibrary\steamapps\common\Euro Truck Simulator 2", @"""D:\SteamLibrary\steamapps\common\Euro Truck Simulator 2""")]
     [InlineData(@"C:\folder\", @"""C:\folder\\""")]
     [InlineData(@"a""b", @"""a\""b""")]

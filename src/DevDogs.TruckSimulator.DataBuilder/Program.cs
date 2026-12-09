@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reflection;
+using System.Text;
 
 namespace DevDogs.TruckSimulator.DataBuilder;
 
@@ -26,18 +27,30 @@ internal static class Program
     /// <returns>The exit code (see <see cref="RadarBuild"/>).</returns>
     public static int Main(string[] args)
     {
-        var version = Version();
-        Console.WriteLine($"DevDogs.TruckSimulator.DataBuilder {version}");
-        var options = Options(args);
-        if (options is null || !options.TryGetValue("game-folder", out var gameFolder) || gameFolder.Length == 0)
+        // The plugin reads the output as UTF-8; without this a redirected console writes the OEM code page, and a game
+        // folder or user name outside it comes out garbled.
+        Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        try
         {
-            Console.Error.WriteLine(UsageText);
-            return RadarBuild.Usage;
-        }
+            var version = Version();
+            Console.WriteLine($"DevDogs.TruckSimulator.DataBuilder {version}");
+            var options = Options(args);
+            if (options is null || !options.TryGetValue("game-folder", out var gameFolder) || gameFolder.Length == 0)
+            {
+                Console.Error.WriteLine(UsageText);
+                return RadarBuild.Usage;
+            }
 
-        LowerPriority();
-        var store = new RadarStore(options.TryGetValue("out", out var root) && root.Length > 0 ? root : RadarStore.DefaultRoot);
-        return RadarBuild.Run(gameFolder, store, Console.Out, Console.Error, version, () => DateTime.UtcNow);
+            LowerPriority();
+            var store = new RadarStore(options.TryGetValue("out", out var root) && root.Length > 0 ? root : RadarStore.DefaultRoot);
+            return RadarBuild.Run(gameFolder, store, Console.Out, Console.Error, version, () => DateTime.UtcNow);
+        }
+        catch (Exception ex)
+        {
+            // The process's last stop: one error line the plugin can show, not .NET's stack trace.
+            Console.Error.WriteLine($"error: {ex.Message}");
+            return RadarBuild.Failed;
+        }
     }
 
     /// <summary>

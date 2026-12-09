@@ -122,6 +122,102 @@ public sealed class RadarBuildRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Start_BuilderCrashes_ShowsTheFirstLineNotTheStackTrace()
+    {
+        _processes.Script = (_, error) =>
+        {
+            error("Unhandled exception. System.IO.IOException: The file exists.");
+            error("   at DevDogs.TruckSimulator.DataBuilder.Program.Main(String[] args) in Program.cs:line 40");
+            return -532462766;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        var status = await Runner.Pending!;
+
+        status.Text.Should().Be("The build failed: Unhandled exception. System.IO.IOException: The file exists. The camera list in use did not change.");
+    }
+
+    [Fact]
+    public async Task Start_ErrorLineThenDetails_ShowsTheErrorLine()
+    {
+        _processes.Script = (_, error) =>
+        {
+            error("You must install or update .NET to run this application.");
+            error("error: base.scs cannot be read.");
+            error("https://aka.ms/dotnet-core-applaunch");
+            return 1;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        var status = await Runner.Pending!;
+
+        status.Text.Should().Be("The build failed: base.scs cannot be read. The camera list in use did not change.");
+    }
+
+    [Fact]
+    public async Task Cancel_AfterTheBuilderFinished_IsABuildNotACancel()
+    {
+        using var finished = new ManualResetEventSlim();
+        using var cancelled = new ManualResetEventSlim();
+        _processes.Script = (_, _) =>
+        {
+            WriteList("ets2", "1.62.3.3");
+            finished.Set();
+            cancelled.Wait(TimeSpan.FromSeconds(10));
+            return 0;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        finished.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken).Should().BeTrue();
+        Runner.Cancel();
+        cancelled.Set();
+        var status = await Runner.Pending!;
+
+        status.State.Should().Be(RadarBuildState.Done, "the builder exited 0: its list is in place");
+        Lists.For(TruckGame.Ets2)!.IsBuilt.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Start_UnexpectedError_EndsTheBuildAsFailed()
+    {
+        var runner = new RadarBuildRunner(new ThrowingProcesses(), @"C:\SimHub\DevDogs.TruckSimulator.DataBuilder.exe", Lists, _log.Add);
+
+        runner.Start(TruckGame.Ets2, @"D:\Game").Should().BeTrue();
+        var status = await runner.Pending!;
+
+        status.Should().Be(new RadarBuildStatus(TruckGame.Ets2, RadarBuildState.Failed, 0, "not what the runner expects"));
+        runner.Running.Should().BeFalse("a build never stays running after an error");
+        runner.Start(TruckGame.Ets2, @"D:\Game").Should().BeTrue("the next build starts instead of joining a dead one");
+        await runner.Pending!;
+    }
+
+    [Fact]
+    public async Task Start_StatusHandlerThrows_TheBuildStillEnds()
+    {
+        Runner.StatusChanged += (_, _) =>
+        {
+            if (Runner.Status?.State == RadarBuildState.Running && Runner.Status.Fraction > 0)
+            {
+                throw new InvalidOperationException("a page's handler bug");
+            }
+        };
+        _processes.Script = (output, _) =>
+        {
+            output("progress 0.50 Reading the map");
+            output("progress 0.75 Reading the map");
+            WriteList("ets2", "1.62.3.3");
+            return 0;
+        };
+
+        Runner.Start(TruckGame.Ets2, @"D:\Game");
+        var status = await Runner.Pending!;
+
+        status.State.Should().Be(RadarBuildState.Done);
+        File.ReadAllText(Runner.LogFile(TruckGame.Ets2)!).Should().Contain("exit code 0");
+        _log.Should().Contain(line => line.Contains("a handler of the build's state failed: a page's handler bug"));
+    }
+
+    [Fact]
     public async Task StartOrJoin_WhileABuildRuns_GivesThatBuild()
     {
         using var release = new ManualResetEventSlim();
@@ -207,5 +303,11 @@ public sealed class RadarBuildRunnerTests : IDisposable
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "camera_db.csv"), BuiltList);
         File.WriteAllText(Path.Combine(folder, "camera_db.meta.json"), $$"""{"game":"{{game}}","game_version":"{{version}}","source":"built"}""");
+    }
+
+    private sealed class ThrowingProcesses : IBuilderProcesses
+    {
+        public IBuilderProcess Start(string fileName, string arguments, Action<string> output, Action<string> error) =>
+            throw new InvalidOperationException("not what the runner expects");
     }
 }

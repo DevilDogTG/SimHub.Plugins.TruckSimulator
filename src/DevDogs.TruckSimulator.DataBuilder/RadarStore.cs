@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 
 namespace DevDogs.TruckSimulator.DataBuilder;
@@ -67,8 +68,9 @@ internal sealed class RadarStore
     }
 
     /// <summary>
-    /// Deletes what earlier builds of a game left (killed builds, an old list that was still open). Call while holding
-    /// the game's lock.
+    /// Deletes what earlier builds of a game left (killed builds, an old list that was still open). A build killed in
+    /// the middle of <see cref="Install"/> leaves the game without a list and the previous one moved aside: that one
+    /// is put back first. Call while holding the game's lock.
     /// </summary>
     /// <param name="game">The game id.</param>
     public void RemoveLeftovers(string game)
@@ -76,6 +78,16 @@ internal sealed class RadarStore
         if (!Directory.Exists(Building))
         {
             return;
+        }
+
+        var target = GameFolder(game);
+        if (!Directory.Exists(target)
+            && Directory.GetDirectories(Building, game + "-*-old")
+                .Where(folder => File.Exists(Path.Combine(folder, "camera_db.csv")))
+                .OrderByDescending(Directory.GetLastWriteTimeUtc)
+                .FirstOrDefault() is { } previous)
+        {
+            Retry(() => Directory.Move(previous, target));
         }
 
         foreach (var folder in Directory.GetDirectories(Building, game + "-*"))
@@ -127,7 +139,8 @@ internal sealed class RadarStore
         {
             if (hadOld && !Directory.Exists(target))
             {
-                Directory.Move(old, target);
+                // If this fails too, the next build puts it back (RemoveLeftovers).
+                Retry(() => Directory.Move(old, target));
             }
 
             throw;

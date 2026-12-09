@@ -59,8 +59,13 @@ internal static class Program
             var installed = InstalledGame.Read(gameFolder);
             game = installed.Game;
             gameVersion = options.GetValueOrDefault("game-version") ?? installed.Version;
-            files = new ArchiveGameFiles(gameFolder);
-            Console.WriteLine($"{game} {installed.Version}: {((ArchiveGameFiles)files).Archives.Count} archives in {gameFolder}");
+            var archives = new ArchiveGameFiles(gameFolder);
+            files = archives;
+            Console.WriteLine($"{game} {installed.Version}: {archives.Archives.Count} archives in {gameFolder}");
+            foreach (var skipped in archives.Skipped)
+            {
+                Console.WriteLine($"note: {skipped} is not a HashFS v2 archive: left out.");
+            }
         }
         else
         {

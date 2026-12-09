@@ -4,6 +4,7 @@
 **Status:** accepted
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0007 (a new optional entry key), ADR-0009 ("Not covered": add-ons)
+**Amended:** 2026-12-09 (1.13.0): one look for every update block
 
 ## Context
 Navigation Dash 1.19.0 updates itself from its own page (its ADR-0010), reading its `channel.json` in the public
@@ -49,6 +50,38 @@ Option B.
   package check, the install and the presence are in Core (`AddOns/`, unit-tested); the card is `UI/AddOnUpdates`.
 - This plugin's own updates still come from its GitHub releases (ADR-0009); moving them to the packages repo is a
   separate step (done in 1.11.0, ADR-0011).
+
+## Amendment (1.13.0, 2026-12-09): one look for every update block
+The owner found the blocks hard to tell apart: this plugin's rows sat in the page's grid, Navigation Dash's block had
+its own layout, controls and spacing. The Settings tab is now three foldable SimHub sections (`SHSection`,
+`Expandable`, the fold state saved in the settings): GENERAL, DATA BUILDER (the camera lists, ADR-0012) and UPDATES.
+UPDATES has one line on where updates come from, then this plugin's block, the add-ons' blocks (by id), then the
+Navigation Dash install card or hint.
+
+Every block, this plugin's and each add-on's `createUpdates` block, has the same shape, from `SimHub.Plugins.Styles`:
+- An `SHSubSection` whose `Title` is the plain string `"<Name> <version>"`, for example `Navigation Dash 1.21.0`. Plain
+  text keeps SimHub's sub-section font; a composite title (a panel of text blocks) loses it.
+- Rows in a `Grid`, 40 px high, the label (`TextBlock`, centred) in a 248 px column: the sub-section indents its
+  content 12 px, so the controls start 260 px from the section's edge, as in GENERAL.
+  1. "Check for updates when this page opens": an `SHToggleCheckbox` without content, then an `SHButtonSecondary`
+     "Check now" (`MinWidth` 90, 16 px to its left).
+  2. "Update channel": a `ComboBox`, 200 px wide, left-aligned, "Stable" / "Pre-release"; what they mean goes in the
+     tooltip, not a line under it.
+- Under the rows (6 px), only when there is something to say: the notice (a wrapping `TextBlock`, the add-on's
+  `UpdateNotice` text), then (8 px) a row with `SHButtonPrimary` "Install", `SHButtonSecondary` "Restart SimHub" (each
+  `MinWidth` 90, 12 px to its right) and the "What's new" / "Release page" link; the row is collapsed when none of them
+  shows.
+- No title line or explanation of its own: the sub-section title names the add-on, and UPDATES says where updates
+  come from.
+
+This plugin's notice shows in its block and, as before, above the tabs (ADR-0009), where it is seen from every tab.
+The Navigation Dash install card and the "turn it on" hint are `SHSubSection`s titled "Navigation Dash", with
+`SHButtonPrimary` "Install Navigation Dash" and `SHButtonSecondary` "Not now" / "Restart SimHub".
+
+The slot contract does not change (`createUpdates` is still a `Func<Control>`): a Navigation Dash from before this
+look shows its old block, with its own title line, until it is updated, and this plugin before 1.13.0 shows the new
+block under its old rows. While UPDATES is folded a block may not be loaded, so an add-on that checks for updates when
+its block loads checks when the section is unfolded (this plugin checks when the page loads).
 
 ## Consequences
 **Easier:** players see every DevDogs plugin's updates on one tab, and find and install Navigation Dash without

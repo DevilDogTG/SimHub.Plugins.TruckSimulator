@@ -11,8 +11,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
   their unit (`350 m`, `25°`, `10 %`), and on/off settings are switches. In **Data builder**, each game's **Build**
   button (**Cancel** while it builds) sits in a column of its own on the right, the progress under the game's text.
 - Under **Updates**, every plugin has a block of the same shape: its name and version, the check-on-open switch and
-  **Check now**, the update channel, then the update notice with **Install** and **What's new**. This plugin's notice
-  shows there and, as before, above the tabs. Navigation Dash's block takes the same shape in its next release
+  **Check now**, the update channel, and beside them, in a column of their own, the update notice with **Install** and
+  **What's new**. This plugin's notice shows there and, as before, above the tabs. Navigation Dash's block takes the same shape in its next release
   (docs/adr/ADR-0010); the Navigation Dash install card and hint already have it.
 
 ## [1.12.0] - 2026-12-09

@@ -4,7 +4,7 @@
 **Status:** accepted
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0007 (a new optional entry key), ADR-0009 ("Not covered": add-ons)
-**Amended:** 2026-12-09 (1.13.0): one look for every update block
+**Amended:** 2026-12-09 (1.13.0): one look for every update block; add-on notices on the bar (`createNotice`)
 
 ## Context
 Navigation Dash 1.19.0 updates itself from its own page (its ADR-0010), reading its `channel.json` in the public
@@ -86,6 +86,25 @@ The slot contract does not change (`createUpdates` is still a `Func<Control>`): 
 look shows its old block, with its own title line, until it is updated, and this plugin before 1.13.0 shows the new
 block under its old rows. While UPDATES is folded a block may not be loaded, so an add-on that checks for updates when
 its block loads checks when the section is unfolded (this plugin checks when the page loads).
+
+## Amendment (1.13.0, 2026-12-09): add-on notices on the bar (`createNotice`)
+Asked from the Navigation Dash session (owner: "can navdash update notify on bar too?"): an add-on's update notice
+also on the bar above the page's tabs, under this plugin's own, which is seen from every tab. Only this plugin can
+place something there. The owner chose this plugin to draw the frame, so the look is defined once.
+- **Entry key `createNotice`** (optional, ADR-0007 slot): a `Func<System.Windows.Controls.Control>` that returns a new
+  control on every call. Each page builds its own, and an entry registered again (a new entry object) is built again.
+- **Host:** the add-on refresh reads it next to `createUpdates`. Each notice goes under this plugin's notice, ordered by
+  id, inside a `Border` with the style of this plugin's notice (`UpdateNoticeFrame`: 1 px `#80FFA000`, corner radius
+  3, padding 10,6, 8 px above). The frame's `Visibility` follows the control's. A delegate that throws, returns
+  `null`, is not a `Func<Control>`, or returns a control already placed elsewhere puts nothing on the bar; the
+  add-on's block under UPDATES still has its notice.
+- **The add-on's control:** no frame, margin or padding of its own. It starts collapsed and shows itself only while
+  there is something to say (the same notices as its block). Its layout is that of this plugin's notice: a
+  `DockPanel`, on the right `SHButtonPrimary` "Install" and `SHButtonSecondary` "Restart SimHub" (`MinWidth` 90, 12 px
+  to the left of each), on the left the wrapping notice text with the "What's new" / "Release page" link under it
+  (2 px). Its own name goes in the text (for example "Navigation Dash 1.22.0 is available."), since the bar holds the
+  notices of more than one plugin.
+- An older host ignores the key; an add-on that does not send it shows no notice on the bar.
 
 ## Consequences
 **Easier:** players see every DevDogs plugin's updates on one tab, and find and install Navigation Dash without

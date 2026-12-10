@@ -11,7 +11,7 @@
       <Setter Property="Margin" Value="0,8,0,0" />
       <Setter Property="Padding" Value="10,6" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="#80FFA000" />
+      <Setter Property="BorderBrush" Value="#8051D366" />
       <Setter Property="CornerRadius" Value="3" />
     </Style>
   </UserControl.Resources>

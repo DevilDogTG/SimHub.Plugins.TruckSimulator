@@ -4,7 +4,8 @@
 **Status:** accepted
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0007 (a new optional entry key), ADR-0009 ("Not covered": add-ons)
-**Amended:** 2026-12-09 (1.13.0): one look for every update block; add-on notices on the bar (`createNotice`)
+**Amended:** 2026-12-09 (1.13.0): one look for every update block; add-on notices on the bar (`createNotice`); 2026-12-10 (1.14.0): the
+Trucker Information dashboard gets a block under UPDATES and a notice on the bar after the add-ons' (ADR-0013)
 
 ## Context
 Navigation Dash 1.19.0 updates itself from its own page (its ADR-0010), reading its `channel.json` in the public

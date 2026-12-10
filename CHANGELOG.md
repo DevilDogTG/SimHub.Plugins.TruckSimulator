@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.14.0] - 2026-12-10
 
 ### Added
 - The Settings tab offers to install the **Trucker Information** dashboard when it is not in SimHub, and keeps it up

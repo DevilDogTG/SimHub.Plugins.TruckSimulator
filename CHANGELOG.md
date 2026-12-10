@@ -17,6 +17,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
   (docs/adr/ADR-0013).
 
 ### Changed
+- The frame around update notices is green (SimHub's toggle green) instead of orange, as on every DevDogs
+  plugin page.
 - Navigation Dash's install reads its channel the same way, and now says so when GitHub refuses a check because too
   many came from your network.
 

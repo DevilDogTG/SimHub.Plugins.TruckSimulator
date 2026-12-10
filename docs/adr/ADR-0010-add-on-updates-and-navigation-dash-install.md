@@ -5,7 +5,8 @@
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0007 (a new optional entry key), ADR-0009 ("Not covered": add-ons)
 **Amended:** 2026-12-09 (1.13.0): one look for every update block; add-on notices on the bar (`createNotice`); 2026-12-10 (1.14.0): the
-Trucker Information dashboard gets a block under UPDATES and a notice on the bar after the add-ons' (ADR-0013)
+Trucker Information dashboard gets a block under UPDATES and a notice on the bar after the add-ons' (ADR-0013); the notice frame is green (`#8051D366`), as on every DevDogs
+plugin page
 
 ## Context
 Navigation Dash 1.19.0 updates itself from its own page (its ADR-0010), reading its `channel.json` in the public
@@ -96,7 +97,7 @@ place something there. The owner chose this plugin to draw the frame, so the loo
 - **Entry key `createNotice`** (optional, ADR-0007 slot): a `Func<System.Windows.Controls.Control>` that returns a new
   control on every call. Each page builds its own, and an entry registered again (a new entry object) is built again.
 - **Host:** the add-on refresh reads it next to `createUpdates`. Each notice goes under this plugin's notice, ordered by
-  id, inside a `Border` with the style of this plugin's notice (`UpdateNoticeFrame`: 1 px `#80FFA000`, corner radius
+  id, inside a `Border` with the style of this plugin's notice (`UpdateNoticeFrame`: 1 px `#8051D366`, green since 1.14.0, was orange `#80FFA000`, corner radius
   3, padding 10,6, 8 px above). The frame's `Visibility` follows the control's. A delegate that throws, returns
   `null`, is not a `Func<Control>`, or returns a control already placed elsewhere puts nothing on the bar; the
   add-on's block under UPDATES still has its notice.

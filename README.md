@@ -52,6 +52,19 @@ Stable you keep the pre-release until a newer release is out. Versions before 1.
 
 Requires SimHub 9.x on Windows.
 
+### The Trucker Information dashboard
+
+From 1.14.0 the Settings tab's **Updates** section also looks after the
+[Trucker Information](https://github.com/DevilDogTG/Packages.DevDogs.TruckSimulator/tree/main/products/truckerinformation)
+dashboard. While it is not in SimHub, a card offers **Install Trucker Information** (**Not now** hides the card).
+Once it is installed, its block shows its version and offers newer ones, with the same check and channel as this
+plugin (it has no settings of its own). The page puts the dashboard straight into SimHub's `DashTemplates` folder
+and SimHub shows it at once; the copy you had is kept next to it as `Trucker Information_<date>_<time>.zip`, so
+changes you made in Dash Studio are not lost (close the dashboard in Dash Studio before updating). Fonts it brings
+that SimHub does not have are added to SimHub's `DashFonts`, which SimHub loads after a restart. A dashboard folder
+that links to another folder is never changed. Design:
+[ADR-0013](docs/adr/ADR-0013-install-and-update-the-trucker-information-dashboard.md).
+
 ## The plugin page
 
 Open **Truck Simulator** in SimHub's left menu:
@@ -62,7 +75,8 @@ Open **Truck Simulator** in SimHub's left menu:
     or imperial dashboard units), and the speed-camera radar's alert distance, cone angle and "only cameras facing my
     direction" filter.
   - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)).
-  - **Updates:** the update check and channel, for this plugin and for each add-on (see [Updates](#updates)).
+  - **Updates:** the update check and channel, for this plugin and for each add-on, and the Trucker Information
+    dashboard's install and updates (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.

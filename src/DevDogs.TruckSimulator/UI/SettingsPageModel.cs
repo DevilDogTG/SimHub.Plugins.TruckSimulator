@@ -25,6 +25,7 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="NavigationDashInstaller">Installs Navigation Dash; <see langword="null"/> when it cannot be offered.</param>
 /// <param name="RadarLists">The camera list each game uses (docs/adr/ADR-0012).</param>
 /// <param name="RadarBuilder">Runs the radar data builder.</param>
+/// <param name="DashboardUpdater">Installs and updates the Trucker Information dashboard; <see langword="null"/> when it cannot be offered.</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -37,7 +38,8 @@ internal sealed record SettingsPageModel(
     string PluginFolder,
     NavigationDashInstaller? NavigationDashInstaller,
     CameraLists RadarLists,
-    RadarBuildRunner RadarBuilder);
+    RadarBuildRunner RadarBuilder,
+    DashboardUpdater? DashboardUpdater);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

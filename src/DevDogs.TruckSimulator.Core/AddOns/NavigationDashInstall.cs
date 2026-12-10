@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Security.Cryptography;
 using DevDogs.TruckSimulator.Core.Updates;
 
 namespace DevDogs.TruckSimulator.Core.AddOns;
@@ -93,20 +92,7 @@ public static class NavigationDashInstall
     /// <param name="content">The downloaded bytes.</param>
     /// <param name="release">The release.</param>
     /// <exception cref="UpdateException">It does not match.</exception>
-    public static void Verify(byte[] content, PackageRelease release)
-    {
-        if (content.LongLength != release.Size)
-        {
-            throw new UpdateException($"the download has {content.LongLength:N0} bytes, the update channel says {release.Size:N0}");
-        }
-
-        using var sha = SHA256.Create();
-        var hash = string.Concat(sha.ComputeHash(content).Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
-        if (!string.Equals(hash, release.Sha256, StringComparison.Ordinal))
-        {
-            throw new UpdateException("the download does not match the update channel's checksum");
-        }
-    }
+    public static void Verify(byte[] content, PackageRelease release) => PackageChannel.Verify(content, release);
 
     /// <summary>
     /// Reads the files from Navigation Dash's zip: every entry at the root, named in <see cref="AllowedFiles"/>, at most

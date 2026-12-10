@@ -62,6 +62,7 @@ public partial class SettingsControl : UserControl
     private readonly AddOnTabs _addOns;
     private readonly AddOnUpdates _addOnUpdates;
     private readonly AddOnNotices _addOnNotices;
+    private readonly DashboardUpdates _dashboardUpdates;
     private readonly RadarDataCard _radarData;
     private int _addOnCountdown;
     /// <summary>
@@ -93,6 +94,7 @@ public partial class SettingsControl : UserControl
         _addOns = new AddOnTabs(Tabs);
         _addOnUpdates = new AddOnUpdates(AddOnUpdatesPanel, model);
         _addOnNotices = new AddOnNotices(AddOnNoticesPanel, (Style)FindResource("UpdateNoticeFrame"));
+        _dashboardUpdates = new DashboardUpdates(DashboardUpdatesPanel, DashboardNoticePanel, (Style)FindResource("UpdateNoticeFrame"), model);
         _radarData = new RadarDataCard(RadarDataPanel, model);
         _timer.Tick += (_, _) => OnTimer();
     }
@@ -108,6 +110,7 @@ public partial class SettingsControl : UserControl
     {
         RefreshRecordingStatus();
         _addOnUpdates.Attach();
+        _dashboardUpdates.Attach();
         SyncAddOns();
         _radarData.Attach();
         _timer.Start();
@@ -122,6 +125,8 @@ public partial class SettingsControl : UserControl
             }
         }
 
+        // the dashboard follows this plugin's update settings (docs/adr/ADR-0013)
+        _dashboardUpdates.CheckOnOpen();
         ShowUpdate();
     }
 
@@ -137,6 +142,7 @@ public partial class SettingsControl : UserControl
         _timer.Stop();
         LiveSwitch.IsChecked = false;
         _addOnUpdates.Detach();
+        _dashboardUpdates.Detach();
         _radarData.Detach();
 
         // The updater lives for the whole SimHub session; this page does not.
@@ -205,7 +211,7 @@ public partial class SettingsControl : UserControl
     }
 
     /// <summary>
-    /// Reads the update channel now, whatever the setting says.
+    /// Reads the update channel now, whatever the setting says, for this plugin and the dashboard (docs/adr/ADR-0013).
     /// </summary>
     /// <param name="sender">The button.</param>
     /// <param name="e">The event data.</param>
@@ -217,6 +223,8 @@ public partial class SettingsControl : UserControl
         {
             RunUpdate(() => updater.CheckAsync(_model.Settings.UpdateChannel, manual: true));
         }
+
+        _dashboardUpdates.CheckNow();
     }
 
     /// <summary>
@@ -229,6 +237,11 @@ public partial class SettingsControl : UserControl
         object sender,
         SelectionChangedEventArgs e)
     {
+        if (IsLoaded && UpdateChannelBox.SelectedValue is UpdateChannel selected)
+        {
+            _dashboardUpdates.ChannelChanged(selected);
+        }
+
         if (IsLoaded
             && _model.Updater is { } updater
             && UpdateChannelBox.SelectedValue is UpdateChannel channel
@@ -363,6 +376,7 @@ public partial class SettingsControl : UserControl
         var addOns = _addOns.Sync();
         _addOnUpdates.Sync(addOns);
         _addOnNotices.Sync(addOns);
+        _dashboardUpdates.Sync();
         var line = AddOnVersions.Line(_model.Version, addOns);
         if (VersionText.Text != line)
         {

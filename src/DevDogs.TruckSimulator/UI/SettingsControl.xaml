@@ -41,6 +41,9 @@
       <!-- Add-ons' update notices (docs/adr/ADR-0010, createNotice), each in the same frame, ordered by id; filled by
            UI/AddOnNotices. -->
       <StackPanel x:Name="AddOnNoticesPanel" />
+
+      <!-- The Trucker Information dashboard's notice (docs/adr/ADR-0013), in the same frame; filled by UI/DashboardUpdates. -->
+      <StackPanel x:Name="DashboardNoticePanel" />
     </StackPanel>
 
     <!-- SimHub's own tab style (as in Dash Studio); add-on tabs are SHTabItems too (UI/AddOnTabs). -->
@@ -213,6 +216,10 @@
                   <!-- Add-ons under UPDATES (docs/adr/ADR-0010): each add-on's own updates block, or the Navigation Dash
                        install card / "turn it on" hint; filled by UI/AddOnUpdates. -->
                   <StackPanel x:Name="AddOnUpdatesPanel" />
+
+                  <!-- The Trucker Information dashboard (docs/adr/ADR-0013): its block, the install card, or a line when its
+                       folder is linked; filled by UI/DashboardUpdates. -->
+                  <StackPanel x:Name="DashboardUpdatesPanel" />
                 </StackPanel>
               </styles:SHSection>
 

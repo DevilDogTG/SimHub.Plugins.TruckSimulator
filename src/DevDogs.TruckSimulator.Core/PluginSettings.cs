@@ -73,6 +73,12 @@ public sealed class PluginSettings
     public bool SuggestNavigationDash { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the Settings tab suggests installing the Trucker Information dashboard while
+    /// it is not in SimHub (docs/adr/ADR-0013); "Not now" turns it off.
+    /// </summary>
+    public bool SuggestTruckerInformation { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets the ETS2 folder the radar data builder reads, picked on the page when Steam does not have the game;
     /// empty: the one Steam has (docs/adr/ADR-0012).
     /// </summary>

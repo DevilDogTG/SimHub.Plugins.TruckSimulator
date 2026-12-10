@@ -1,8 +1,5 @@
 using System;
-using System.IO;
-using System.Net;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using DevDogs.TruckSimulator.Core.Updates;
@@ -44,9 +41,8 @@ public sealed record AddOnInstallStatus(
 /// </summary>
 public sealed class NavigationDashInstaller
 {
-    private readonly HttpClient _http;
+    private readonly PackageClient _client;
     private readonly string _folder;
-    private readonly ProductInfoHeaderValue _userAgent;
     private readonly Func<long> _stamp;
     private readonly object _lock = new();
     private AddOnInstallStatus _status = new(AddOnInstallStage.Idle, null, null);
@@ -60,9 +56,8 @@ public sealed class NavigationDashInstaller
     /// <param name="stamp">Makes temporary file names unique; the time in ticks when <see langword="null"/>.</param>
     public NavigationDashInstaller(HttpClient http, string folder, SemanticVersion installed, Func<long>? stamp = null)
     {
-        _http = http;
+        _client = new PackageClient(http, installed);
         _folder = folder;
-        _userAgent = new ProductInfoHeaderValue("DevDogs.TruckSimulator", installed.ToString());
         _stamp = stamp ?? (() => DateTime.UtcNow.Ticks);
     }
 
@@ -117,7 +112,7 @@ public sealed class NavigationDashInstaller
         PackageRelease? release = null;
         try
         {
-            var json = await GetChannelAsync(cancellationToken).ConfigureAwait(false);
+            var json = await _client.GetChannelAsync(NavigationDashInstall.PackageId, "Navigation Dash", cancellationToken).ConfigureAwait(false);
             release = PackageChannel.Choose(PackageChannel.Parse(json, NavigationDashInstall.PackageId), channel)
                 ?? throw new UpdateException("no release of Navigation Dash is published yet");
             Set(new AddOnInstallStatus(AddOnInstallStage.Installing, release, null));
@@ -126,76 +121,16 @@ public sealed class NavigationDashInstaller
                 throw new UpdateException(release.CannotInstallReason ?? "the release cannot be installed from here");
             }
 
-            var zip = await DownloadAsync(release.DownloadUrl, cancellationToken).ConfigureAwait(false);
+            var zip = await _client.DownloadAsync(release.DownloadUrl, cancellationToken).ConfigureAwait(false);
             NavigationDashInstall.Verify(zip, release);
             NavigationDashInstall.InstallFresh(_folder, NavigationDashInstall.Read(zip), _stamp());
             Set(new AddOnInstallStatus(AddOnInstallStage.Installed, release, null));
         }
         catch (Exception ex)
         {
-            Set(new AddOnInstallStatus(AddOnInstallStage.Failed, release, Describe(ex)));
+            Set(new AddOnInstallStatus(AddOnInstallStage.Failed, release, PackageClient.Describe(ex)));
         }
     }
-
-    private async Task<string> GetChannelAsync(CancellationToken cancellationToken)
-    {
-        using var request = Request(PackageChannel.Url(NavigationDashInstall.PackageId), "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.NotFound)
-        {
-            throw new UpdateException("no release of Navigation Dash is published yet");
-        }
-
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new UpdateException($"GitHub answered {(int)response.StatusCode} {response.ReasonPhrase}");
-        }
-
-        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-    }
-
-    private async Task<byte[]> DownloadAsync(Uri url, CancellationToken cancellationToken)
-    {
-        using var request = Request(url, "application/octet-stream");
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw new UpdateException($"the download failed: {(int)response.StatusCode} {response.ReasonPhrase}");
-        }
-
-        using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-        using var content = new MemoryStream();
-        var buffer = new byte[81920];
-        int read;
-        while ((read = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0)
-        {
-            if (content.Length + read > NavigationDashInstall.MaxDownloadSize)
-            {
-                throw new UpdateException("the download is larger than expected");
-            }
-
-            content.Write(buffer, 0, read);
-        }
-
-        return content.ToArray();
-    }
-
-    private HttpRequestMessage Request(Uri url, string accept)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.UserAgent.Add(_userAgent);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
-        return request;
-    }
-
-    private static string Describe(Exception ex) => ex switch
-    {
-        UpdateException => ex.Message,
-        TaskCanceledException => "GitHub did not answer in time",
-        HttpRequestException => "could not reach GitHub (" + (ex.InnerException?.Message ?? ex.Message) + ")",
-        IOException or UnauthorizedAccessException => ex.Message,
-        _ => $"{ex.GetType().Name}: {ex.Message}",
-    };
 
     private void Set(AddOnInstallStatus status)
     {

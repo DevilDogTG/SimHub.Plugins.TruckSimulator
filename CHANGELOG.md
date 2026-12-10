@@ -2,6 +2,24 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- The Settings tab offers to install the **Trucker Information** dashboard when it is not in SimHub, and keeps it up
+  to date once it is: under **Updates** it has a block like the plugins' (its name and installed version, the notice,
+  **Install**), and its news shows on the bar above the tabs. It follows this plugin's *Check for updates when this
+  page opens* and *Update channel*, and **Check now** checks it too. The page downloads the dashboard from the
+  DevDogs.TruckSimulator packages repo, checks its size and SHA-256, and puts it into SimHub's `DashTemplates`
+  folder; SimHub shows it at once, without a restart. The copy you had is kept next to it as
+  `Trucker Information_<date>_<time>.zip`, as SimHub's own import does. Fonts the dashboard brings that SimHub does
+  not have yet are added to SimHub's `DashFonts` folder, and only then is a restart asked for. A dashboard folder that
+  links to another folder (a developer's copy) is never changed. **Not now** hides the install card
+  (docs/adr/ADR-0013).
+
+### Changed
+- Navigation Dash's install reads its channel the same way, and now says so when GitHub refuses a check because too
+  many came from your network.
+
 ## [1.13.1] - 2026-12-09
 
 ### Changed

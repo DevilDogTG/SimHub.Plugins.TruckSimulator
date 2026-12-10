@@ -48,6 +48,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private static readonly Lazy<NavigationDashInstaller?> SharedNavigationDashInstaller = new(CreateNavigationDashInstaller);
 
     /// <summary>
+    /// The install and updates of the Trucker Information dashboard from the Settings tab (docs/adr/ADR-0013), shared like
+    /// the updater so a page built again cannot install twice.
+    /// </summary>
+    private static readonly Lazy<DashboardUpdater?> SharedDashboardUpdater = new(CreateDashboardUpdater);
+
+    /// <summary>
     /// Gets the camera list each game uses: built from the player's game when there is one, else built in
     /// (docs/adr/ADR-0012). Shared like the updater, since SimHub creates the plugin again on each game switch.
     /// </summary>
@@ -220,7 +226,45 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             PluginFolder,
             SharedNavigationDashInstaller.Value,
             RadarLists,
-            RadarBuilder));
+            RadarBuilder,
+            SharedDashboardUpdater.Value));
+
+    /// <summary>
+    /// Creates the shared Trucker Information updater and logs what it does.
+    /// </summary>
+    /// <returns>The updater, or <see langword="null"/> when this plugin's version or folder is unknown.</returns>
+    private static DashboardUpdater? CreateDashboardUpdater()
+    {
+        if (!SemanticVersion.TryParse(InformationalVersion, out var installed) || PluginFolder.Length == 0)
+        {
+            return null;
+        }
+
+        var updater = DashboardUpdater.ForPackagesRepository(DashboardProduct.TruckerInformation, PluginFolder, installed!);
+        updater.StatusChanged += (_, _) =>
+        {
+            var status = updater.Status;
+            if (status.Stage is not (UpdateStage.Available or UpdateStage.Installed or UpdateStage.CheckFailed or UpdateStage.InstallFailed))
+            {
+                return;
+            }
+
+            var message = $"DevDogs.TruckSimulator: {updater.Product.Name} dashboard ({status.Channel}): {status.Stage}"
+                + (status.Release is { } release ? $" {release.Version}" : "")
+                + (status.Result?.Backup is { } backup ? $", previous copy in {backup}" : "")
+                + (status.Result?.FontsAdded is { Count: > 0 } fonts ? $", fonts added: {string.Join(", ", fonts)}" : "")
+                + ((status.Error ?? status.Result?.FontsError) is { } error ? $": {error}" : "");
+            if (status.Stage is UpdateStage.CheckFailed or UpdateStage.InstallFailed)
+            {
+                SimHub.Logging.Current.Warn(message);
+            }
+            else
+            {
+                SimHub.Logging.Current.Info(message);
+            }
+        };
+        return updater;
+    }
 
     /// <summary>
     /// Creates the shared Navigation Dash installer and logs what it does.
@@ -312,6 +356,14 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             if (removed > 0)
             {
                 SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: removed {removed} files the last update replaced");
+            }
+
+            var folders = DashboardInstall.RemoveLeftovers(
+                Path.Combine(PluginFolder, DashboardInstall.TemplatesFolderName),
+                DashboardProduct.TruckerInformation);
+            if (folders > 0)
+            {
+                SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: removed {folders} folders an interrupted dashboard install left");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)

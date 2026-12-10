@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using DevDogs.TruckSimulator.Core.Updates;
 using Newtonsoft.Json;
@@ -118,6 +120,27 @@ public static class PackageChannel
         }
 
         return releases.Beta is { } beta && beta.Version.CompareTo(releases.Stable.Version) > 0 ? beta : releases.Stable;
+    }
+
+    /// <summary>
+    /// Checks a download against the size and SHA-256 the channel gave.
+    /// </summary>
+    /// <param name="content">The downloaded bytes.</param>
+    /// <param name="release">The release.</param>
+    /// <exception cref="UpdateException">It does not match.</exception>
+    public static void Verify(byte[] content, PackageRelease release)
+    {
+        if (content.LongLength != release.Size)
+        {
+            throw new UpdateException($"the download has {content.LongLength:N0} bytes, the update channel says {release.Size:N0}");
+        }
+
+        using var sha = SHA256.Create();
+        var hash = string.Concat(sha.ComputeHash(content).Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
+        if (!string.Equals(hash, release.Sha256, StringComparison.Ordinal))
+        {
+            throw new UpdateException("the download does not match the update channel's checksum");
+        }
     }
 
     /// <summary>Reads one entry; <see langword="null"/> when it is missing or has no usable version.</summary>

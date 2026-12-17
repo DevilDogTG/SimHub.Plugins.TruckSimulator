@@ -1,5 +1,6 @@
 using System;
 using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
 namespace DevDogs.TruckSimulator.Core.Sections;
@@ -11,9 +12,11 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 /// <param name="fromProfile">
 /// Returns the units read from the loaded profile's <c>config.cfg</c>, or <see langword="null"/> when unknown.
 /// </param>
+/// <param name="jobs">Returns the job worked out for this update, whose time left is published.</param>
 public sealed class JobSection(
     PluginSettings settings,
-    Func<UnitOptions?> fromProfile) : ITelemetrySection
+    Func<UnitOptions?> fromProfile,
+    Func<ActiveJob> jobs) : ITelemetrySection
 {
     /// <summary>Property: speed is above the limit plus the user's margin for the speed unit in use.</summary>
     public const string OverSpeedLimit = "Job.OverSpeedLimit";
@@ -33,6 +36,9 @@ public sealed class JobSection(
     /// <summary>Property: the minutes part (0-59) of the delivery time left.</summary>
     public const string RemainingMinutes = "Job.RemainingDeliveryTime.Time.Minutes";
 
+    /// <summary>Property: the whole delivery time left, in in-game minutes.</summary>
+    public const string RemainingTotalMinutes = "Job.RemainingDeliveryTime.Minutes";
+
     /// <inheritdoc />
     public void Register(ISectionHost host)
     {
@@ -42,6 +48,7 @@ public sealed class JobSection(
         host.AddProperty(RemainingDays, 0);
         host.AddProperty(RemainingHours, 0);
         host.AddProperty(RemainingMinutes, 0);
+        host.AddProperty(RemainingTotalMinutes, 0);
     }
 
     /// <summary>
@@ -65,9 +72,16 @@ public sealed class JobSection(
 
         output.SetProperty(NextRestWarning, telemetry.NextRestStop.TotalHours < 1);
 
-        var remaining = telemetry.Job.RemainingDeliveryTime;
+        // The active job's time left, whatever its kind (a bus line's: to the next stop); none without a job.
+        var remaining = jobs().RemainingDeliveryTime;
+        if (remaining < TimeSpan.Zero)
+        {
+            remaining = TimeSpan.Zero;
+        }
+
         output.SetProperty(RemainingDays, remaining.Days);
         output.SetProperty(RemainingHours, remaining.Hours);
         output.SetProperty(RemainingMinutes, remaining.Minutes);
+        output.SetProperty(RemainingTotalMinutes, (int)remaining.TotalMinutes);
     }
 }

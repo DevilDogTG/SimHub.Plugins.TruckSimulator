@@ -17,7 +17,7 @@ public class JobStatusSectionTests
 
     /// <summary>Drives the section through the ticks and returns what it published.</summary>
     private static FakeSectionHost Drive(
-        JobStatusSection section,
+        ITelemetrySection section,
         params Tick[] ticks)
     {
         var host = new FakeSectionHost();
@@ -59,7 +59,7 @@ public class JobStatusSectionTests
     [Fact]
     public void Update_NoJob_StatusNoneWithoutEvents()
     {
-        var host = Drive(new JobStatusSection(), new Tick(""));
+        var host = Drive(TrackedSection.Status(), new Tick(""));
 
         host.Properties.Should().Contain(JobStatusSection.Status, "None");
         host.TriggeredEvents.Should().BeEmpty();
@@ -68,7 +68,7 @@ public class JobStatusSectionTests
     [Fact]
     public void Update_JobAppears_StatusTaken()
     {
-        var host = Drive(new JobStatusSection(), new Tick("cargo.wood"));
+        var host = Drive(TrackedSection.Status(), new Tick("cargo.wood"));
 
         host.Properties.Should().Contain(JobStatusSection.Status, "Taken");
         host.TriggeredEvents.Should().Equal(JobStatusSection.JobTaken);
@@ -78,7 +78,7 @@ public class JobStatusSectionTests
     public void Update_RouteToCargoEndsAfterGrace_StatusLoading()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             new Tick("cargo.wood", 0f, 0f, 0),
             new Tick("cargo.wood", 0f, 0f, 1),
             new Tick("cargo.wood", 0f, 0f, 3.5));
@@ -91,7 +91,7 @@ public class JobStatusSectionTests
     public void Update_RouteZeroWithinGrace_StaysTaken()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             new Tick("cargo.wood", 0f, 0f, 0),
             new Tick("cargo.wood", 0f, 0f, 1),
             new Tick("cargo.wood", 0f, 0f, 1.9));
@@ -102,7 +102,7 @@ public class JobStatusSectionTests
     [Fact]
     public void Update_RouteStarts_StatusOngoing()
     {
-        var host = Drive(new JobStatusSection(), new Tick("cargo.wood"), new Tick("cargo.wood", 50_000f, AtSeconds: 1));
+        var host = Drive(TrackedSection.Status(), new Tick("cargo.wood"), new Tick("cargo.wood", 50_000f, AtSeconds: 1));
 
         host.Properties.Should().Contain(JobStatusSection.Status, "Ongoing");
         host.TriggeredEvents.Should().Equal(JobStatusSection.JobTaken, JobStatusSection.JobOngoing);
@@ -111,7 +111,7 @@ public class JobStatusSectionTests
     [Fact]
     public void Update_RouteEndsAtDestination_StatusCompleted()
     {
-        var host = Drive(new JobStatusSection(), DeliveredJob);
+        var host = Drive(TrackedSection.Status(), DeliveredJob);
 
         host.Properties.Should().Contain(JobStatusSection.Status, "Completed");
         host.TriggeredEvents.Should().Equal(JobStatusSection.JobTaken, JobStatusSection.JobOngoing, JobStatusSection.JobCompleted);
@@ -121,7 +121,7 @@ public class JobStatusSectionTests
     public void Update_AfterCompletedHold_ReturnsToNoneWithoutRetakingSameJob()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             [.. DeliveredJob, new Tick("cargo.wood", 0f, 0f, 9), new Tick("cargo.wood", 0f, 0f, 12)]);
 
         host.Properties.Should().Contain(JobStatusSection.Status, "None");
@@ -132,7 +132,7 @@ public class JobStatusSectionTests
     public void Update_JobChangesAfterReachingDestination_StatusCompleted()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             [.. ArrivedAtDestination, new Tick("cargo.steel", 10f, 0f, 4)]);
 
         host.Properties.Should().Contain(JobStatusSection.Status, "Completed");
@@ -142,7 +142,7 @@ public class JobStatusSectionTests
     public void Update_SpeedLimitSeenOnlyBeforeOngoing_JobChangeIsAbandoned()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             new Tick("cargo.wood", 0f, 0f, 0),
             new Tick("cargo.wood", 280f, 50f, 1),
             new Tick("cargo.wood", 20f, 0f, 2),
@@ -155,7 +155,7 @@ public class JobStatusSectionTests
     public void Update_JobChangesBeforeDestination_StatusAbandoned()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             new Tick("cargo.wood", 0f, 0f, 0),
             new Tick("cargo.wood", 50_000f, 50f, 1),
             new Tick("cargo.steel", 40_000f, 50f, 2));
@@ -168,7 +168,7 @@ public class JobStatusSectionTests
     public void Update_RouteJumpsAfterReachingDestination_StatusCompleted()
     {
         var host = Drive(
-            new JobStatusSection(),
+            TrackedSection.Status(),
             [
                 .. ArrivedAtDestination,
                 new Tick("cargo.wood", 5_000f, 0f, 4),
@@ -183,7 +183,7 @@ public class JobStatusSectionTests
     [Fact]
     public void JobStatusReset_TriggersResetAndRetakesCurrentJob()
     {
-        var section = new JobStatusSection();
+        var section = TrackedSection.Status();
         var host = Drive(section, new Tick("cargo.wood"));
 
         host.RunAction(JobStatusSection.JobStatusReset);
@@ -198,7 +198,7 @@ public class JobStatusSectionTests
     [InlineData(false)]
     public void Update_OnJob_PublishesInProgress(bool onJob)
     {
-        var host = Drive(new JobStatusSection(), new Tick("cargo.wood", OnJob: onJob));
+        var host = Drive(TrackedSection.Status(), new Tick("cargo.wood", OnJob: onJob));
 
         host.Properties.Should().Contain(JobStatusSection.InProgress, onJob);
     }

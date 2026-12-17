@@ -181,7 +181,7 @@ public class TelemetryRecordingTests
             new RecordedTick { At = _start, Telemetry = new TruckTelemetry { Job = new JobState { CargoId = "cargo.wood" } } },
             new RecordedTick { At = _start.AddSeconds(1), Telemetry = new TruckTelemetry { Job = new JobState { CargoId = "cargo.wood" }, Navigation = new NavigationState { Distance = 250f } } })));
 
-        var host = TelemetryReplay.Run(new JobStatusSection(), ticks);
+        var host = TelemetryReplay.Run(Sections.TrackedSection.Status(), ticks);
 
         host.TriggeredEvents.Should().Equal(JobStatusSection.JobTaken, JobStatusSection.JobOngoing);
     }

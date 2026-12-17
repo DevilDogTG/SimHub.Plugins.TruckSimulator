@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
 namespace DevDogs.TruckSimulator.Core.Sections;
 
 /// <summary>
-/// Tracks a job through taken, loading, ongoing and completed or abandoned, inferred from the job
-/// ids, the route advisor's distance and the speed limit. The original plugin's heuristic, kept for
-/// compatibility; the game's own delivery and cancellation events are a candidate replacement.
+/// Tracks a job through taken, loading, ongoing and completed or abandoned. A freight job (special transport
+/// included) is inferred from the job ids, the route advisor's distance and the speed limit: the original
+/// plugin's heuristic, kept for compatibility. A car job or bus line is taken when it appears, ongoing once it
+/// has a route, and completed or abandoned by the game's end flag (docs/adr/ADR-0014).
 /// </summary>
-public sealed class JobStatusSection : ITelemetrySection
+/// <param name="jobs">Returns the job worked out for this update.</param>
+public sealed class JobStatusSection(Func<ActiveJob> jobs) : ITelemetrySection
 {
     /// <summary>Property: the job status name (None, Taken, Loading, Ongoing, Completed, Abandoned).</summary>
     public const string Status = "Job.Status";
@@ -79,6 +82,10 @@ public sealed class JobStatusSection : ITelemetrySection
     private bool _routeJumped;
     private float _previousDistance;
 
+    // A car job's or bus line's status, apart from the freight heuristic's.
+    private JobStatus _dlcStatus;
+    private string _dlcJob = "";
+
     /// <inheritdoc />
     public void Register(ISectionHost host)
     {
@@ -99,11 +106,14 @@ public sealed class JobStatusSection : ITelemetrySection
         DateTime now,
         ISectionOutput output)
     {
+        var job = jobs();
         Advance(telemetry, now, output);
         TrackRouteJumps(telemetry.Navigation.Distance);
+        AdvanceDlc(job, telemetry.Navigation.Distance, output);
 
-        output.SetProperty(Status, _status.ToString());
-        output.SetProperty(InProgress, telemetry.Job.OnJob);
+        var status = job.Kind is JobKind.Car or JobKind.Bus ? _dlcStatus : _status;
+        output.SetProperty(Status, status.ToString());
+        output.SetProperty(InProgress, job.InProgress);
     }
 
     /// <summary>
@@ -196,6 +206,61 @@ public sealed class JobStatusSection : ITelemetrySection
     }
 
     /// <summary>
+    /// Moves a car job's or bus line's status: Taken when a new one appears, Ongoing once it has a route,
+    /// Completed or Abandoned when the game ends it. One that was never seen under way ends without events.
+    /// </summary>
+    /// <param name="job">The current job.</param>
+    /// <param name="distance">The route distance left.</param>
+    /// <param name="output">Receives events.</param>
+    private void AdvanceDlc(
+        ActiveJob job,
+        float distance,
+        ISectionOutput output)
+    {
+        if (job.Kind is not (JobKind.Car or JobKind.Bus))
+        {
+            _dlcStatus = JobStatus.None;
+            return;
+        }
+
+        if (job.Ended != JobOutcome.None)
+        {
+            if (job.Key == _dlcJob && _dlcStatus is JobStatus.Taken or JobStatus.Ongoing)
+            {
+                var abandoned = job.Ended == JobOutcome.Abandoned;
+                MoveDlcTo(abandoned ? JobStatus.Abandoned : JobStatus.Completed, abandoned ? JobAbandoned : JobCompleted, output);
+            }
+            else if (job.Key != _dlcJob)
+            {
+                _dlcStatus = JobStatus.None;
+            }
+
+            return;
+        }
+
+        if (job.Key != _dlcJob)
+        {
+            _dlcJob = job.Key;
+            MoveDlcTo(JobStatus.Taken, JobTaken, output);
+            return;
+        }
+
+        if (_dlcStatus == JobStatus.Taken && distance > 0)
+        {
+            MoveDlcTo(JobStatus.Ongoing, JobOngoing, output);
+        }
+    }
+
+    private void MoveDlcTo(
+        JobStatus status,
+        string eventName,
+        ISectionOutput output)
+    {
+        _dlcStatus = status;
+        output.TriggerEvent(eventName);
+    }
+
+    /// <summary>
     /// A route counts as ended once its distance has stayed at 0 for the grace period.
     /// </summary>
     /// <param name="distance">The route distance left.</param>
@@ -256,6 +321,8 @@ public sealed class JobStatusSection : ITelemetrySection
         _hasBeenNearDestination = false;
         _routeAtZero = false;
         _holdStatusUntil = DateTime.MinValue;
+        _dlcStatus = JobStatus.None;
+        _dlcJob = "";
 
         output.SetProperty(Status, _status.ToString());
         output.TriggerEvent(JobReset);

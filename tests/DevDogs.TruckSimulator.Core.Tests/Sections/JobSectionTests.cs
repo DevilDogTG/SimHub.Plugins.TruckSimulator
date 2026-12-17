@@ -1,3 +1,4 @@
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Telemetry;
@@ -23,7 +24,7 @@ public class JobSectionTests
         int overSpeedMargin = 3)
     {
         var host = new FakeSectionHost();
-        new JobSection(new PluginSettings { OverSpeedMarginMph = overSpeedMargin }, () => UnitOptions.Usa).Update(telemetry, DateTime.UnixEpoch, host);
+        new JobSection(new PluginSettings { OverSpeedMarginMph = overSpeedMargin }, () => UnitOptions.Usa, () => new JobTracker().Update(telemetry, DateTime.UnixEpoch)).Update(telemetry, DateTime.UnixEpoch, host);
         return host;
     }
 
@@ -49,7 +50,7 @@ public class JobSectionTests
         var settings = new PluginSettings { Units = mode, OverSpeedMarginKmh = 10, OverSpeedMarginMph = 3 };
         var host = new FakeSectionHost();
 
-        new JobSection(settings, () => profile).Update(Driving(55f, 50f), DateTime.UnixEpoch, host);
+        new JobSection(settings, () => profile, () => ActiveJob.None).Update(Driving(55f, 50f), DateTime.UnixEpoch, host);
 
         host.Properties.Should().Contain(JobSection.OverSpeedLimit, expected);
     }
@@ -62,7 +63,7 @@ public class JobSectionTests
         var host = new FakeSectionHost();
         var threshold = 50f + (float)(8 / 1.609344);
 
-        new JobSection(settings, () => UnitOptions.Europe).Update(Driving((50f + threshold) / 2, 50f), DateTime.UnixEpoch, host);
+        new JobSection(settings, () => UnitOptions.Europe, () => ActiveJob.None).Update(Driving((50f + threshold) / 2, 50f), DateTime.UnixEpoch, host);
 
         ((float)host.Properties[JobSection.OverSpeedLimitPercentage]).Should().BeApproximately(0.5f, 0.0001f);
     }
@@ -132,7 +133,7 @@ public class JobSectionTests
     [Fact]
     public void Update_RemainingDeliveryTime_PublishesParts()
     {
-        var telemetry = Driving(0f, 0f) with { Job = new JobState { RemainingDeliveryTime = new TimeSpan(2, 7, 15, 0) } };
+        var telemetry = Driving(0f, 0f) with { Job = new JobState { OnJob = true, RemainingDeliveryTime = new TimeSpan(2, 7, 15, 0) } };
 
         var host = Run(telemetry);
 

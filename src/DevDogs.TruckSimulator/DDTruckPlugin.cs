@@ -9,6 +9,7 @@ using DevDogs.TruckSimulator.Core;
 using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Localisation;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Recording;
@@ -79,6 +80,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private RecordingSection _recording = null!; // assigned in Init
     private string _recordingsFolder = "";
     private ITelemetrySection[] _sections = [];
+    private JobTracker _jobs = new(); // replaced in Init
+    private bool _jobsFailed;
     private IDictionary<string, object>? _radarSlot;
 
     /// <summary>
@@ -128,10 +131,11 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new DamageSection(Settings),
             new DrivetrainSection(),
             new EngineSection(),
-            new JobSection(Settings, () => _profileConfig.Units),
-            new JobStatusSection(),
+            new JobSection(Settings, () => _profileConfig.Units, () => _jobs.Current),
+            new JobStatusSection(() => _jobs.Current),
+            new JobModelSection(() => _jobs.Current),
             new LightsSection(Settings, () => _profileConfig.Value),
-            new LocalisationSection(EmptyCityNameSource.Instance),
+            new LocalisationSection(EmptyCityNameSource.Instance, () => _jobs.Current),
             new NavigationSection(),
             new RadarSection(Settings, () => _profileConfig.Units, () => _dashboard.Metric, RadarLists.For),
             new UnitsSection(Settings, () => _profileConfig.Units),
@@ -177,6 +181,21 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         }
 
         var now = DateTime.UtcNow;
+
+        // The job, whatever its kind, once per update: the job sections read it (docs/adr/ADR-0014).
+        try
+        {
+            _jobs.Update(telemetry, now);
+        }
+        catch (Exception ex)
+        {
+            if (!_jobsFailed)
+            {
+                _jobsFailed = true;
+                SimHub.Logging.Current.Error("DevDogs.TruckSimulator: working out the job failed", ex);
+            }
+        }
+
         foreach (var section in _sections)
         {
             try

@@ -139,7 +139,8 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
                 job.CitySourceId,
                 job.CityDestinationId,
                 telemetry.Truck.Position.X,
-                telemetry.Truck.Position.Z)) ?? SpecialCompanies.Unknown;
+                telemetry.Truck.Position.Z,
+                job.CargoLoaded)) ?? SpecialCompanies.Unknown;
             source = WithCompany(source, found.SourceId, found.Source);
             destination = WithCompany(destination, found.DestinationId, found.Destination);
         }

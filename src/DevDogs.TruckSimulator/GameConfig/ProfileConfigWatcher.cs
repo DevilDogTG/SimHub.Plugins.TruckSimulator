@@ -73,6 +73,12 @@ internal sealed class ProfileConfigWatcher : IDisposable
     public UnitOptions? Units => _units;
 
     /// <summary>
+    /// Gets the loaded profile's folder (where its <c>config.cfg</c> and <c>save</c> folder are), or
+    /// <see langword="null"/> when none is known. Read from any thread.
+    /// </summary>
+    public string? ProfileFolder => Volatile.Read(ref _configPath) is { } config ? Path.GetDirectoryName(config) : null;
+
+    /// <summary>
     /// Follows the running game. Cheap when the game has not changed; call it on every update.
     /// </summary>
     /// <param name="game">The running game, or <see cref="TruckGame.Unknown"/> when none runs.</param>

@@ -1,0 +1,1895 @@
+company,city,x,z,name
+aaa,cagliari,-9836.94,63541.1,AA - Auto di Alonso
+aaa,pescara,12800.73,47104.31,AA - Auto di Alonso
+aaa,roma,6495,49838.46,AA - Auto di Alonso
+aaa,taranto,26382.09,57018.75,AA - Auto di Alonso
+acc,a_coruna,-83021.78,27071.54,ACC
+acc,bilbao,-58057.43,34909.23,ACC
+acc,catania,16707.07,76241.82,ACC
+acc,coimbra,-86603.59,44912.38,ACC
+acc,gijon,-70566.54,30632.8,ACC
+acc,madrid,-66140.32,50796.64,ACC
+acc,murcia,-56959.34,63515.7,ACC
+acc,port_sagunt,-50802.18,55710.8,ACC
+acc,santander,-62403.54,32288.14,ACC
+acc,sevilla,-78443.16,63658.63,ACC
+acc,taranto,25610.5,57085.96,ACC
+acc,terni,7041.13,46296.16,ACC
+aci,bari,23287.59,53873.9,ACI SRL
+aci,bologna,1724,33639.79,ACI SRL
+aci,cagliari,-11239.09,63367.36,ACI SRL
+aci,catanzaro,21456.88,67060.66,ACI SRL
+aci,genova,-9052.81,35090.95,ACI SRL
+aci,milano,-4930.19,29475.2,ACI SRL
+aci,roma,4131.21,49487.69,ACI SRL
+adrica,rijeka,14019.09,30123.45,Adrica
+adrica,split,22422.84,40037.96,Adrica
+adrica,zadar,17735.4,37332.39,Adrica
+aerobalt,helsinki,44235.71,-57937.99,AeroBaltica
+aerobalt,kaunas,47192.5,-26119.53,AeroBaltica
+aerobalt,riga,43654.25,-36569.82,AeroBaltica
+aerobalt,tallinn,45184.27,-51023.02,AeroBaltica
+aerobalt,turku,36643.65,-58280.8,AeroBaltica
+aerobalt,vilnius,50865.58,-23827.43,AeroBaltica
+agregados,coimbra,-85815.49,44189.89,Agregados, S.A.
+agregados,granada,-69668.05,65242.94,Agregados, S.A.
+agregados,puertollano,-70648.54,59359.81,Agregados, S.A.
+agregados,valladolid,-66025.45,38548.35,Agregados, S.A.
+agrominta,utena,50878.05,-30863.38,Agrominta UAB
+agrominta_a,utena,49548.89,-30137.33,Agrominta UAB
+agronord,borlange,16409.88,-55261.41,Agronord
+agronord,esbjerg,-4229.29,-31668.75,Agronord
+agronord,goteborg,7759.58,-43611.7,Agronord
+agronord,kalmar,19778.42,-34782.9,Agronord
+agronord,karlstad,13356.79,-49600,Agronord
+agronord,kristiansand,-8015.2,-44015.65,Agronord
+agronord,mo_i_rana,15983.83,-88553.81,Agronord
+agronord,umea,30220.23,-77211.86,Agronord
+ai,banja_luka,26705.38,33697.12,AI Automotive
+ai,beograd,34868.07,32739.46,AI Automotive
+ai,bremen,-4421.04,-14019,AI Automotive
+ai,hamburg,-1045.58,-16606.75,AI Automotive
+ai,hannover,-2837.12,-9938.93,AI Automotive
+ai,kassel,-3335.55,-3973.66,AI Automotive
+ai,kragujevac,40421.86,37260.11,AI Automotive
+ai,ljubljana,15449.35,25915.88,AI Automotive
+ai,nis,45192.59,39503.72,AI Automotive
+ai,nurnberg,1452.79,6579.02,AI Automotive
+ai,sarajevo,30107.7,37620.66,AI Automotive
+ai,skopje,45860.41,47272.71,AI Automotive
+alumcore,borgarnes,-71367.39,-100546.6,Alumcore
+alumcore,egilsstadir,-53661.1,-96336.06,Alumcore
+alumcore,reykjavik,-73684.35,-98899.03,Alumcore
+alumcore,sundsvall,23116.47,-64838.11,Alumcore
+aluxion,karakaj,33457.43,33032.67,Aluxion
+aluxion,mostar,28028.85,41163.27,Aluxion
+aluxion,podgorica,33458.62,46141.52,Aluxion
+aluxion_str,niksic,34177.96,43516.03,Aluxion
+app,badajoz,-82413.32,53248.68,APP
+app,ciudad_real,-67470.86,57053.16,APP
+app,coimbra,-86735.14,44283.36,APP
+app,faro,-89951.82,62380.18,APP
+app,gijon,-70574.55,29628.56,APP
+app,madrid,-67070.18,50093.69,APP
+app,malaga,-75153.88,67315.7,APP
+app,valencia,-53415.05,56594.74,APP
+app,zaragoza,-53084.77,44001.03,APP
+artemia,argostoli,40833.02,71235.39,Hotel Artemia
+artemia,chania,62129.29,84913.51,Hotel Artemia
+artemia,chios,66097.88,67942.69,Hotel Artemia
+artemia,mitilini,65686.97,61503.07,Hotel Artemia
+artemia,rhodes,77101.32,78318.59,Hotel Artemia
+ateria,helsinki,46202.95,-55761.63,Ateria
+ateria,joensuu,55276.65,-71632.81,Ateria
+ateria,lahti,44663.21,-60551.08,Ateria
+ateria,oulu,43175.79,-82195.79,Ateria
+ateria,tallinn,44150.74,-48509.86,Ateria
+ateria,vaasa,34910.89,-70313.2,Ateria
+balkan_loco,craiova,52825.36,33291.93,Balkan Loco
+balkan_loco,edirne,64994.64,46974.34,Balkan Loco
+balkan_loco,ljubljana,15387.86,26163.16,Balkan Loco
+balkan_loco,maribor,18669.87,23097.05,Balkan Loco
+balkan_loco,pleven,57176.54,37230.64,Balkan Loco
+balkan_loco,ruse,61165.04,34832.27,Balkan Loco
+balkan_loco,sarajevo,30771.93,38237.66,Balkan Loco
+balkan_loco,skopje,44044.36,48618.24,Balkan Loco
+balkan_loco,veli_tarnovo,60971.59,38849.72,Balkan Loco
+baltomors_ru,luga,60151.7,-51089.8,Балтоморск
+baltomors_ru,petersburg,55538.89,-54798.5,Балтоморск
+baltomors_ru,pskov,57554.85,-44640.28,Балтоморск
+baltomors_ru,volkhov,65988.13,-59615.14,Балтоморск
+baltomors_ru,vyborg,54916.02,-60474.39,Балтоморск
+baltomorsk,daugavpils,53349.82,-32711.34,Baltomorsk
+baltomorsk,kaunas,44229.13,-27379.4,Baltomorsk
+baltomorsk,klaipeda,36556.37,-29401.24,Baltomorsk
+baltomorsk,rezekne,55172.55,-36406.46,Baltomorsk
+baltomorsk,valmiera,47155.14,-40211.4,Baltomorsk
+baltomorsk,ventspils,37513.7,-38738.64,Baltomorsk
+baltrak,edirne,64561.56,46982.57,Baltrak Lojistik
+baltrak,istanbul,77683.04,48596.67,Baltrak Lojistik
+baltrak,tekirdag,68692.41,49543.55,Baltrak Lojistik
+batisse_base,calvi,-9568.74,45732.37,Bâtisse
+batisse_base,clermont,-30703.55,24799.27,Bâtisse
+batisse_base,rennes,-48191.18,6204.03,Bâtisse
+batisse_hs,lyon,-24218.54,24110.04,Bâtisse
+batisse_hs,montpellier,-30109.07,35728.51,Bâtisse
+batisse_hs,paris,-30120.31,5848.32,Bâtisse
+batisse_road,bordeaux,-47943.88,28087.64,Bâtisse
+batisse_road,lemans,-39433.68,9659.48,Bâtisse
+batisse_wind,brest,-53688.24,4340.4,Bâtisse
+batisse_wind,larochelle,-45032.9,18195.06,Bâtisse
+batisse_wind,montpellier,-31219.7,36376.96,Bâtisse
+bcp,birmingham,-46257.76,-20288.1,BCP
+bcp,bratislava,24635.77,14804.41,BCP
+bcp,gdansk,28243.98,-20741.27,BCP
+bcp,kosice,39212.9,11489.83,BCP
+bcp,munchen,3201.81,14164.68,BCP
+bcp,pecs,28642.63,26300.61,BCP
+bcp,stuttgart,-3901.96,10008.08,BCP
+bcp,verona,-342.03,29604.02,BCP
+betunia,mostar,28492.79,41439.55,Betunija
+betunia,novi_sad,36419.73,28673.57,Betunija
+betunia,pristina,41957.88,43637.84,Betunija
+betunia,tirana,38008.21,49431.3,Betunija
+betunia,tuzla,31491.15,33969.56,Betunija
+betunia,vlore,37390.96,57065.41,Betunija
+betunia,zadar,18114.61,36767.26,Betunija
+bhb_raffin,lehavre,-36877.96,1160.68,BHB - La Raffinerie
+bhb_raffin,marseille,-26108.71,38315.89,BHB - La Raffinerie
+bhv,ajaccio,-9845.86,48418.33,BHV
+bhv,albacete,-58837.71,57732.88,BHV
+bhv,bastia,-7205.86,44320.94,BHV
+bhv,bordeaux,-47167.6,26879.1,BHV
+bhv,cordoba,-74202.83,62011.35,BHV
+bhv,edirne,65837.4,46578.72,BHV
+bhv,falun,19143.94,-55893.81,BHV
+bhv,faro,-89860.18,62281.16,BHV
+bhv,galati,66759.74,24951.16,BHV
+bhv,gavle,22472.92,-55489.34,BHV
+bhv,goteborg,8354.71,-39785.5,BHV
+bhv,helsingborg,9644.49,-30156.16,BHV
+bhv,iasi,63633.01,15175.02,BHV
+bhv,jonkoping,14440.86,-39606.65,BHV
+bhv,kajaani,46946.26,-78808.73,BHV
+bhv,kaunas,46176.27,-25693.18,BHV
+bhv,keflavik,-75774.39,-99279.6,BHV
+bhv,kristiansand,-5387.18,-43047.96,BHV
+bhv,kristiansund,-2691.93,-70218.21,BHV
+bhv,lahti,45735.86,-60749.75,BHV
+bhv,lemans,-39635.38,9630.16,BHV
+bhv,limoges,-37292.5,23693.83,BHV
+bhv,linkoping,18484.5,-43310.74,BHV
+bhv,madrid,-66945.69,50353.16,BHV
+bhv,mikkeli,48945.8,-64801.02,BHV
+bhv,montpellier,-29669.25,35980.18,BHV
+bhv,nantes,-48622.81,12838.4,BHV
+bhv,narvik,20782.12,-99457.99,BHV
+bhv,nice,-16100.29,36648.21,BHV
+bhv,odense,1137.05,-26516.07,BHV
+bhv,orebro,16842.9,-48776.32,BHV
+bhv,panevezys,45731.32,-30022.78,BHV
+bhv,paris,-29239.16,4185.52,BHV
+bhv,parnu,44248.76,-45367.69,BHV
+bhv,ruse,60733.1,36055.53,BHV
+bhv,siauliai,42357.19,-30179.01,BHV
+bhv,stockholm,24633.01,-48205.02,BHV
+bhv,toulouse,-38779.57,35682.96,BHV
+bhv,tromso,24419.23,-111855.42,BHV
+bhv,vaasa,33665.09,-71466.73,BHV
+bhv,vaxjo,15951.39,-34936.59,BHV
+bhv,vilnius,50044.74,-24250.8,BHV
+bjork,borlange,13422.09,-56650.8,Bjork
+bjork,goteborg,10148.83,-40399.08,Bjork
+bjork,kristiansand,-6846.05,-42728.33,Bjork
+bjork,linkoping,19669.36,-43298.39,Bjork
+bjork,sundsvall,23682.89,-66493.12,Bjork
+bjork,vaxjo,11956.51,-34555.98,Bjork
+bjork_hrv,falun,19988.64,-56402.8,Bjork
+bjork_hrv,kiruna,28955.61,-98223.14,Bjork
+bjork_hrv,ostersund,16930.02,-72144.15,Bjork
+blatt_voruhu,blonduos,-65171.07,-106239.14,Blátt Vöruhús
+blatt_voruhu,borgarnes,-71827.85,-102514.2,Blátt Vöruhús
+blatt_voruhu,egilsstadir,-54565.64,-97348.72,Blátt Vöruhús
+blatt_voruhu,hofn,-58484.35,-93270.15,Blátt Vöruhús
+blatt_voruhu,holmavik,-68148.77,-107648.48,Blátt Vöruhús
+blatt_voruhu,keflavik,-76719.85,-99229.62,Blátt Vöruhús
+blatt_voruhu,olafsvik,-75890.88,-105638.52,Blátt Vöruhús
+blatt_voruhu,patreksfjord,-75935.6,-110846.11,Blátt Vöruhús
+blatt_voruhu,reykjavik,-73173.84,-98474.52,Blátt Vöruhús
+blatt_voruhu,selfoss,-70845.14,-96931.46,Blátt Vöruhús
+blatt_voruhu,thorshofn,-52851.36,-104469.34,Blátt Vöruhús
+blt,kaunas,46289.61,-24890.55,BLT
+blt,kunda,49941.66,-52411.25,BLT
+blt,paldiski,42912.12,-49931.77,BLT
+blt,siauliai,43109.71,-29980.54,BLT
+blt,tartu,51430.22,-45631.95,BLT
+blt,utena,51418.64,-29433.97,BLT
+blt_ru,petersburg,61061.54,-56641.38,БЛТ
+blt_ru,pskov,56238.76,-44447.03,БЛТ
+blt_yacht,riga,40298.37,-39050.46,Balteus Yachts
+blt_yacht,tallinn,43964.92,-48997.01,Balteus Yachts
+blt_yacht,turku,37597.71,-58922.23,Balteus Yachts
+blt_yacht_ru,petersburg,56704.67,-55809.64,Балтеус Яхты
+bltmetal,liepaja,35760.74,-33678.97,Baltic Metallurgy
+bltmetal,pori,35573.79,-61774.17,Baltic Metallurgy
+bltmetal,siauliai,43120.66,-30173.56,Baltic Metallurgy
+bltmetal,tallinn,43962.08,-50362.56,Baltic Metallurgy
+boisserie,lemans,-36005.38,9497.98,BOISSERIE J-P
+boisserie,limoges,-36996.41,25672.5,BOISSERIE J-P
+boisserie,marseille,-21378.61,33147.16,BOISSERIE J-P
+borealis,akureyri,-61246.83,-104293.93,Borealis Shipyard
+borealis,bodo,14394.63,-93648.25,Borealis Shipyard
+borealis,keflavik,-75390.39,-99257.4,Borealis Shipyard
+borealis,mikkeli,49323.99,-64392.52,Borealis Shipyard
+borealis,svolvaer,12462.25,-100483.34,Borealis Shipyard
+bosfir,banja_luka,23929.06,32241.5,Bosfir Komerc
+bosfir,bihac,22545.79,34325,Bosfir Komerc
+bosfir,zenica,26357.67,37218.62,Bosfir Komerc
+brawen,bacau,62207.42,18354.88,Brawen Transport
+brawen,banja_luka,25979.49,32970.86,Brawen Transport
+brawen,bucuresti,62239.82,30770.49,Brawen Transport
+brawen,ioannina,42638.24,62334.52,Brawen Transport
+brawen,lamia,49501.12,65334.02,Brawen Transport
+brawen,ljubljana,15397.12,26029.57,Brawen Transport
+brawen,novi_sad,36526.63,28674.82,Brawen Transport
+brawen,skopje,43335.81,48663.13,Brawen Transport
+brawen,thessaloniki,50969.2,55608.04,Brawen Transport
+brawen,trikala,47247.45,62440.26,Brawen Transport
+byggpro,alta,33826.12,-113718.07,Byggpro
+byggpro,andenes,18763,-107803.17,Byggpro
+byggpro,blonduos,-65113.36,-106262.05,Byggpro
+byggpro,borgarnes,-71736.82,-102166.45,Byggpro
+byggpro,dombas,-248.26,-65179.27,Byggpro
+byggpro,falun,17988.2,-55741.7,Byggpro
+byggpro,ivalo,38842.2,-110200.27,Byggpro
+byggpro,kajaani,48453.68,-78827.81,Byggpro
+byggpro,lulea,32247.66,-86433.34,Byggpro
+byggpro,selfoss,-70599.7,-96192.18,Byggpro
+byggpro,skelleftea,28602.55,-81106.74,Byggpro
+byggpro,vaasa,34696.06,-70244.97,Byggpro
+c_navale,ancona,10348.41,39928.73,Cantiere Navale
+c_navale,messina,18676.93,70672.02,Cantiere Navale
+c_navale,olbia,-6533.5,55440.42,Cantiere Navale
+cantera,a_coruna,-83213.91,27663.93,Cantera Ibérica
+cantera,burgos,-60524.46,38481.82,Cantera Ibérica
+cantera,guarda,-79788.71,43899.48,Cantera Ibérica
+cantera,o_barco,-75810.15,34876.37,Cantera Ibérica
+cantera,santander,-61026.63,33013.39,Cantera Ibérica
+cantera,vigo,-82135.49,33769.7,Cantera Ibérica
+canteras_ds,almeria,-63380.59,66867.32,Canteras del Sur
+canteras_ds,murcia,-53314.65,60973.38,Canteras del Sur
+cargotras,catanzaro,23837.55,66875.68,Cargotras
+cargotras,livorno,-2217.59,40442,Cargotras
+cargotras,milano,-6433.87,29182.03,Cargotras
+cargotras,olbia,-7195.04,55327.43,Cargotras
+cargotras,palermo,9010.47,71320.46,Cargotras
+cargotras,pescara,12790.61,47152.63,Cargotras
+cargotras,sassari,-11233.51,55473.99,Cargotras
+casa_olivera,badajoz,-76296.82,54112.06,Casa Olivera
+casa_olivera,cordoba,-75263.6,60595.24,Casa Olivera
+casa_olivera,lleida,-44631.27,45354.08,Casa Olivera
+casa_olivera,mengibar,-67708.83,63151.48,Casa Olivera
+ccg_bas,pristina,43073.78,43547.96,Celler Construction Group
+ccg_fla,rhodes,76968.49,78239.73,Celler Construction Group
+ccg_fla,thessaloniki,51999.84,56216.02,Celler Construction Group
+ccg_fla,tirana,38445.27,51751.68,Celler Construction Group
+ccg_hal,zadar,17525.61,37305.58,Celler Construction Group
+cemelt_bas,kaunas,45622.85,-24796.25,Cemeltex
+cemelt_fl_ru,kaliningrad,34014.27,-22816.77,Цемелтекс
+cemelt_fl_ru,sofia,50588.14,43790.92,Цемелтекс
+cemelt_fla,bucuresti,61016.79,31513.43,Cemeltex
+cemelt_fla,cluj_napoca,50625.13,19157.85,Cemeltex
+cemelt_fla,edirne,66230.79,46540.66,Cemeltex
+cemelt_fla,timisoara,40381.67,26503.81,Cemeltex
+cemelt_fla,valmiera,48080.42,-40943.91,Cemeltex
+cemelt_hal,panevezys,45798.71,-29983.71,Cemeltex
+cemelt_win,klaipeda,37289.96,-31153.45,Cemeltex
+cemelt_win,liepaja,37337.88,-33438.28,Cemeltex
+cemelt_win,paldiski,43149.29,-50427.86,Cemeltex
+cesare_smar,milano,-7519.05,29583.28,Cesare Supermercato
+cesare_smar,palermo,9021.29,71399.78,Cesare Supermercato
+cesare_smar,pescara,12888.04,47007.34,Cesare Supermercato
+cesare_smar,sassari,-11399.42,55227.75,Cesare Supermercato
+cesta_sl,algeciras,-80702,69430.7,Cesta, S.L.
+cesta_sl,barcelona,-38798.98,48385.32,Cesta, S.L.
+cesta_sl,granada,-70325.8,66332.43,Cesta, S.L.
+cesta_sl,leon,-72161,35435.28,Cesta, S.L.
+cesta_sl,madrid,-64572.41,50308.18,Cesta, S.L.
+cesta_sl,malaga,-75163.46,67133.83,Cesta, S.L.
+cesta_sl,salamanca,-75343.56,43236.43,Cesta, S.L.
+cesta_sl,sevilla,-79101.1,62773.55,Cesta, S.L.
+cgla,barcelona,-38682.85,48772.95,CGLA
+cgla,calarasi,66149.65,30933.66,CGLA
+cgla,kragujevac,42701.1,36192.05,CGLA
+cgla,leon,-70207.93,34649.35,CGLA
+cgla,port_sagunt,-50546.64,55356.58,CGLA
+cgla,ruse,63311.73,36275.49,CGLA
+charmey,bern,-13896.66,19890.81,Charmey
+charmey,geneve,-16268.55,22323.17,Charmey
+chimi,larochelle,-46478.5,19253.88,Chimi
+chimi,montpellier,-25251.7,36444.66,Chimi
+christopoulo,chios,66319.29,66836.63,Χριστόπουλος Οικοδομικά
+christopoulo,heraklion,66057.41,86511.33,Χριστόπουλος Οικοδομικά
+christopoulo,kalamata,50499.51,77006.43,Χριστόπουλος Οικοδομικά
+christopoulo,lamia,49951.68,65508.05,Χριστόπουλος Οικοδομικά
+christopoulo,patras,46401.44,71191.02,Χριστόπουλος Οικοδομικά
+cnp,a_coruna,-82957.66,26479.52,CNP
+cnp,algeciras,-78831.32,69648.52,CNP
+cnp,ancona,8992.55,39603.25,CNP
+cnp,athens,54125.57,70572.5,CNP
+cnp,burgas,66989.83,40368.27,CNP
+cnp,catania,17146.52,76880.59,CNP
+cnp,constanta,71711.56,29365.65,CNP
+cnp,duisburg,-14060.86,-6354.4,CNP
+cnp,fier,37448.14,55760.5,CNP
+cnp,huelva,-83555.03,63414.35,CNP
+cnp,livorno,-2373.14,40452.62,CNP
+cnp,napoli,13669.93,56217.53,CNP
+cnp,novi_sad,36797.22,29841.34,CNP
+cnp,nurnberg,1598.94,7728.37,CNP
+cnp,pitesti,56314.08,30354.07,CNP
+cnp,rotterdam,-21910.43,-9390.15,CNP
+cnp,taranto,25540.96,57554.89,CNP
+cnp,tarragona,-42762.48,47531.89,CNP
+cnp,thessaloniki,51562.95,54949.34,CNP
+cnp,wien,21972.63,15795.36,CNP
+cnp_str,mitilini,65702.3,62488.48,CNP
+cnp_str,nis,45386.84,39491.25,CNP
+cnp_str,vlore,36334.57,57345.33,CNP
+cnp_str,zadar,17874.89,37454.1,CNP
+cnp_str,zagreb,21208.4,27205.72,CNP
+cnp_well,fier,38800.29,55403.61,CNP
+comoto,madrid,-63705.53,49051,Comoto
+comoto,suzzara,-1036.29,32076.59,Comoto
+comoto,valladolid,-66846.74,40555.59,Comoto
+cont_port,aarhus,1837.77,-30223.84,Container port
+cont_port,alesund,-8320.11,-67299.26,Container port
+cont_port,antwerp,-22719.34,-7068.57,Container port
+cont_port,bremen,-5452.39,-17113.48,Container port
+cont_port,burgas,69430.97,41794.25,Container port
+cont_port,constanta,72555.11,31985,Container port
+cont_port,duisburg,-13936.48,-7459.39,Container port
+cont_port,durres,35756.89,51769.99,Container port
+cont_port,esbjerg,-5070.41,-27793.8,Container port
+cont_port,galati,68012.86,25498.28,Container port
+cont_port,gavle,24052.68,-56437.94,Container port
+cont_port,hamburg,-2365.18,-16357.94,Container port
+cont_port,helsinki,46457.57,-56066.63,Container port
+cont_port,klaipeda,35930.3,-28439.69,Container port
+cont_port,koper,11157.82,29082.11,Container port
+cont_port,kotka,49251.4,-57171.4,Container port
+cont_port,oslo,4735.35,-52034.54,Container port
+cont_port,oulu,40374.03,-82030.6,Container port
+cont_port,pori,33861.91,-62429.48,Container port
+cont_port,reykjavik,-72390.1,-99174.31,Container port
+cont_port,rijeka,14096.58,30215.12,Container port
+cont_port,rotterdam,-20362.18,-8793.59,Container port
+cont_port,tallinn,46659.88,-52049.44,Container port
+cont_port,thessaloniki,51632.43,56807.9,Container port
+cont_port_fr,lehavre,-37538.65,1286.25,Port de Conteneur
+cont_port_fr,marseille,-22981.04,39664.95,Port de Conteneur
+cont_port_it,ancona,10469.46,39584.75,Terminal Container
+cont_port_it,bari,24787.39,54470.35,Terminal Container
+cont_port_it,genova,-8293.41,35318.96,Terminal Container
+cont_port_it,livorno,-2945.32,40295.37,Terminal Container
+cont_port_it,napoli,13236.03,56794.8,Terminal Container
+cont_port_it,trieste,10405.2,27722.24,Terminal Container
+cont_port_ru,petersburg,56280.98,-55924.15,Контейнерный пункт
+cortica,corticadas,-88501.18,52666.39,Cortiça Prima
+cortica,ponte_de_sor,-87088.12,50393.53,Cortiça Prima
+cortica,porto,-85104.65,36161.17,Cortiça Prima
+cortica,sines,-91528.37,58380.48,Cortiça Prima
+costruzi_bas,firenze,1050.06,38903.03,Costruzione di Edifici
+costruzi_fla,catanzaro,23785.9,66983.18,Costruzione di Edifici
+costruzi_hal,genova,-8536.48,35295.48,Costruzione di Edifici
+costruzi_hal,sassari,-10747.89,55398.22,Costruzione di Edifici
+costruzi_win,cagliari,-9076.05,61560.93,Costruzione di Edifici
+costruzi_win,palermo,8732.71,73612.57,Costruzione di Edifici
+costruzi_win,pescara,13768.7,49369,Costruzione di Edifici
+costruzi_win,taranto,22968.64,56939.83,Costruzione di Edifici
+crnodrvo,bijelo_polje,36628.19,42063.34,Crno Drvo
+crnodrvo_log,bijelo_polje,33880.29,41868.96,Crno Drvo
+daf_dlr,amsterdam,-18822.47,-11699.82,DAF Trucks
+daf_dlr,bergen,-10309.55,-55998.98,DAF Trucks
+daf_dlr,bordeaux,-47229.62,26568.66,DAF Trucks
+daf_dlr,catania,16310.99,76035.55,DAF Trucks
+daf_dlr,glasgow,-50091.97,-48623.64,DAF Trucks
+daf_dlr,iasi,63853.59,15078.46,DAF Trucks
+daf_dlr,kokkola,38186.18,-75105.29,DAF Trucks
+daf_dlr,petersburg,61596.46,-55014.02,DAF Trucks
+daf_dlr,sevilla,-78234.55,63044.42,DAF Trucks
+daf_dlr,tartu,51369.86,-45666.01,DAF Trucks
+daf_dlr,thessaloniki,51240.12,55738.89,DAF Trucks
+daf_dlr,trondheim,4080.82,-71618.69,DAF Trucks
+daf_fac,eindhoven,-17025.68,-7216,DAF Trucks
+dans_jardin,bastia,-6887,47354.75,Dans le Jardin
+dans_jardin,bordeaux,-47964.86,25863.86,Dans le Jardin
+dans_jardin,bourges,-32406.73,13404.61,Dans le Jardin
+dans_jardin,lemans,-40548.06,13816.99,Dans le Jardin
+dans_jardin,marseille,-19129.84,35935.4,Dans le Jardin
+dans_jardin,montpellier,-30395.62,34743.74,Dans le Jardin
+dans_jardin,nantes,-49181.65,14666.84,Dans le Jardin
+dans_jardin,porto_vecchi,-8602.31,50986.1,Dans le Jardin
+dfh,berlin,10292.89,-10775.77,Deutsche Frachthäfen
+dfh,bremen,-5615.11,-14438.55,Deutsche Frachthäfen
+dfh,dresden,11205.02,-1801.22,Deutsche Frachthäfen
+dfh,duisburg,-14065.81,-7560.17,Deutsche Frachthäfen
+dfh,hamburg,-1233.44,-16521.62,Deutsche Frachthäfen
+dfh,nurnberg,1853.52,7886.56,Deutsche Frachthäfen
+dfh,rostock,6971.05,-20507.87,Deutsche Frachthäfen
+dimitriou,athens,57357.49,68459.82,Δημητρίου A.E.
+dimitriou,chania,57615.16,84927.69,Δημητρίου A.E.
+dimitriou,patras,46343.15,70803.34,Δημητρίου A.E.
+djup_vinnsla,egilsstadir,-52220.23,-98046.82,Djúpsjór Vinnsla
+djup_vinnsla,hofn,-58577.24,-93145.53,Djúpsjór Vinnsla
+djup_vinnsla,isafjordur,-70873.06,-112422.83,Djúpsjór Vinnsla
+djup_vinnsla,olafsvik,-75684.39,-105386.7,Djúpsjór Vinnsla
+djup_vinnsla,patreksfjord,-75987,-110848.6,Djúpsjór Vinnsla
+djup_vinnsla,thorshofn,-53081.43,-104402.24,Djúpsjór Vinnsla
+dobr_ferm_bg,karlovo,59933.01,41196.39,Добра ферма
+dobr_ferm_bg,pleven,59468.8,37150.29,Добра ферма
+dobr_ferm_bg,sofia,48483.12,37629.65,Добра ферма
+domdepo,bailen,-69331.66,61685.02,DomDepo
+domdepo,bucuresti,61091.37,31868.82,DomDepo
+domdepo,burgos,-62096.86,37636.68,DomDepo
+domdepo,cluj_napoca,51201.02,19365.75,DomDepo
+domdepo,edirne,64377.27,47075.34,DomDepo
+domdepo,frankfurt,-5215.96,2645.56,DomDepo
+domdepo,iasi,63658.1,15793.3,DomDepo
+domdepo,linz,15984.82,14897.71,DomDepo
+domdepo,o_barco,-77930.24,33925.08,DomDepo
+domdepo,pitesti,56352.25,29798.72,DomDepo
+domdepo,tekirdag,68689.25,49305.86,DomDepo
+domdepo,timisoara,42895.57,27299.61,DomDepo
+domdepo,utena,50358.36,-29259.15,DomDepo
+domdepo,valmiera,48696.07,-40743.14,DomDepo
+domdepo,villarreal,-49753.43,53497.19,DomDepo
+domdepo_ru,luga,60652.09,-50435.88,ДомДепо
+domdepo_ru,pleven,57981.26,37292.89,ДомДепо
+domdepo_ru,volkhov,65969.78,-58629.88,ДомДепо
+domdepo_ru,vyborg,54242.66,-60247.83,ДомДепо
+drekkar,aarhus,1209.41,-31467.98,Drekkar Trans
+drekkar,bergen,-10102.82,-57009.84,Drekkar Trans
+drekkar,karlskrona,16952.44,-30971.33,Drekkar Trans
+drekkar,linkoping,18419.58,-43273.73,Drekkar Trans
+drekkar,malmo,10554.46,-27863.89,Drekkar Trans
+drekkar,odense,1158.27,-25718.89,Drekkar Trans
+drekkar,tromso,24406.29,-111908.81,Drekkar Trans
+drekkar,umea,29340.27,-75947.08,Drekkar Trans
+drekkar,uppsala,23897.77,-51775.25,Drekkar Trans
+drekkar,vaxjo,15887.72,-35053.3,Drekkar Trans
+dulcis,pitesti,57792.48,27502.05,Dulcis
+dunavia,beograd,38827.75,31530.04,DunaVia
+dunavia,novi_sad,36544.29,30439.93,DunaVia
+dunavia,osijek,33090.03,29233.05,DunaVia
+eco,bordeaux,-44917.95,25543.06,ÉCO
+eco,lehavre,-34878.57,950.38,ÉCO
+eco,lemans,-38195.8,8570.2,ÉCO
+eco,limoges,-34348.85,25239.25,ÉCO
+eco,marseille,-19832.8,39452.7,ÉCO
+eco,montpellier,-27714.98,35983.32,ÉCO
+eco,nantes,-50143.56,10917.45,ÉCO
+ee_paper,kunda,50384.39,-52203.42,Estonian Paper AS
+egres,helsinki,40625.54,-54913.71,Maatila Egres
+egres,kajaani,47399.4,-80870.6,Maatila Egres
+egres,kokkola,37168.76,-76013.63,Maatila Egres
+egres,kouvola,49431.93,-59914.17,Maatila Egres
+elcano_fla,barcelona,-39890.06,48692.84,Construcciones Elcano, S.L.
+elcano_fla,burgos,-61928.05,37519.62,Construcciones Elcano, S.L.
+elcano_fla,malaga,-71693.45,68088.32,Construcciones Elcano, S.L.
+elcano_fla,santander,-61264.07,32666.64,Construcciones Elcano, S.L.
+elcano_hms,madrid,-61846.52,50953.31,Construcciones Elcano, S.L.
+eliarchos,kalamata,47847.02,76925.16,Eliarchos
+eliarchos,mitilini,66373.29,61239.84,Eliarchos
+engeron,badajoz,-74616.59,52684.3,Engeron
+engeron,ciudad_real,-64878.14,55553.34,Engeron
+engeron,granada,-66642.94,65773.64,Engeron
+engeron,puertollano,-68902.36,59005.05,Engeron
+engeron,sevilla,-76050.35,62330.09,Engeron
+eolo_lines,algeciras,-79194.7,71172.49,Eolo Lines
+eolo_lines,almeria,-63679.85,69941.06,Eolo Lines
+eolo_lines,athens,57266.02,71019.65,Eolo Lines
+eolo_lines,cagliari,-10079.16,64438.76,Eolo Lines
+eolo_lines,huelva,-83926.03,63870.94,Eolo Lines
+eolo_lines,lile_rousse,-8724.31,44491.82,Eolo Lines
+eolo_lines,marseille,-22431.52,40368.83,Eolo Lines
+eolo_lines,messina,18593.5,70672.39,Eolo Lines
+eolo_lines,napoli,13200.32,56659.79,Eolo Lines
+eolo_lines,palermo,8420.08,70724.64,Eolo Lines
+eolo_lines,porto_vecchi,-7560.63,50969.12,Eolo Lines
+eolo_lines,sangiovanni,19177.19,70973.2,Eolo Lines
+eolo_lines,sassari,-12379.32,54679.54,Eolo Lines
+eppa,olhao,-88502.06,62693.31,EPPA
+eppa,porto,-85641.98,38445.14,EPPA
+eumefa,beograd,38002.06,34704.46,Eumefa
+eumefa,heraklion,66028.94,86414.79,Eumefa
+eumefa,larissa,50885.05,62539.58,Eumefa
+eumefa,maribor,19266.98,23083.62,Eumefa
+eumefa,nis,46526.67,40477.39,Eumefa
+eumefa,sarajevo,29843.67,38695.82,Eumefa
+eumefa,tirana,37575.13,50366.22,Eumefa
+eumefa,vlore,36640.89,57419.36,Eumefa
+euroacres,bern,-11153.56,23620.17,EuroAcres
+euroacres,bialystok,43228.49,-15147.54,EuroAcres
+euroacres,bremen,-2700.66,-13241.34,EuroAcres
+euroacres,brno,20835.51,8116.49,EuroAcres
+euroacres,cambridge,-36552.62,-15855.05,EuroAcres
+euroacres,carlisle,-45383.27,-39181.72,EuroAcres
+euroacres,debrecen,41849.93,16266.91,EuroAcres
+euroacres,dijon,-21050.54,17210.23,EuroAcres
+euroacres,dover,-33094,-8393.43,EuroAcres
+euroacres,dresden,10736.84,-2272.21,EuroAcres
+euroacres,erfurt,1640.04,-2907.59,EuroAcres
+euroacres,gdansk,29238.89,-19316.54,EuroAcres
+euroacres,geneve,-19253.92,24178.87,EuroAcres
+euroacres,graz,15651.18,17378.43,EuroAcres
+euroacres,groningen,-15575.67,-13407.34,EuroAcres
+euroacres,klagenfurt,9493.05,20935.31,EuroAcres
+euroacres,krakow,35276.97,2484.68,EuroAcres
+euroacres,liverpool,-48257.83,-27903.5,EuroAcres
+euroacres,magdeburg,2821.92,-7369.27,EuroAcres
+euroacres,osnabruck,-7502.25,-10024.52,EuroAcres
+euroacres,pecs,29274.26,26899.38,EuroAcres
+euroacres,plymouth,-59728.61,-8371.09,EuroAcres
+euroacres,reims,-22571.38,5531.44,EuroAcres
+euroacres,swansea,-57296.5,-17440.87,EuroAcres
+euroacres,szeged,35893.56,24445.98,EuroAcres
+euroacres,torino,-12301.86,29352.99,EuroAcres
+euroacres,travemunde,4052.69,-18869.29,EuroAcres
+euroacres,verona,-1344.13,27990.42,EuroAcres
+euroacres,wien,20461.89,11877.5,EuroAcres
+euroacres,wroclaw,22438.78,-627.2,EuroAcres
+euroacres,zurich,-9330.18,14785.28,EuroAcres
+euroflow,antwerp,-21570.57,-6032.76,Euroflow Ports
+euroflow,liege,-17203.18,-1170.37,Euroflow Ports
+eurogoodies,berlin,9919.12,-10608.23,EuroGoodies
+eurogoodies,bijelo_polje,36568.99,41943.16,EuroGoodies
+eurogoodies,brussel,-22158.84,-2576.43,EuroGoodies
+eurogoodies,bystrica,32793.37,10644.44,EuroGoodies
+eurogoodies,cardiff,-53964.11,-14526.24,EuroGoodies
+eurogoodies,debrecen,41724.66,17524.66,EuroGoodies
+eurogoodies,dijon,-22291.67,16572.25,EuroGoodies
+eurogoodies,dortmund,-10645.53,-5839.48,EuroGoodies
+eurogoodies,dover,-33197.27,-7507.76,EuroGoodies
+eurogoodies,dusseldorf,-12497.95,-3949.94,EuroGoodies
+eurogoodies,edinburgh,-45192.09,-46910.88,EuroGoodies
+eurogoodies,glasgow,-50005.69,-48438.99,EuroGoodies
+eurogoodies,grimsby,-36273.34,-26724.62,EuroGoodies
+eurogoodies,groningen,-12087.66,-15383.54,EuroGoodies
+eurogoodies,innsbruck,2991.88,19856.13,EuroGoodies
+eurogoodies,kassel,-1971.32,-3198.55,EuroGoodies
+eurogoodies,klagenfurt,14158.04,23183.22,EuroGoodies
+eurogoodies,koln,-11889.07,-2044.93,EuroGoodies
+eurogoodies,koper,11034.67,29588,EuroGoodies
+eurogoodies,leipzig,7501.7,-3173.62,EuroGoodies
+eurogoodies,lille,-26698.55,-2282.08,EuroGoodies
+eurogoodies,liverpool,-48243.13,-28518.51,EuroGoodies
+eurogoodies,lodz,31659.89,-6006.98,EuroGoodies
+eurogoodies,lublin,43115.17,-4390.52,EuroGoodies
+eurogoodies,metz,-16377.5,7670.65,EuroGoodies
+eurogoodies,newcastle,-39586.7,-38674.35,EuroGoodies
+eurogoodies,niksic,32941.56,43186.04,EuroGoodies
+eurogoodies,olsztyn,35049.77,-17753.57,EuroGoodies
+eurogoodies,plymouth,-60083.51,-7665.55,EuroGoodies
+eurogoodies,podgorica,34904.84,45950.74,EuroGoodies
+eurogoodies,prague,14145.34,3609.78,EuroGoodies
+eurogoodies,reims,-24040.15,6280.4,EuroGoodies
+eurogoodies,rijeka,15913.52,29696.34,EuroGoodies
+eurogoodies,split,23062.79,39244.5,EuroGoodies
+eurogoodies,szczecin,15120.5,-15296.05,EuroGoodies
+eurogoodies,venezia,4852.05,30123.5,EuroGoodies
+eurogoodies,wien,20937.79,16120.14,EuroGoodies
+eurogoodies,wroclaw,23472.95,-1725.21,EuroGoodies
+eviksi,daugavpils,53847.66,-33462.55,Evikši ZS
+eviksi,liepaja,36557.34,-34697.56,Evikši ZS
+eviksi,riga,43947.19,-34432.68,Evikši ZS
+eviksi_a,liepaja,36584,-32228.96,Evikši ZS
+eviksi_a,valmiera,49436.54,-40412.11,Evikši ZS
+eviksi_a,ventspils,37001.02,-37300.8,Evikši ZS
+exomar,a_coruna,-84536.22,27007.28,Exomar
+exomar,ancona,10644.22,40996.19,Exomar
+exomar,bologna,3461.21,35093.55,Exomar
+exomar,burgos,-62021.88,37803.82,Exomar
+exomar,cordoba,-75029.97,60708.53,Exomar
+exomar,evora,-86766.84,54745.88,Exomar
+exomar,guarda,-82108.98,44184.64,Exomar
+exomar,olbia,-6631.27,55110.69,Exomar
+exomar,roma,6268.68,50070.76,Exomar
+exomar,taranto,26402.4,56943.7,Exomar
+fallow,cluj_napoca,50921,19255,Fallow Cargo
+fallow,istanbul,76883.99,46542.15,Fallow Cargo
+fallow,larissa,50606.27,61796.85,Fallow Cargo
+fallow,patras,48497.53,70155.34,Fallow Cargo
+fallow,podgorica,34817.18,46318.95,Fallow Cargo
+fallow,targu_mures,54057.21,20456.33,Fallow Cargo
+fallow,timisoara,41549.3,27120.62,Fallow Cargo
+fallow,vlore,37373.86,57244.77,Fallow Cargo
+fallow,zagreb,21158.33,27399.27,Fallow Cargo
+fallow,zenica,27730.97,36635.63,Fallow Cargo
+fattoria_f,napoli,18221.48,59974.21,Fattoria Felice
+fattoria_f,roma,9544.15,52353.74,Fattoria Felice
+fcp,berlin,12652.72,-9933.99,FCP
+fcp,brussel,-21754.01,-1958.12,FCP
+fcp,dusseldorf,-14072.95,-3901.11,FCP
+fcp,graz,19016.59,20969.67,FCP
+fcp,hannover,-2228.14,-9959.5,FCP
+fcp,leipzig,7008.9,-4154.05,FCP
+fcp,manchester,-45354.14,-27954.82,FCP
+fcp,olsztyn,34790.83,-17776.26,FCP
+fcp,poznan,22823.36,-9082.94,FCP
+fcp,torino,-12974.68,31048.82,FCP
+feldbinder,winsen,1089.23,-15015.8,Feldbinder
+feldbinder_t,winsen,1560.12,-15173.57,Feldbinder
+fintyre,tampere,39188.06,-61314.91,Finnish Tyres
+fintyre_ru,petersburg,63761.14,-58231.69,Финские шины
+fjallafeadi,akureyri,-61898.03,-103378.06,Fjallafæði hf
+fjallafeadi,husavik,-58313.55,-105122.74,Fjallafæði hf
+fjallafeadi,selfoss,-70531.16,-96328.28,Fjallafæði hf
+fjoste,borlange,17520.07,-54830.3,Fjoste
+fjoste,kajaani,47165.12,-79662.22,Fjoste
+fjoste,kokkola,36098.13,-75629.72,Fjoste
+fjoste,lulea,34433.7,-84473.43,Fjoste
+fjoste,mo_i_rana,14812.7,-87750.67,Fjoste
+fjoste,skelleftea,30821.05,-79611.33,Fjoste
+fjoste,tornio,38344.69,-86245.41,Fjoste
+fle,almeria,-62438.12,70382.64,FLE
+fle,barcelona,-39769.47,48729.01,FLE
+fle,bastia,-6659.82,45306.88,FLE
+fle,bodo,14390.04,-93268.39,FLE
+fle,brest,-55146.01,3189.87,FLE
+fle,bucuresti,61012.85,28997.93,FLE
+fle,calvi,-10154.09,46415.62,FLE
+fle,clermont,-29156.29,25412.99,FLE
+fle,cluj_napoca,51148.36,19061.91,FLE
+fle,dusseldorf,-13976.18,-5500.58,FLE
+fle,frankfurt,-8618.59,3285.89,FLE
+fle,istanbul,77490.01,48949.58,FLE
+fle,kobenhavn,8347.82,-26734.39,FLE
+fle,kristiansund,-2189.46,-70098.91,FLE
+fle,leipzig,6632.11,-4069.08,FLE
+fle,madrid,-63791.88,48402.57,FLE
+fle,malaga,-74148.52,68529.77,FLE
+fle,montpellier,-28407.51,37302.67,FLE
+fle,nantes,-47932.32,14502.56,FLE
+fle,nis,44977.24,39932.66,FLE
+fle,paris,-27550.84,4613.85,FLE
+fle,podgorica,34788.99,47101.21,FLE
+fle,skopje,45997.44,48544.29,FLE
+fle,sofia,51703.08,42218.16,FLE
+fle,stuttgart,-4648.14,11648.01,FLE
+fle,timisoara,42608.75,26605.67,FLE
+fle,toulouse,-40813.03,34908.1,FLE
+fle,tromso,24091.8,-112192.02,FLE
+freyr,aalborg,-465.59,-34873.83,Freyr
+freyr,bodo,17679.19,-94189.92,Freyr
+freyr,esbjerg,-4274.94,-28446.24,Freyr
+freyr,falun,20655.03,-56465.57,Freyr
+freyr,joensuu,57157.05,-69709.47,Freyr
+freyr,jonkoping,11950.38,-41921.78,Freyr
+freyr,lillehammer,3028.17,-61926.3,Freyr
+freyr,mikkeli,48622.39,-66093.9,Freyr
+freyr,trelleborg,11735.46,-26533.77,Freyr
+fui,catania,15778.68,72809.39,FUI SpA
+fui,catanzaro,22179.1,61093.12,FUI SpA
+fui,firenze,1759.17,40920.74,FUI SpA
+fui,olbia,-7989.96,57931.33,FUI SpA
+fui,roma,5011.91,48286.5,FUI SpA
+gallia_ferry,bilbao,-58477.16,32831.47,Gallia Ferries
+gallia_ferry,roscoff,-53578.99,3004.6,Gallia Ferries
+globeur,bayonne,-51420.96,33827.64,Globeur
+globeur,bordeaux,-47221.96,26799.43,Globeur
+globeur,bourges,-32096.97,17009.73,Globeur
+globeur,lehavre,-37202.9,1324.36,Globeur
+globeur,montpellier,-29908.56,36019.13,Globeur
+globeur,rennes,-46313.87,8641.21,Globeur
+gnt,alesund,-7222.23,-66857.51,GNT
+gnt,bastia,-7138.89,43894.53,GNT
+gnt,bergen,-10393.87,-55897.91,GNT
+gnt,daugavpils,53372.85,-31674,GNT
+gnt,helsingborg,9523.49,-30242.2,GNT
+gnt,jonkoping,14226.64,-39653.84,GNT
+gnt,kalmar,20342.95,-33904.48,GNT
+gnt,klaipeda,36739.78,-28593.44,GNT
+gnt,kristiansand,-5889.03,-42928.83,GNT
+gnt,panevezys,46542.12,-31062.22,GNT
+gnt,svolvaer,13476.76,-99797.9,GNT
+gnt,uppsala,23925.93,-51584.42,GNT
+gnt,valmiera,48644.21,-40685.05,GNT
+gnt,ventspils,37036.12,-38563.81,GNT
+gnt,vilnius,49692.95,-24310.73,GNT
+gomme_monde,bourges,-31810.67,16238.44,Gomme du Monde
+gomme_monde,clermont,-30560.71,24497.71,Gomme du Monde
+granoro,magdeburg,4737.61,-8218.11,Granoro
+granoro,rostock,7779.12,-20652.91,Granoro
+han_expo,hannover,-2291.94,-8039.57,Hannover Expo
+huerta,albacete,-58559.47,59257.04,Huerta del Mar Menor, S.L.
+huerta,beja,-88210.79,56722.74,Huerta del Mar Menor, S.L.
+huerta,el_ejido,-67813.32,69791.99,Huerta del Mar Menor, S.L.
+huerta,huelva,-82795.38,63832.98,Huerta del Mar Menor, S.L.
+huerta,murcia,-56931.75,66366.88,Huerta del Mar Menor, S.L.
+huerta,sevilla,-77336.52,61594.79,Huerta del Mar Menor, S.L.
+huerta,valencia,-51036.54,59897.96,Huerta del Mar Menor, S.L.
+huilant,ajaccio,-9876.43,48613.9,Huilant
+huilant,bordeaux,-45826.91,26418.63,Huilant
+huilant,lacq,-49250.22,36152.22,Huilant
+huilant,larochelle,-47103.86,19057.51,Huilant
+iberatomica,almaraz,-74484.32,49464.66,Iberatómica
+iberatomica,vandellos,-45728.71,50565.62,Iberatómica
+ibp,helsinki,47312.59,-56575.02,IBP
+ibp,mazeikiai,39364.68,-33030.2,IBP
+ibp,naantali,35657.59,-56040.76,IBP
+icaria,argostoli,42366.52,71364.65,Icaria
+icaria,athens,55894.34,69957.89,Icaria
+icaria,chania,57830.03,84814.28,Icaria
+icaria,chios,66235.23,66382.49,Icaria
+icaria,heraklion,66361.25,86352.06,Icaria
+icaria,kalamata,51326.11,76478.5,Icaria
+icaria,kavala,57438.79,52945.02,Icaria
+icaria,mitilini,65846.75,60861.57,Icaria
+icaria,rhodes,76440.92,78896.24,Icaria
+ika_bohag,a_coruna,-82442.45,27265.63,Ika Bohag
+ika_bohag,aalborg,17.86,-35694.73,Ika Bohag
+ika_bohag,aarhus,1300.95,-31164.61,Ika Bohag
+ika_bohag,ancona,10707.72,41000.1,Ika Bohag
+ika_bohag,bayonne,-51860.24,34094.77,Ika Bohag
+ika_bohag,beograd,40143.04,33553.6,Ika Bohag
+ika_bohag,bologna,-71.46,34841.24,Ika Bohag
+ika_bohag,bordeaux,-47988.52,27890.95,Ika Bohag
+ika_bohag,borlange,17396.8,-54242.12,Ika Bohag
+ika_bohag,brest,-56549.06,4315.55,Ika Bohag
+ika_bohag,bucuresti,61329.67,30854,Ika Bohag
+ika_bohag,catania,16291.68,76071.3,Ika Bohag
+ika_bohag,clermont,-29925.91,24420.77,Ika Bohag
+ika_bohag,dortmund,-10652.42,-7373.06,Ika Bohag
+ika_bohag,firenze,1447.85,38932.98,Ika Bohag
+ika_bohag,frankfurt,-6534.7,1723.62,Ika Bohag
+ika_bohag,groningen,-12583.66,-15815.49,Ika Bohag
+ika_bohag,hamar,5169.66,-57562.34,Ika Bohag
+ika_bohag,haparanda,37032.98,-86993.24,Ika Bohag
+ika_bohag,helsinki,43747.99,-56080.14,Ika Bohag
+ika_bohag,kalmar,19628.07,-34383.27,Ika Bohag
+ika_bohag,kiel,355.29,-21302.4,Ika Bohag
+ika_bohag,kuopio,48669.19,-70934.36,Ika Bohag
+ika_bohag,linkoping,18238.71,-43426.31,Ika Bohag
+ika_bohag,lisboa,-92127.48,47937.6,Ika Bohag
+ika_bohag,malmo,10359.27,-27123.63,Ika Bohag
+ika_bohag,milano,-7558.68,29920.81,Ika Bohag
+ika_bohag,montpellier,-28911.06,36268.86,Ika Bohag
+ika_bohag,munchen,3078.95,13845,Ika Bohag
+ika_bohag,murcia,-55352.93,64675.38,Ika Bohag
+ika_bohag,napoli,13443.5,55314.38,Ika Bohag
+ika_bohag,odense,1462.3,-26426.95,Ika Bohag
+ika_bohag,orebro,16337.29,-47078.91,Ika Bohag
+ika_bohag,oslo,1941.94,-53167.03,Ika Bohag
+ika_bohag,paris,-28165.09,5325.66,Ika Bohag
+ika_bohag,pescara,12772.51,47836.2,Ika Bohag
+ika_bohag,porto,-85251.81,36256.7,Ika Bohag
+ika_bohag,rennes,-48385.64,6336.4,Ika Bohag
+ika_bohag,reykjavik,-73677.33,-98360.18,Ika Bohag
+ika_bohag,rijeka,15467.8,29215.23,Ika Bohag
+ika_bohag,roma,6606.67,48740.85,Ika Bohag
+ika_bohag,sofia,50379.71,43793,Ika Bohag
+ika_bohag,stavanger,-10388.23,-48002.33,Ika Bohag
+ika_bohag,stockholm,24720.25,-47545.44,Ika Bohag
+ika_bohag,tampere,40877.89,-61647,Ika Bohag
+ika_bohag,umea,29048.27,-74330.2,Ika Bohag
+ika_bohag,uppsala,24054.45,-51573.53,Ika Bohag
+ika_bohag,valladolid,-68418.95,40080.04,Ika Bohag
+ika_bohag,vilnius,50478.66,-25100,Ika Bohag
+ika_ru,petersburg,61599,-57274.73,ИКА мебель
+imp_otel,calarasi,65699.29,31491.28,Oţel Impecabil
+imp_otel,craiova,53117.36,32584.19,Oţel Impecabil
+imp_otel,galati,66680.31,24246.74,Oţel Impecabil
+imp_otel,hunedoara,48444.3,25988.34,Oţel Impecabil
+imp_otel,iasi,65123.28,15977.25,Oţel Impecabil
+imp_otel,resita,44357.17,29536.93,Oţel Impecabil
+ini,bologna,4125.25,36053.41,Ini
+ini,catania,14636.15,74587.36,Ini
+ini,catanzaro,21997.25,67603.05,Ini
+ini,genova,-5526.86,36225.52,Ini
+ini,napoli,16792.95,57559.51,Ini
+ini,parma,-3372.59,32502.79,Ini
+ini,pescara,14949.04,49044.01,Ini
+ini,roma,8775.92,48714.37,Ini
+ini,suzzara,-473.68,31441.46,Ini
+ini,taranto,24693.38,56232.56,Ini
+itcc,bialystok,44175.22,-15230.72,ITCC
+itcc,dortmund,-10743.42,-6489.43,ITCC
+itcc,duisburg,-14058.27,-8317.98,ITCC
+itcc,dusseldorf,-13150.93,-4174.39,ITCC
+itcc,glasgow,-50276.88,-48178.52,ITCC
+itcc,kosice,39155.57,11288.2,ITCC
+itcc,linz,14366.32,14191.04,ITCC
+itcc,ljubljana,12771.44,24190.75,ITCC
+itcc,luxembourg,-16090.48,3145.57,ITCC
+itcc,maribor,18860.43,22899.76,ITCC
+itcc,osnabruck,-7669.8,-9480.31,ITCC
+itcc,ostrava,28222.75,5153.78,ITCC
+itcc,sheffield,-42988.45,-26734.3,ITCC
+itcc,skopje,44387.31,47807.63,ITCC
+itcc,szczecin,15042.4,-15121.03,ITCC
+itcc_scrap,amsterdam,-19639.41,-12572.49,ITCC
+itcc_scrap,banja_luka,29812.26,33254.68,ITCC
+itcc_scrap,koln,-12502.61,-1555.2,ITCC
+itcc_scrap,linz,14078.26,14153.48,ITCC
+itcc_scrap,osnabruck,-8213.76,-9630.16,ITCC
+itcc_scrap,zenica,28152.91,36991.09,ITCC
+jastuk,banja_luka,26752.66,33548.05,Jastuk
+jastuk,kragujevac,41640.94,36222.24,Jastuk
+jastuk,nis,45160.42,43939.84,Jastuk
+jastuk,tirana,37699.07,50899.86,Jastuk
+jastuk,tuzla,32296.2,34976.88,Jastuk
+kaarfor,ajaccio,-9641.04,47899.89,Kaarfor
+kaarfor,bastia,-7058.3,43685.32,Kaarfor
+kaarfor,bucuresti,60895.52,31410.8,Kaarfor
+kaarfor,budapest,32628.07,17854.59,Kaarfor
+kaarfor,cambridge,-36959.18,-16317.74,Kaarfor
+kaarfor,constanta,71819.3,30570.12,Kaarfor
+kaarfor,craiova,52690.34,33877.76,Kaarfor
+kaarfor,duisburg,-14574.23,-7567.73,Kaarfor
+kaarfor,edinburgh,-44963.16,-46847.71,Kaarfor
+kaarfor,edirne,65009.62,46825.04,Kaarfor
+kaarfor,hunedoara,49662.72,26305.77,Kaarfor
+kaarfor,iasi,65388.36,15530.75,Kaarfor
+kaarfor,kassel,-2345.41,-3350.21,Kaarfor
+kaarfor,kiel,1417.41,-20777,Kaarfor
+kaarfor,larochelle,-45688.81,20753.31,Kaarfor
+kaarfor,limoges,-37678.82,23515.34,Kaarfor
+kaarfor,lublin,43500.23,-4382.28,Kaarfor
+kaarfor,lyon,-24615.2,23859.86,Kaarfor
+kaarfor,magdeburg,4382.07,-7866.62,Kaarfor
+kaarfor,montpellier,-28969.21,36085.93,Kaarfor
+kaarfor,munchen,4311.81,13858.04,Kaarfor
+kaarfor,nantes,-48150.4,12859.64,Kaarfor
+kaarfor,nice,-16226.55,36833.21,Kaarfor
+kaarfor,ostrava,28248.21,5058.13,Kaarfor
+kaarfor,pitesti,56497.65,29521.63,Kaarfor
+kaarfor,poznan,22778.76,-9167.36,Kaarfor
+kaarfor,reims,-24167.5,6193.15,Kaarfor
+kaarfor,ruse,60439.63,35926.43,Kaarfor
+kaarfor,strasbourg,-11129.08,11546.33,Kaarfor
+kaarfor,swansea,-56917.16,-16855.29,Kaarfor
+kaarfor,targu_mures,54140.9,20147.66,Kaarfor
+kaarfor,verona,-29.26,29553.81,Kaarfor
+kamen_ru,vyborg,55599.5,-61339.8,Старый Камень
+kathode,akureyri,-61394.09,-104544.74,Kathode
+kathode,dusseldorf,-12484.24,-4667.08,Kathode
+kathode,eindhoven,-17933.07,-6533.38,Kathode
+kathode,geneve,-18760.91,23919.66,Kathode
+kathode,klagenfurt,14083.5,23219.89,Kathode
+kathode,munchen,3452.94,13616.59,Kathode
+kathode,narvik,21605.59,-102077.08,Kathode
+kathode,nurnberg,2666.7,6264.46,Kathode
+kathode,oulu,42547.17,-84216.25,Kathode
+kathode,zurich,-8904.85,17255.15,Kathode
+kisilverksmi,husavik,-57929.46,-106325.6,Kísilverksmiðja
+kivi,helsinki,45492.27,-57718.27,Vanha Kivi
+kivi,kotka,48288.62,-59229.29,Vanha Kivi
+kivi,riga,47089.07,-36975.33,Vanha Kivi
+kivi,tartu,48172.68,-47167.89,Vanha Kivi
+kivi,turku,38575.32,-57266.57,Vanha Kivi
+kivi,utena,48550.45,-29180.61,Vanha Kivi
+kivisydan,lappeenranta,53046.52,-61851.75,Kivisydän Betoni
+konstnr,gavle,22437.27,-55863.71,Konstnorr
+konstnr,oslo,1816.61,-53618.95,Konstnorr
+konstnr,stockholm,24564.89,-47803.45,Konstnorr
+konstnr_epw,selfoss,-66883.23,-96498.75,Konstnorr
+konstnr_hal,kiruna,27730.04,-98629.89,Konstnorr
+konstnr_hal,umea,29043.73,-75320.87,Konstnorr
+konstnr_hs,helsingborg,9574.39,-29771.76,Konstnorr
+konstnr_hs,linkoping,18529.65,-43402.86,Konstnorr
+konstnr_hs,malmo,10315.98,-27308.58,Konstnorr
+konstnr_hs,steinkjer,10723.5,-78475.2,Konstnorr
+konstnr_hs,trondheim,3838.54,-72871.77,Konstnorr
+konstnr_hs,vasteraas,21314.72,-50341.42,Konstnorr
+konstnr_wind,esbjerg,-4136.05,-32693.66,Konstnorr
+konstnr_wind,gedser,6024.02,-22683.8,Konstnorr
+konstnr_wind,honningsvag,34995.59,-120527.82,Konstnorr
+konstnr_wind,linkoping,17249.82,-44337.11,Konstnorr
+konstnr_wind,ostersund,15873.34,-67581.36,Konstnorr
+konstnr_wind,skelleftea,30639.57,-82066.95,Konstnorr
+konstnr_wind,tornio,39458.18,-86323.64,Konstnorr
+konstnr_wind,vaasa,34623.57,-71363.29,Konstnorr
+krone,werlte,-8940.7,-12835.88,Krone
+krone_t,werlte,-9336.65,-12542.96,Krone
+ladoga,turku,34538.21,-58029.72,Ladoga Auto
+ladoga_ru,kaliningrad,33084.79,-22979.25,Ладога авто
+ladoga_ru,petersburg,57414.68,-59099.9,Ладога авто
+larus,novo_mesto,16276.59,27727.43,Larus
+lateds,daugavpils,53112.66,-32767.86,Lateds
+lateds,valmiera,47753.7,-40768.73,Lateds
+lavish_food,a_coruna,-84066.7,27092.32,Lavish Foods
+lavish_food,badajoz,-80231.6,53252.73,Lavish Foods
+lavish_food,huelva,-83979.75,63499.54,Lavish Foods
+lavish_food,madrid,-65593.37,50928.63,Lavish Foods
+lavish_food,murcia,-58507.71,65582.38,Lavish Foods
+lefko,kalamata,50275.82,73478.31,Lefko Cotton
+lefko,larissa,51175.69,64245.86,Lefko Cotton
+lefko,thessaloniki,49541.37,54332.01,Lefko Cotton
+lefko,trikala,47398.93,62435.95,Lefko Cotton
+libellula,ancona,6596.23,38596.26,Libellula
+libellula,bologna,1324.39,33947.07,Libellula
+libellula,livorno,-417.98,39160.6,Libellula
+libellula,milano,-9119.15,28361.46,Libellula
+lintukai_hrv,ivalo,42890.67,-100751.86,Lintukainen Oy
+lintukai_hrv,jyvaskyla,43337.91,-68799.44,Lintukainen Oy
+lintukai_hrv,kuusamo,49017.5,-87951.91,Lintukainen Oy
+lintukai_hrv,tornio,36727.05,-88833.37,Lintukainen Oy
+lintukainen,ivalo,43352.31,-103985.69,Lintukainen Oy
+lintukainen,kotka,50722.32,-57654.09,Lintukainen Oy
+lintukainen,kouvola,48567.11,-60112.17,Lintukainen Oy
+lintukainen,kuusamo,48683.1,-90225.61,Lintukainen Oy
+lintukainen,lappeenranta,52878.94,-63507.19,Lintukainen Oy
+lintukainen,pori,34995.45,-60761.64,Lintukainen Oy
+lintukainen,rovaniemi,36858.53,-91858.59,Lintukainen Oy
+lintukainen,tallinn,46344.11,-51569.98,Lintukainen Oy
+lintukainen,tartu,51754.82,-47882.76,Lintukainen Oy
+lisette_log,ajaccio,-9838.07,48690.73,Lisette Logistics
+lisette_log,bordeaux,-46833.1,29833.26,Lisette Logistics
+lisette_log,larochelle,-47071.47,18959.93,Lisette Logistics
+lisette_log,lemans,-39974.62,9726.53,Lisette Logistics
+lisette_log,nice,-15427.37,37197.91,Lisette Logistics
+lisette_log,paris,-32011.33,4930.11,Lisette Logistics
+lisette_log,rennes,-46093.18,8528.54,Lisette Logistics
+lisette_log,roscoff,-53824.38,2982.65,Lisette Logistics
+lkwlog,brno,21940.33,9947.9,LkwLog GmbH
+lkwlog,calais,-30086.89,-4880.21,LkwLog GmbH
+lkwlog,dortmund,-11079.32,-6980.12,LkwLog GmbH
+lkwlog,dover,-33099.14,-7644.04,LkwLog GmbH
+lkwlog,duisburg,-14313.1,-6384.47,LkwLog GmbH
+lkwlog,eindhoven,-17988.1,-6722.3,LkwLog GmbH
+lkwlog,felixstowe,-31448.97,-13430.14,LkwLog GmbH
+lkwlog,frankfurt,-5300.18,2871.82,LkwLog GmbH
+lkwlog,gdansk,28444.18,-20960.96,LkwLog GmbH
+lkwlog,graz,18281.2,20644.39,LkwLog GmbH
+lkwlog,kiel,1418.84,-21750.44,LkwLog GmbH
+lkwlog,koln,-11716.44,-1927.93,LkwLog GmbH
+lkwlog,kosice,39500.23,10368.75,LkwLog GmbH
+lkwlog,lodz,31414.07,-6252.03,LkwLog GmbH
+lkwlog,lublin,43503.82,-4261.46,LkwLog GmbH
+lkwlog,luxembourg,-16203.05,3244.89,LkwLog GmbH
+lkwlog,magdeburg,4365.28,-8380.08,LkwLog GmbH
+lkwlog,manchester,-45417.36,-27718.39,LkwLog GmbH
+lkwlog,nurnberg,1834.22,7715.59,LkwLog GmbH
+lkwlog,osnabruck,-8141.02,-10215.27,LkwLog GmbH
+lkwlog,szeged,36811.9,24602.95,LkwLog GmbH
+lkwlog,venezia,5208.15,30046.02,LkwLog GmbH
+log_atlan,a_coruna,-84298.68,27298.87,Logística Atlântica
+log_atlan,albacete,-59038.9,57850.93,Logística Atlântica
+log_atlan,almeria,-62655.69,69615.08,Logística Atlântica
+log_atlan,bilbao,-57485.67,33966.84,Logística Atlântica
+log_atlan,leon,-70659.12,34843.98,Logística Atlântica
+log_atlan,lisboa,-90365.37,53157.57,Logística Atlântica
+log_atlan,porto,-85714.29,38419.61,Logística Atlântica
+log_atlan,salamanca,-72967.06,43878.48,Logística Atlântica
+log_atlan,sevilla,-78341.32,63443.3,Logística Atlântica
+lognstick,bucuresti,62385.66,30721.35,Log n Stick
+lognstick,galati,68024.78,22751.36,Log n Stick
+lognstick,hunedoara,49102.48,26419.1,Log n Stick
+lognstick,istanbul,74356.68,48304.56,Log n Stick
+lognstick,tekirdag,68803.84,49400.12,Log n Stick
+low_field,argostoli,41172.23,69707.27,Low Field
+low_field,constanta,70745.64,29532.22,Low Field
+low_field,edirne,64967,49929.84,Low Field
+low_field,galati,66251.86,25460.96,Low Field
+low_field,lamia,50572.45,65672.12,Low Field
+low_field,mitilini,66091.06,62747.95,Low Field
+low_field,mostar,29086.5,40727.33,Low Field
+low_field,patras,44959.39,72218.98,Low Field
+lvr,daugavpils,52850.99,-31324.66,Latvijas Vagonu Rūpnīca
+lvr,riga,44362.44,-37870.77,Latvijas Vagonu Rūpnīca
+marina,a_coruna,-81187.98,26785.79,Marina
+marina,ajaccio,-10435.1,48931.89,Marina
+marina,ancona,10159.39,39938.95,Marina
+marina,bari,24488.09,54298.44,Marina
+marina,bonifacio,-8552.49,52187.5,Marina
+marina,brest,-56436.24,5190.42,Marina
+marina,cagliari,-9592.14,64517.16,Marina
+marina,calvi,-10097.15,45690.23,Marina
+marina,catania,16892.75,74556.68,Marina
+marina,cernavoda,69219.36,29500.45,Marina
+marina,durres,35536.8,51940.49,Marina
+marina,esbjerg,-5134.81,-27718.72,Marina
+marina,genova,-9169.08,35128.26,Marina
+marina,helsinki,46352.74,-55395.6,Marina
+marina,kalamata,50752.16,77606.17,Marina
+marina,kavala,58074.61,52701.18,Marina
+marina,klaipeda,35890.8,-29215.46,Marina
+marina,kuopio,49787.76,-70845.22,Marina
+marina,larochelle,-46339.09,20428.7,Marina
+marina,lisboa,-92684.12,50746.51,Marina
+marina,marseille,-24033.65,39320.14,Marina
+marina,napoli,12501.28,56240.18,Marina
+marina,olbia,-8215.23,53164.58,Marina
+marina,olhao,-88929.96,62933.16,Marina
+marina,oslo,3043.94,-53748.96,Marina
+marina,parnu,44157.05,-44990.35,Marina
+marina,rhodes,77703.02,77031.08,Marina
+marina,riga,44208.78,-36894.52,Marina
+marina,rostock,5863.85,-18992.63,Marina
+marina,split,22745.33,41437.16,Marina
+marina,stockholm,24428.7,-49336.24,Marina
+marina,tallinn,44092.7,-51147.39,Marina
+marina,taranto,26286.23,58172.25,Marina
+marina,tekirdag,71317.62,49200.66,Marina
+marina,travemunde,2907.2,-19469.65,Marina
+marina,tromso,25208.48,-110584.36,Marina
+marina,valencia,-51349.64,57471.76,Marina
+marina,vigo,-84856.29,32938.72,Marina
+marina,zadar,18474,38306.36,Marina
+marmo,firenze,-117.04,41182.34,Marmo SpA
+marmo,livorno,-2371.16,36566.49,Marmo SpA
+marmo,olbia,-5875.24,57093.16,Marmo SpA
+marmo,palermo,9284.18,73579.18,Marmo SpA
+marmo,sassari,-10970.79,56810.07,Marmo SpA
+medas,argostoli,40493.12,70268.07,Medas
+medas,athens,56212.64,68051.12,Medas
+medas,thessaloniki,49089.52,55847.59,Medas
+metallis,ivalo,43340.64,-104073.12,Metallis
+metallis,kiruna,28086.75,-99130.96,Metallis
+metallis,narvik,23520.09,-102018.61,Metallis
+metallis,ostersund,14998.15,-71004.53,Metallis
+metallis,trondheim,3394.38,-73341.19,Metallis
+mjolnir_min,arvidsjaur,25349.82,-85000.57,Mjölnir Mining
+mjolnir_min,egilsstadir,-55118.71,-98416.23,Mjölnir Mining
+mjolnir_min,ivalo,44394.19,-104826.37,Mjölnir Mining
+mjolnir_min,joensuu,55743.89,-73339.19,Mjölnir Mining
+mjolnir_min,karesuando,31551.08,-102446.22,Mjölnir Mining
+mjolnir_min,lulea,32604.93,-84254.34,Mjölnir Mining
+mjolnir_min,tornio,38941.69,-87408.28,Mjölnir Mining
+ms_stein,blonduos,-65195.03,-105561.73,MS Stein
+ms_stein,hamar,4456.86,-57140.76,MS Stein
+ms_stein,kristiansand,-6400.25,-42387.83,MS Stein
+ms_stein,oslo,1671.51,-51171.68,MS Stein
+ms_stein,patreksfjord,-75809.94,-111142.12,MS Stein
+ms_stein,selfoss,-71156.61,-97398.75,MS Stein
+ms_stein,stavanger,-10734.39,-49428.89,MS Stein
+ms_stein,steinkjer,7153.07,-74206.07,MS Stein
+ms_stein,trondheim,4533.83,-70752.59,MS Stein
+muromec,pskov,56461.77,-42853.03,Муромец
+mvm_carriere,ajaccio,-9588.25,50507.74,MVM carrière
+mvm_carriere,bastia,-6992.52,46570.34,MVM carrière
+mvm_carriere,bordeaux,-49062.6,27125.14,MVM carrière
+mvm_carriere,lemans,-43593.29,10669.62,MVM carrière
+mvm_carriere,limoges,-40356.99,23062.87,MVM carrière
+mvm_carriere,montpellier,-27775.31,36264,MVM carrière
+mvm_carriere,nice,-13225.71,36826.3,MVM carrière
+mvm_carriere,porto_vecchi,-8213.25,51569.64,MVM carrière
+nbfc,aberdeen,-38730.11,-55010.03,NBFC
+nbfc,berlin,10603.64,-10950.7,NBFC
+nbfc,budapest,32780.64,18063.48,NBFC
+nbfc,calais,-30243.25,-4910.55,NBFC
+nbfc,liverpool,-48392.4,-28769.84,NBFC
+nbfc,london,-39250.06,-11555.62,NBFC
+nbfc,ostrava,28429.29,5180.43,NBFC
+nch,kouvola,49119.71,-60185.94,NCH
+nch,riga,45078.7,-37011.9,NCH
+nch,tallinn,46449.82,-51319.98,NCH
+nch,turku,36849.65,-56275.45,NCH
+nch,vilnius,50879.97,-25498.07,NCH
+nch_ru,petersburg,61515.01,-54820.64,НКХ
+nofeba,hamar,6407.55,-58227.29,NOFEBA
+nofeba,joensuu,56080.38,-71687.36,NOFEBA
+nofeba,kuopio,48353.52,-73679.82,NOFEBA
+nofeba,ornskoldsvik,25196.48,-69742.4,NOFEBA
+nord_crown,aalborg,2150.22,-36046.84,Nordic Crown
+nord_crown,aarhus,1336.18,-31395.66,Nordic Crown
+nord_crown,bergen,-10181.09,-57019.44,Nordic Crown
+nord_crown,kobenhavn,7825.97,-26901.8,Nordic Crown
+nord_crown,odense,1041.71,-25916.19,Nordic Crown
+nord_crown,orebro,16857.4,-48532.26,Nordic Crown
+nord_crown,ostersund,15664.39,-69642.12,Nordic Crown
+nord_crown,stavanger,-10563.3,-48197.42,Nordic Crown
+nord_crown,umea,29651.57,-75941.38,Nordic Crown
+nord_sten,jonkoping,12197.19,-39560.95,Nordic Stenbrott
+nord_sten,kalmar,20386.72,-38043.88,Nordic Stenbrott
+nord_sten,kiruna,27037.12,-98064,Nordic Stenbrott
+nord_sten,linkoping,17019.4,-45050.56,Nordic Stenbrott
+nord_sten,ostersund,16924.97,-70953.95,Nordic Stenbrott
+nord_sten,sundsvall,21812.2,-67343.99,Nordic Stenbrott
+nord_sten,vaxjo,15060.24,-34266.28,Nordic Stenbrott
+nordic_ports,bodo,15074.38,-94446.6,Associated Nordic Ports
+nordic_ports,mo_i_rana,13792.85,-87318.16,Associated Nordic Ports
+nordic_ports,ornskoldsvik,26353.15,-70577.18,Associated Nordic Ports
+nordic_ports,sundsvall,23618.34,-66257.17,Associated Nordic Ports
+nordic_ports,tornio,37907.05,-86091.4,Associated Nordic Ports
+nordic_ports,trondheim,3108.09,-73407.49,Associated Nordic Ports
+norr_food,andenes,19200.49,-108320.04,Norrfood
+norr_food,bodo,15440.99,-93665.55,Norrfood
+norr_food,falun,19006.77,-55706.38,Norrfood
+norr_food,gavle,22394.05,-55407.29,Norrfood
+norr_food,helsingborg,9748.04,-29971.92,Norrfood
+norr_food,jonkoping,14298.57,-39689.37,Norrfood
+norr_food,kalmar,20218.05,-34110.02,Norrfood
+norr_food,karlskrona,17221.81,-30797.43,Norrfood
+norr_food,kobenhavn,7472.11,-27977.15,Norrfood
+norr_food,linkoping,18350.59,-43542.51,Norrfood
+norr_food,odense,1547.32,-26232.4,Norrfood
+norr_food,oslo,1831.89,-53358.57,Norrfood
+norr_food,stockholm,25002.56,-47386.81,Norrfood
+norr_food,tromso,24514.24,-111689.46,Norrfood
+norr_food,trondheim,4527.11,-72358.82,Norrfood
+norr_food,uppsala,24019.75,-51750.21,Norrfood
+norr_food,vasteraas,20792,-50560.66,Norrfood
+norr_food,vaxjo,15764.53,-34985.83,Norrfood
+norrsken,aalborg,159.09,-35593.65,Norrsken
+norrsken,alta,34045.88,-113712.54,Norrsken
+norrsken,borlange,17267.17,-54092.52,Norrsken
+norrsken,falun,17493.9,-55660.7,Norrsken
+norrsken,goteborg,8325.34,-39502.06,Norrsken
+norrsken,hamar,6141.92,-57991.89,Norrsken
+norrsken,karlskrona,17134.7,-30916.15,Norrsken
+norrsken,karlstad,13194.74,-47713.97,Norrsken
+norrsken,malmo,11019.63,-27318.98,Norrsken
+norrsken,orebro,16940.9,-48657.47,Norrsken
+norrsken,stockholm,24660.74,-47984.23,Norrsken
+norse_rail,gavle,22517.25,-56322.29,Norse Rail
+norse_rail,kiruna,27402.18,-98752.18,Norse Rail
+norse_rail,narvik,21022.81,-100057.41,Norse Rail
+norse_rail,ostersund,15287.36,-69560.2,Norse Rail
+norse_rail,rovaniemi,40146.66,-90764.46,Norse Rail
+nos_pat,bourges,-35282.55,16009.88,Nos Pâturages
+nos_pat,clermont,-28252.78,25274.86,Nos Pâturages
+nos_pat,lehavre,-40411.62,5363.63,Nos Pâturages
+nos_pat,lleida,-46503.97,45051.52,Nos Pâturages
+nos_pat,pamplona,-55131.78,36902.66,Nos Pâturages
+nos_pat,salamanca,-73768.94,45819.11,Nos Pâturages
+nosko,klaipeda,36764.39,-28970.95,Noskonitta
+nosko,utena,51296.08,-29730.18,Noskonitta
+nosko,vilnius,49625.14,-24016.25,Noskonitta
+ns_chem,barcelona,-38917.67,47991.04,NS Chemicals
+ns_chem,chios,66548.36,67508.07,NS Chemicals
+ns_chem,kaunas,47570,-26732.11,NS Chemicals
+ns_chem,kristiansand,-5363.89,-42882.6,NS Chemicals
+ns_chem,malmo,10669.85,-27858.43,NS Chemicals
+ns_chem,pori,34384.86,-62352.09,NS Chemicals
+ns_chem,puertollano,-69829.51,59194.5,NS Chemicals
+ns_chem,riga,44711.71,-37143.27,NS Chemicals
+ns_chem,setubal,-91326.34,54042.96,NS Chemicals
+ns_chem,sines,-91575.95,56174.05,NS Chemicals
+ns_chem,stockholm,26249.81,-48904.95,NS Chemicals
+ns_chem_ru,luga,60204.59,-50376.04,НС Химия
+ns_chem_ru,volkhov,66130.86,-58657.59,НС Химия
+ns_oil,aalborg,1987.05,-36215.73,NS Oil
+ns_oil,amsterdam,-18888.72,-12161.08,NS Oil
+ns_oil,berlin,10312.66,-10922.41,NS Oil
+ns_oil,bilbao,-58728.01,33039.16,NS Oil
+ns_oil,brasov,57811.2,25538.69,NS Oil
+ns_oil,daugavpils,53502.42,-31304.5,NS Oil
+ns_oil,dresden,11047.79,-1855.55,NS Oil
+ns_oil,frankfurt,-5540.64,3206.38,NS Oil
+ns_oil,goteborg,6556.9,-41273.37,NS Oil
+ns_oil,hamburg,-1321.93,-15924.41,NS Oil
+ns_oil,istanbul,74698.22,48834.59,NS Oil
+ns_oil,kalmar,21042.74,-32915.92,NS Oil
+ns_oil,karlstad,13383.32,-47484.34,NS Oil
+ns_oil,klaipeda,35750.8,-29824.65,NS Oil
+ns_oil,kobenhavn,8840.21,-27976.34,NS Oil
+ns_oil,kokkola,36122.06,-75339.96,NS Oil
+ns_oil,kotka,49443.86,-57299.24,NS Oil
+ns_oil,madrid,-65581.41,49849.91,NS Oil
+ns_oil,ornskoldsvik,26235.21,-70765.03,NS Oil
+ns_oil,oslo,4973.78,-51973.82,NS Oil
+ns_oil,paldiski,42956.04,-49760.38,NS Oil
+ns_oil,reykjavik,-73510.43,-99753.75,NS Oil
+ns_oil,sines,-91434,56714.43,NS Oil
+ns_oil,stavanger,-11418.77,-49331.79,NS Oil
+ns_oil,sundsvall,22581.59,-65425.14,NS Oil
+ns_oil,tallinn,46243,-51536.09,NS Oil
+ns_oil,targu_mures,52854.92,20566.82,NS Oil
+ns_oil,timisoara,41518.39,27265.36,NS Oil
+ns_oil,tromso,24826.08,-111089.07,NS Oil
+ns_oil,vaasa,32523.97,-70468.73,NS Oil
+ns_oil,valmiera,46685.92,-39178.75,NS Oil
+ns_oil,ventspils,37849.86,-39747.46,NS Oil
+ns_oil,wien,22147.65,15989,NS Oil
+ns_oil,zurich,-9331.65,16244.64,NS Oil
+ns_oil_ru,kaliningrad,32894.96,-22868.26,НС Ойл
+ns_oil_ru,pskov,58279.93,-44636.62,НС Ойл
+ns_oil_ru,volkhov,65094.68,-58526.64,НС Ойл
+nucleon,alban,-26016.31,28965.94,Nucléon
+nucleon,cernavoda,70114.43,30239.75,Nucléon
+nucleon,civaux,-39007.7,18051.23,Nucléon
+nucleon,golfech,-40723.89,31396.43,Nucléon
+nucleon,kozloduy,52678.25,36223.47,Nucléon
+nucleon,laurent,-35660.95,13462.04,Nucléon
+nucleon,paluel,-33689.57,190.57,Nucléon
+nutri_molle,hamar,4868.3,-56700.98,Nutri Mølle
+ocean_sol,algeciras,-78727.44,70588.14,Ocean Solutions Group
+ocean_sol,athens,57444.64,70993.02,Ocean Solutions Group
+ocean_sol,gijon,-70059.06,28832.14,Ocean Solutions Group
+ocean_sol,kiel,1459.48,-22481.36,Ocean Solutions Group
+ocean_sol,mangalia,71710.8,33493.84,Ocean Solutions Group
+ocean_sol,ruse,60618.83,34919.82,Ocean Solutions Group
+ocean_sol,setubal,-91860.69,54832.09,Ocean Solutions Group
+ocean_sol,varna,70152.43,37086.9,Ocean Solutions Group
+ocean_sol,vigo,-84612.86,31931.34,Ocean Solutions Group
+onnelik,narva,51824.01,-52117.41,Õnnelik talu
+onnelik,parnu,43106.63,-46561.57,Õnnelik talu
+onnelik_a,parnu,46143.96,-44697.53,Õnnelik talu
+onnelik_a,tartu,49929.48,-47273.85,Õnnelik talu
+ortiz,barcelona,-38369.12,48215.39,Ortiz
+ortiz,lisboa,-90251.74,53159.8,Ortiz
+ortiz,valencia,-51878.73,59527.64,Ortiz
+ortiz,valladolid,-66420.9,41638.27,Ortiz
+ortiz,zaragoza,-53120.71,42810.53,Ortiz
+piac,beograd,34917.52,32859,PIAC
+piac,bologna,361.57,33981.52,PIAC
+piac,cassino,12074.62,52623.26,PIAC
+piac,kragujevac,40693.62,37170.79,PIAC
+piac,napoli,13789.87,55801.35,PIAC
+piac,parma,-4556.23,32454.75,PIAC
+pk_medved_ru,kaliningrad,34755.69,-22161.49,ПК Медведь
+pk_medved_ru,petersburg,55734.86,-54999.39,ПК Медведь
+pk_medved_ru,v_novgorod,63906.64,-51731.71,ПК Медведь
+pk_medved_ru,volkhov,65867.57,-59573.48,ПК Медведь
+polar_fish,aalborg,1010.61,-36206.52,Polar Fish
+polar_fish,alesund,-8618.02,-67160.95,Polar Fish
+polar_fish,alta,33873.85,-113864.84,Polar Fish
+polar_fish,bergen,-10175.05,-56956.3,Polar Fish
+polar_fish,goteborg,6580.17,-41366.86,Polar Fish
+polar_fish,honningsvag,37662.15,-120186.43,Polar Fish
+polar_fish,kuusamo,48978.39,-89242.16,Polar Fish
+polar_fish,stavanger,-10523.52,-47997.93,Polar Fish
+polar_fish,svolvaer,12707.66,-100556.89,Polar Fish
+polar_fish,umea,30289.26,-73459.31,Polar Fish
+polarislines,akureyri,-61239.23,-104099.57,Polaris Lines
+polarislines,bergen,-10509.58,-55222.71,Polaris Lines
+polarislines,esbjerg,-4928.32,-27602.35,Polaris Lines
+polarislines,frederikshv,2693.3,-38074.15,Polaris Lines
+polarislines,gedser,6199.95,-22014.99,Polaris Lines
+polarislines,goteborg,7339.96,-40359.48,Polaris Lines
+polarislines,helsinki,45064.76,-55500.64,Polaris Lines
+polarislines,hirtshals,1901.52,-38694.68,Polaris Lines
+polarislines,husavik,-58314.64,-105801.98,Polaris Lines
+polarislines,isafjordur,-70972.34,-112415.71,Polaris Lines
+polarislines,kapellskar,28092.42,-51175.4,Polaris Lines
+polarislines,karlskrona,17520.53,-29706.3,Polaris Lines
+polarislines,kiel,984.3,-22089.41,Polaris Lines
+polarislines,kokkola,35837.16,-74773.24,Polaris Lines
+polarislines,kristiansand,-5149.66,-43158.72,Polaris Lines
+polarislines,liepaja,35426.19,-33499.6,Polaris Lines
+polarislines,naantali,35064.09,-56299.45,Polaris Lines
+polarislines,nynashamn,25100.61,-46023.18,Polaris Lines
+polarislines,oslo,4600.36,-53446.8,Polaris Lines
+polarislines,paldiski,42525.07,-49979.96,Polaris Lines
+polarislines,stavanger,-11580.41,-48748.22,Polaris Lines
+polarislines,tallinn,44365.81,-51439.22,Polaris Lines
+polarislines,trelleborg,10637.27,-25861.46,Polaris Lines
+polarislines,vaasa,32560.43,-70882.6,Polaris Lines
+polarislines,ventspils,36713.03,-38909.21,Polaris Lines
+posped,birmingham,-46124.28,-20684.99,Posped
+posped,bratislava,24878.4,14607.75,Posped
+posped,bystrica,32624.43,10562.75,Posped
+posped,carlisle,-45676.7,-39795.5,Posped
+posped,katowice,30763.51,2227.98,Posped
+posped,linz,14694.73,13671.95,Posped
+posped,lodz,31633.15,-6202.8,Posped
+posped,london,-39053.06,-11849.78,Posped
+posped,lublin,43320.7,-4366.22,Posped
+posped,metz,-16191.25,7584.23,Posped
+posped,rotterdam,-20037.39,-9175.01,Posped
+posped,strasbourg,-10889.14,11453.7,Posped
+posped,swansea,-56627.01,-17032.76,Posped
+posped,szeged,36641.8,24773.7,Posped
+posped,verona,-155.71,29581,Posped
+posped,warszawa,36994.25,-9421.15,Posped
+pp_chimica,bologna,3436.72,32509.85,PP Chimica Italia
+pp_chimica,olbia,-9497.02,58483.64,PP Chimica Italia
+pp_chimica,roma,8693.66,53112.33,PP Chimica Italia
+pp_chimica,terni,6495.78,46575.7,PP Chimica Italia
+primel,amsterdam,-16765.48,-10914.24,Primel
+primel,bodo,15156.66,-93482.8,Primel
+primel,eindhoven,-16613,-6109.02,Primel
+primel,gavle,21895.98,-55796.32,Primel
+primel,groningen,-13955.04,-12356.67,Primel
+primel,helsingborg,9516.01,-29297.13,Primel
+primel,honningsvag,37344.77,-120416.25,Primel
+primel,kajaani,47295.51,-77075.76,Primel
+primel,lulea,34082.09,-85095.58,Primel
+primel,luxembourg,-17030.43,2760.93,Primel
+primel,odense,1425.3,-26211.87,Primel
+primel,uppsala,24000.85,-52146.84,Primel
+quadrelli,bari,22843.05,55732.76,Quadrelli SpA
+quadrelli,catania,15129.88,76495.49,Quadrelli SpA
+quadrelli,pescara,12358.19,48852.37,Quadrelli SpA
+quarry,bern,-16302.51,19770.49,Steinbruch
+quarry,cardiff,-52969.72,-16961.07,Steinbruch
+quarry,glasgow,-49801.46,-51579.01,Steinbruch
+quarry,graz,17886.62,19303.83,Steinbruch
+quarry,hannover,-599.94,-10066.19,Steinbruch
+quarry,innsbruck,1412.33,19002.4,Steinbruch
+quarry,katowice,32401.34,1320.31,Steinbruch
+quarry,liege,-19710.45,1418.61,Steinbruch
+quarry,lyon,-21170.39,26417.96,Steinbruch
+quarry,mannheim,-5359.84,7896.02,Steinbruch
+quarry,prague,11176.73,2388.25,Steinbruch
+quarry,reims,-21525.41,2872.18,Steinbruch
+quarry,salzburg,7572.39,19244.74,Steinbruch
+quarry,sheffield,-43443.45,-25504.48,Steinbruch
+quarry,strasbourg,-14590.83,13437.18,Steinbruch
+quarry,wroclaw,21965.36,1208.27,Steinbruch
+quarry,zurich,-4754.62,21013.8,Steinbruch
+radus,banja_luka,25723.74,32635.88,Radus
+radus,bijelo_polje,36687.86,42740.66,Radus
+radus,kouvola,49847,-60697.88,Radus
+radus,nis,46087.89,39698.34,Radus
+radus,tampere,38895.84,-60224.67,Radus
+radus,tartu,50010.45,-46468.04,Radus
+radus,tekirdag,68608.3,49101.61,Radus
+radus_ru,burgas,67682.74,40820.4,Радус
+radus_ru,kirishi,65561.45,-57030.41,Радус
+radus_ru,petersburg,62437.52,-57836.18,Радус
+radus_ru,pleven,56161.1,37314.31,Радус
+radus_ru,ruse,61888.88,34278.04,Радус
+radus_ru,sofia,52553.95,40730.3,Радус
+radus_ru,varna,69464.02,36112.15,Радус
+renar,andenes,19484.88,-109196.05,Renar Logistik
+renar,arvidsjaur,26511.97,-83557.84,Renar Logistik
+renar,calvi,-9672.09,45917.28,Renar Logistik
+renar,dombas,-157.83,-65285.28,Renar Logistik
+renar,honningsvag,37680.9,-119780.93,Renar Logistik
+renar,jyvaskyla,43536.04,-67790.55,Renar Logistik
+renar,karesuando,31940.17,-102337.55,Renar Logistik
+renar,kobenhavn,7530.68,-26734.06,Renar Logistik
+renar,kokkola,37482.97,-75090.41,Renar Logistik
+renar,kotka,48972.77,-57306.82,Renar Logistik
+renar,kristiansund,-3570.25,-70315.16,Renar Logistik
+renar,kuusamo,48882.56,-89313.8,Renar Logistik
+renar,lahti,45705.57,-60285.59,Renar Logistik
+renar,lillehammer,4378.86,-59081.81,Renar Logistik
+renar,lulea,31891.34,-86564,Renar Logistik
+renar,mikkeli,48782.87,-64841.32,Renar Logistik
+renar,narva,54032.47,-52356.54,Renar Logistik
+renar,oslo,4791.61,-51888.03,Renar Logistik
+renar,parnu,44534.69,-45618.9,Renar Logistik
+renar,skelleftea,29999.01,-80258.18,Renar Logistik
+renar,stavanger,-11444.99,-49454.55,Renar Logistik
+renar,steinkjer,6246.91,-75291.5,Renar Logistik
+renar,tallinn,43491.3,-49825.59,Renar Logistik
+renar,tampere,39199.58,-62731.42,Renar Logistik
+renar,tornio,38312.62,-87235.57,Renar Logistik
+renar,turku,36332.99,-56189.86,Renar Logistik
+renar,vasteraas,20887.85,-50423.37,Renar Logistik
+renar,vaxjo,16106.5,-34990.75,Renar Logistik
+renat,brasov,57948.43,24875.05,Renat
+renat,daugavpils,53130.5,-31538.08,Renat
+renat,helsinki,40648.49,-54536.04,Renat
+renat,leipzig,7437.06,-3024.35,Renat
+renat,pleven,57816.6,37284.93,Renat
+renat,resita,45838.41,29088.02,Renat
+renat,rezekne,54932.91,-36685.16,Renat
+renat,riga,44712.76,-36962.49,Renat
+renat,salzburg,9682.85,14366.2,Renat
+renat,siauliai,42922.16,-31033.11,Renat
+renat,tartu,50042.54,-46949.86,Renat
+renat,veli_tarnovo,60542.75,39627.16,Renat
+renor,dombas,-340.65,-65069.75,Renor
+renor,gavle,23794.44,-56287.14,Renor
+renor,kajaani,48382.25,-78813.44,Renor
+renor,karesuando,32402.29,-102380.59,Renor
+renor,karlstad,13915.71,-48255.64,Renor
+renor,kiruna,28171.92,-97897.75,Renor
+renor,kobenhavn,8504.59,-28431.14,Renor
+renor,kristiansund,-2905.98,-69916.23,Renor
+renor,mikkeli,48458.18,-64878.79,Renor
+renor,mo_i_rana,13947.29,-87760.49,Renor
+renor,olafsvik,-76156.87,-105619.31,Renor
+renor,ornskoldsvik,26525.57,-72062.57,Renor
+renor,reykjavik,-72492.75,-98675.88,Renor
+renor,skelleftea,30358.56,-80556.51,Renor
+rimaf,bitola,43120.93,52829.24,RIMAF
+rimaf,galati,65513.12,26411.66,RIMAF
+rimaf,iasi,63768.95,14956.18,RIMAF
+rimaf,tekirdag,65898.52,50887.12,RIMAF
+rock_eat_str,beograd,39610.16,31889.36,Rock Eater
+rock_eat_str,podgorica,33430.62,47233.89,Rock Eater
+rock_eat_str,skopje,41557.59,48981.62,Rock Eater
+rock_eater,argostoli,41215.32,70709.47,Rock Eater
+rock_eater,athens,58149.56,68808.36,Rock Eater
+rock_eater,bitola,47585.73,50897.31,Rock Eater
+rock_eater,brasov,58587.69,25044.15,Rock Eater
+rock_eater,burgas,67783.75,42272.64,Rock Eater
+rock_eater,constanta,71585.18,28828.44,Rock Eater
+rock_eater,galati,65941.46,24494.46,Rock Eater
+rock_eater,hunedoara,48797.77,25825.86,Rock Eater
+rock_eater,istanbul,71914.13,46141.72,Rock Eater
+rock_eater,kavala,59261.38,51806.09,Rock Eater
+rock_eater,kragujevac,36462.68,37455.44,Rock Eater
+rock_eater,lamia,49954.87,65276.84,Rock Eater
+rock_eater,pirdop,55149.75,40031.68,Rock Eater
+rock_eater,sofia,51078.66,40580.37,Rock Eater
+rock_eater,targu_mures,54343.13,19005.47,Rock Eater
+rock_eater,tekirdag,66726.9,50566.39,Rock Eater
+rock_eater,varna,66544.04,35219.59,Rock Eater
+rosmark,liepaja,35572.17,-33782.3,Rosmark
+rosmark,rezekne,55283.62,-36316.84,Rosmark
+rosmark,riga,45188.33,-37441.3,Rosmark
+rosmark_ru,kaliningrad,34378.75,-21784.08,Росмарк
+rosmark_ru,luga,60320.39,-50027.8,Росмарк
+rosmark_ru,vyborg,54386.81,-60346.48,Росмарк
+rt_log,a_coruna,-81759.37,26515.55,RT Log
+rt_log,barcelona,-38251.66,47698.84,RT Log
+rt_log,bern,-12682.79,20047.37,RT Log
+rt_log,cordoba,-75103.84,60814.24,RT Log
+rt_log,geneve,-17835.15,24235.36,RT Log
+rt_log,graz,18343.2,20717.45,RT Log
+rt_log,hamburg,-2675.85,-16530.61,RT Log
+rt_log,innsbruck,2450.82,19851.29,RT Log
+rt_log,koln,-11517.31,-1863.81,RT Log
+rt_log,linz,13593.64,14106.48,RT Log
+rt_log,madrid,-65066.35,49733.55,RT Log
+rt_log,nurnberg,1614.83,7851.23,RT Log
+rt_log,rostock,6122.27,-20072.2,RT Log
+rt_log,salzburg,9444.75,15706.22,RT Log
+rt_log,sevilla,-78951.48,63452.78,RT Log
+rt_log,travemunde,2519.41,-18706.62,RT Log
+rt_log,zaragoza,-50354.97,43471.93,RT Log
+rt_log,zurich,-9125.62,18303.69,RT Log
+rump,craiova,52154.25,33252.24,Rump
+sag_tre,lillehammer,3711.03,-58266.41,Sag & Tre
+sag_tre,oslo,1604.8,-50894.58,Sag & Tre
+sag_tre,steinkjer,6588.98,-75417.97,Sag & Tre
+sag_tre_pln,lillehammer,4609.8,-59084.37,Sag & Tre
+sag_tre_pln,steinkjer,6889.97,-75066.71,Sag & Tre
+sag_tre_pln,trondheim,4069.36,-72731.32,Sag & Tre
+sal,livorno,-1269.57,39172.71,S.A.L. S.R.L.
+sal,pescara,12685.71,49559.23,S.A.L. S.R.L.
+sal,sassari,-11294.58,58129.03,S.A.L. S.R.L.
+sal,terni,9800.48,44461.37,S.A.L. S.R.L.
+sal_fi,helsinki,43048.86,-56562.57,SAL
+sal_fi,ivalo,42309.96,-103719.98,SAL
+sal_fi,joensuu,54830.79,-72647.66,SAL
+sal_fi,kajaani,48485,-79306.69,SAL
+sal_fi,kouvola,48472.62,-60525.67,SAL
+sal_fi,kuopio,48597.6,-71114.43,SAL
+sal_fi,lappeenranta,53910.34,-62409.89,SAL
+sal_fi,oulu,42075.8,-83993.74,SAL
+sal_fi,pori,34445.48,-61103.99,SAL
+sanbuild_bas,koln,-12165.02,-1772.91,Sanbuilders
+sanbuild_bas,leipzig,6858.33,-2853.8,Sanbuilders
+sanbuild_bas,munchen,4638.75,14929.23,Sanbuilders
+sanbuild_bas,stuttgart,-4660.96,9685.59,Sanbuilders
+sanbuild_cem,aarhus,1343.68,-31185.39,Sanbuilders
+sanbuild_cem,dortmund,-10782.74,-6924.84,Sanbuilders
+sanbuild_cem,frankfurt,-6372.4,2821.89,Sanbuilders
+sanbuild_cem,hannover,-913.1,-9951.38,Sanbuilders
+sanbuild_cem,pristina,42586.55,45939.55,Sanbuilders
+sanbuild_cem,split,21465.08,39976.43,Sanbuilders
+sanbuild_cem,thessaloniki,52187.22,53874.82,Sanbuilders
+sanbuild_cem,tirana,39144.04,52662.71,Sanbuilders
+sanbuild_cem,tuzla,30329.98,33816.02,Sanbuilders
+sanbuild_hal,luxembourg,-15910.18,3735.96,Sanbuilders
+sanbuild_hms,arvidsjaur,24381.8,-86416.47,Sanbuilders
+sanbuild_hms,beograd,40515.54,33034.08,Sanbuilders
+sanbuild_hms,borgarnes,-71734.59,-102489.71,Sanbuilders
+sanbuild_hms,jyvaskyla,43641.01,-67437.79,Sanbuilders
+sanbuild_hms,mannheim,-7886.18,6794,Sanbuilders
+sanbuild_hms,narvik,20305.74,-101028.18,Sanbuilders
+sanbuild_hms,novi_sad,36665.75,28660.86,Sanbuilders
+sanbuild_hms,rovaniemi,39910.62,-90856.46,Sanbuilders
+sanbuild_hms,salzburg,10622.89,19840.53,Sanbuilders
+sanbuild_hms,skelleftea,30399.09,-80689.73,Sanbuilders
+sanbuild_win,berlin,11269.34,-11172.06,Sanbuilders
+sanbuild_win,groningen,-15672.05,-15650.34,Sanbuilders
+sanbuild_win,rotterdam,-23666.32,-7680.18,Sanbuilders
+sanbuilders,berlin,12669.11,-10196.39,Sanbuilders
+sanbuilders,bern,-11780.17,20997.95,Sanbuilders
+sanbuilders,birmingham,-46245.32,-20503.04,Sanbuilders
+sanbuilders,brno,22137.32,8890.69,Sanbuilders
+sanbuilders,brussel,-21441.75,-3216.6,Sanbuilders
+sanbuilders,debrecen,41634.56,17359.06,Sanbuilders
+sanbuilders,edinburgh,-45039.66,-47038.06,Sanbuilders
+sanbuilders,gdansk,28465.31,-20278.45,Sanbuilders
+sanbuilders,krakow,34819.92,2920.26,Sanbuilders
+sanbuilders,london,-39476.21,-11461.83,Sanbuilders
+sanbuilders,newcastle,-39667.76,-38591.38,Sanbuilders
+sanbuilders,nurnberg,2552.46,5673.24,Sanbuilders
+sanbuilders,salzburg,8692.86,15788.2,Sanbuilders
+sanbuilders,warszawa,37223.86,-9485.32,Sanbuilders
+scania_dlr,borlange,17957.55,-54402.89,Scania
+scania_dlr,firenze,1004.89,38964.99,Scania
+scania_dlr,hannover,-1244.14,-10340.61,Scania
+scania_dlr,lisboa,-90286.21,48819.07,Scania
+scania_dlr,manchester,-45678.88,-27892.35,Scania
+scania_dlr,milano,-5734.34,29146.36,Scania
+scania_dlr,oulu,41186.9,-81823.73,Scania
+scania_dlr,pitesti,56551.79,29842.69,Scania
+scania_dlr,stockholm,24541.29,-48165.11,Scania
+scania_dlr,tallinn,43471.62,-49966.56,Scania
+scania_dlr,zagreb,20213.98,27706.9,Scania
+scania_fac,sodertalje,23424.43,-46336.39,Scania
+scs_paper,beograd,39808.12,32046.26,SCS Paper
+scs_paper,calarasi,65807.72,31212.35,SCS Paper
+scs_paper,istanbul,76890.8,48017.88,SCS Paper
+scs_paper,madrid,-67267.22,50291.07,SCS Paper
+scs_paper,navia,-75112.26,28394.89,SCS Paper
+scs_paper,salamanca,-75079.91,42630.91,SCS Paper
+scs_paper,setubal,-91059.23,54258.88,SCS Paper
+scs_paper,zaragoza,-51085.39,44178.64,SCS Paper
+scs_paper,zenica,29439.21,34315.24,SCS Paper
+sellplan,antwerp,-21323.75,-6057.72,SellPlan
+sellplan,bern,-13634.9,19884.4,SellPlan
+sellplan,dresden,11596.94,-2390.8,SellPlan
+sellplan,erfurt,2518.84,-1731.79,SellPlan
+sellplan,geneve,-18062.25,23482.38,SellPlan
+sellplan,klagenfurt,15406.35,22503.01,SellPlan
+sellplan,koln,-12316.26,-1654.86,SellPlan
+sellplan,kosice,39546.41,10320.73,SellPlan
+sellplan,lodz,32177.95,-6210.91,SellPlan
+sellplan,london,-39283.6,-11743.47,SellPlan
+sellplan,luxembourg,-16519.61,3294.46,SellPlan
+sellplan,newcastle,-39694.71,-38795.63,SellPlan
+sellplan,nurnberg,2250.72,6589.85,SellPlan
+sellplan,olsztyn,34928.81,-17894.52,SellPlan
+sellplan,prague,14046.61,3729.85,SellPlan
+sellplan,rostock,7140.47,-18579.91,SellPlan
+sellplan,rotterdam,-18469.29,-9744.82,SellPlan
+sellplan,salzburg,8751.84,15642.89,SellPlan
+sellplan,sheffield,-42941.64,-26959.25,SellPlan
+sellplan,southampton,-46179.02,-7518.55,SellPlan
+sellplan,torino,-12741.62,31215.41,SellPlan
+sellplan,venezia,4892.07,29995.93,SellPlan
+sellplan,wien,20705.27,15893.75,SellPlan
+severoatm_ru,sosnovy_bor,54953.07,-54494.76,Североатом
+shuttle,alesund,-7464.33,-67279.46,Shuttle Cola
+shuttle,beograd,38206.83,30714.48,Shuttle Cola
+shuttle,bihac,21498.28,32572.39,Shuttle Cola
+shuttle,bremen,-5591.18,-13797.8,Shuttle Cola
+shuttle,burgos,-62313.18,38029.21,Shuttle Cola
+shuttle,cordoba,-72402.98,61327.93,Shuttle Cola
+shuttle,iasi,65499.78,15932.32,Shuttle Cola
+shuttle,ioannina,41690.52,60775.69,Shuttle Cola
+shuttle,liege,-16996.98,-457.77,Shuttle Cola
+shuttle,lisboa,-90102.64,48602.02,Shuttle Cola
+shuttle,madrid,-64167.23,46639.5,Shuttle Cola
+shuttle,malaga,-73778.98,68947.07,Shuttle Cola
+shuttle,murcia,-56258.29,65330.46,Shuttle Cola
+shuttle,novi_sad,35610.66,29807.94,Shuttle Cola
+shuttle,osijek,31440.9,28673.49,Shuttle Cola
+shuttle,podgorica,34625.32,45927.62,Shuttle Cola
+shuttle,salzburg,9071.41,16574.96,Shuttle Cola
+shuttle,sevilla,-77713.22,62069.92,Shuttle Cola
+shuttle,sofia,49706.69,41190.54,Shuttle Cola
+shuttle,timisoara,40386.85,25962.57,Shuttle Cola
+shuttle,vlore,37236.07,57016.98,Shuttle Cola
+shuttle,zadar,17480.44,36353.05,Shuttle Cola
+sirin,petersburg,59894.34,-53956.14,Сирин Эйр
+skoda,prague,15605.68,1777.54,Scout
+skog_paper,borlange,16755.89,-55605.94,Skog Paperworks
+skog_paper,gavle,24162.37,-55636.33,Skog Paperworks
+skog_paper,sundsvall,22994.53,-66157.95,Skog Paperworks
+skog_paper,trondheim,5069.15,-72002.15,Skog Paperworks
+slava,mostar,28076.07,40718.94,Slava Auto
+slava,osijek,31048.4,29625.32,Slava Auto
+slava,podgorica,33984.08,45877.63,Slava Auto
+slava,pristina,43056.21,44892.18,Slava Auto
+slava,tirana,38032.62,50963.2,Slava Auto
+slava,tuzla,31666.68,34304.93,Slava Auto
+slava,zagreb,20605.92,26872.41,Slava Auto
+spinelli,bilbao,-57552.74,34190.45,Spinelli
+spinelli,cassino,10646.91,52444.77,Spinelli
+spinelli,milano,-7338.21,27616.75,Spinelli
+spinelli,parma,-3885.26,33321.98,Spinelli
+spinelli,pitesti,56430.29,31872.12,Spinelli
+spinelli,valladolid,-66433.32,39715.19,Spinelli
+sporklift,bucuresti,61290.86,31608.3,Sporklift
+sporklift,cluj_napoca,51213.66,18360.97,Sporklift
+sporklift,karlovo,58320.39,42012.86,Sporklift
+sporklift,plovdiv,58603.08,47207.07,Sporklift
+st_roza_bg,burgas,67104.78,43213.16,Стоманена Роза
+st_roza_bg,pernik,48024.57,45676.6,Стоманена Роза
+st_roza_bg,pirdop,55659.54,41915.43,Стоманена Роза
+steinbr_str,dortmund,-10930.87,-6900.17,Steinbruch
+steinbr_str,erfurt,1298.13,-2837,Steinbruch
+steinbr_str,graz,17886.38,21268.59,Steinbruch
+steinbr_str,magdeburg,4432.51,-9151.69,Steinbruch
+steinbr_str,munchen,4847.8,13784.46,Steinbruch
+stokes,aberdeen,-38604.43,-54859.27,Stokes
+stokes,amsterdam,-18892.43,-11697.54,Stokes
+stokes,bystrica,32840.37,10699.4,Stokes
+stokes,calais,-29899.3,-4903.5,Stokes
+stokes,cardiff,-53855.23,-14690.66,Stokes
+stokes,dijon,-22297.02,16739.36,Stokes
+stokes,erfurt,2624.42,-2534.63,Stokes
+stokes,groningen,-12033.97,-15315.62,Stokes
+stokes,katowice,30903.49,2317.7,Stokes
+stokes,maribor,18916.17,23190.67,Stokes
+stokes,plymouth,-59664.54,-7822.62,Stokes
+stokes,poznan,22655.58,-9184.4,Stokes
+stokes,pristina,42196.05,43540.47,Stokes
+stokes,rijeka,16271.2,30300.33,Stokes
+stokes,stuttgart,-3760.94,10178.16,Stokes
+stokes,tirana,37903.68,50806.65,Stokes
+stokes,tuzla,30724.64,34419.51,Stokes
+stokes,warszawa,36987.45,-9275.25,Stokes
+stokes,wien,21055.73,16630.19,Stokes
+stokes,zurich,-9545.39,18505.96,Stokes
+stormarka,egilsstadir,-54821.42,-97678.61,Stórmarkaður
+stormarka,hofn,-58824.25,-93322.97,Stórmarkaður
+stormarka,holmavik,-67985.9,-107700.83,Stórmarkaður
+stormarka,keflavik,-75792.65,-99148.14,Stórmarkaður
+stronghold,amsterdam,-19471.21,-12616.71,Stronghold
+subse,bijelo_polje,36330.11,42123.82,Subse
+subse,bitola,45684.8,52207.08,Subse
+subse,brasov,57800.59,23168.92,Subse
+subse,brest,-54124.69,5887.02,Subse
+subse,clermont,-28526.93,25749.5,Subse
+subse,edirne,65199.84,46725.1,Subse
+subse,galati,64598.77,26674.29,Subse
+subse,larissa,50437.63,62836.15,Subse
+subse,nantes,-45221.54,13808.36,Subse
+subse,osijek,32350.48,28646.03,Subse
+subse,skopje,43924.27,48633.21,Subse
+subse,sofia,50801.91,42271.07,Subse
+subse,veli_tarnovo,60862.93,38006.38,Subse
+suikersmij,groningen,-13903.14,-15741.46,Suikersmij
+supercesta,albacete,-58989.83,58567.75,SuperCesta
+supercesta,badajoz,-82879.53,53330,SuperCesta
+supercesta,sevilla,-81531.89,62139.15,SuperCesta
+supercesta,zaragoza,-53644.34,44679.02,SuperCesta
+suprema,jyvaskyla,43911.11,-66692.42,Suprema
+suprema,kaunas,45951.96,-24629.43,Suprema
+suprema,kokkola,37348.07,-74961.25,Suprema
+suprema,kuusamo,49463.91,-89250.04,Suprema
+suprema,lahti,45393.21,-60162.73,Suprema
+suprema,lappeenranta,52307.35,-62967.77,Suprema
+suprema,mikkeli,50187.9,-64905.2,Suprema
+suprema,oulu,41499.32,-82458.66,Suprema
+suprema,panevezys,46041.88,-29760.22,Suprema
+suprema,parnu,44854.88,-45129.01,Suprema
+suprema,rezekne,55158.25,-35772.17,Suprema
+suprema,rovaniemi,41231.83,-91969.29,Suprema
+suprema,tampere,41774.01,-62124.47,Suprema
+suprema,tartu,51770.86,-46513.93,Suprema
+suprema_ru,kaliningrad,35471.34,-23520.65,Супрема
+suprema_ru,pskov,55961.95,-43540.05,Супрема
+suprema_ru,volkhov,66115.75,-58457.45,Супрема
+sygomidi,chania,58917.97,84820.7,Συγκομιδή
+sygomidi,trikala,46335.86,62191.64,Συγκομιδή
+syllurgy,banja_luka,25794.5,35397.96,Syllurgy
+syllurgy,beograd,42606.67,32983.89,Syllurgy
+syllurgy,bihac,21519.89,32680.79,Syllurgy
+syllurgy,kragujevac,40881.81,37009.64,Syllurgy
+syllurgy,nis,44123.49,41119.24,Syllurgy
+syllurgy,thessaloniki,51154.44,54480.9,Syllurgy
+syllurgy,zenica,28460.12,35734.59,Syllurgy
+syschema,beograd,37873.61,34709.07,SysChema
+syschema,kavala,60085.41,51664.12,SysChema
+syschema,osijek,31146.31,28545.38,SysChema
+syschema,tuzla,31419.92,34163.81,SysChema
+tdc_auto,amsterdam,-19049.4,-12480.4,TDC Auto Terminal
+tdc_auto,bremen,-4909.75,-16864.98,TDC Auto Terminal
+tdc_auto,koper,11184.12,29550.38,TDC Auto Terminal
+tdc_auto,port_sagunt,-50325.46,56102.48,TDC Auto Terminal
+tdc_auto,santander,-61844.43,32116.28,TDC Auto Terminal
+tdc_auto,tarragona,-43194.04,49324.96,TDC Auto Terminal
+tdc_auto,vigo,-85004.71,32930.01,TDC Auto Terminal
+te_logistica,cagliari,-10038.2,63434.45,TE Logistica
+te_logistica,firenze,1375.93,39190.71,TE Logistica
+te_logistica,messina,18705.25,70687.57,TE Logistica
+te_logistica,napoli,14377.65,54686.71,TE Logistica
+te_logistica,parma,-3028.82,33536.4,TE Logistica
+te_logistica,sassari,-10962.41,55448.91,TE Logistica
+tesore_gust,firenze,898.88,41060.23,Tesoro Gustoso
+tesore_gust,milano,-8467.82,28887.62,Tesoro Gustoso
+tesore_gust,napoli,14254.43,54687.48,Tesoro Gustoso
+tesore_gust,parma,-2583.45,33890.48,Tesoro Gustoso
+tesore_gust,roma,7828.91,48727.42,Tesoro Gustoso
+timberturtle,brasov,60536.13,22795.28,Timber Turtle
+timberturtle,hunedoara,49842.66,23737.72,Timber Turtle
+timberturtle,kragujevac,45520.75,36208.27,Timber Turtle
+tm_istanbul,istanbul,77025.95,46748.63,Trade Market Istanbul
+tqg,aarhus,1539.89,-30084.05,TQG
+tqg,ivalo,43238.79,-104749.73,TQG
+tqg,jonkoping,15658.88,-42158.8,TQG
+tqg,karlstad,13755.46,-49138.41,TQG
+tqg,lappeenranta,51070.75,-62224.73,TQG
+tqg,lillehammer,3912.16,-58891.92,TQG
+tqg,ostersund,17406.18,-72499.77,TQG
+tqg,umea,30362.39,-74958.35,TQG
+tradeaux,ajaccio,-9677.16,48281.56,Tradeaux
+tradeaux,brest,-56742.67,3987.3,Tradeaux
+tradeaux,budapest,32634.68,18117.15,Tradeaux
+tradeaux,clermont,-30335.56,24759.68,Tradeaux
+tradeaux,dusseldorf,-12444.84,-4070.97,Tradeaux
+tradeaux,felixstowe,-31552.1,-13737.87,Tradeaux
+tradeaux,grimsby,-36623.29,-26567.47,Tradeaux
+tradeaux,hannover,-589.33,-9272.23,Tradeaux
+tradeaux,kassel,-2084.77,-3242.28,Tradeaux
+tradeaux,klagenfurt,15324.72,22709.58,Tradeaux
+tradeaux,krakow,34368.92,3197.67,Tradeaux
+tradeaux,lille,-26622.45,-2356.69,Tradeaux
+tradeaux,lyon,-22423.64,25867.34,Tradeaux
+tradeaux,nice,-15571.05,37273.81,Tradeaux
+tradeaux,olsztyn,34854.59,-17649.64,Tradeaux
+tradeaux,paris,-28771.28,4777.66,Tradeaux
+tradeaux,pecs,29109.77,26345.65,Tradeaux
+tradeaux,prague,14633.36,3813.66,Tradeaux
+tradeaux,toulouse,-38890.97,35555.44,Tradeaux
+trainfoundry,karlovo,57580.64,42250.62,Train Foundry
+trainfoundry,resita,45590.47,28104.1,Train Foundry
+trainfoundry,zagreb,22077.08,26681.73,Train Foundry
+trainfoundry,zaragoza,-50340.71,44427.42,Train Foundry
+trameri,brno,21908.06,9850.66,Trameri
+trameri,budapest,32378.04,17592.69,Trameri
+trameri,carlisle,-45854.61,-39678.91,Trameri
+trameri,dresden,11212.13,-1609.86,Trameri
+trameri,innsbruck,3222.05,19564.23,Trameri
+trameri,joensuu,55473,-73141.21,Trameri
+trameri,klagenfurt,15549.64,22881.2,Trameri
+trameri,krakow,34490.1,2924.31,Trameri
+trameri,lille,-26400.68,-2337.12,Trameri
+trameri,liverpool,-48548.59,-28783.02,Trameri
+trameri,lyon,-22765.27,25798.11,Trameri
+trameri,plymouth,-59883.72,-7867.09,Trameri
+trameri,strasbourg,-10937.67,11547.39,Trameri
+trameri,swansea,-56541.8,-16939.35,Trameri
+trameri,szeged,37058.98,24706.98,Trameri
+trameri,vaasa,35238.52,-70686.58,Trameri
+trameri,warszawa,37574.24,-8993.24,Trameri
+trameri,wroclaw,23605.51,-1805.53,Trameri
+trans_cab,algeciras,-80505.33,69508.71,Transportes Caballería
+trans_cab,barcelona,-38515.87,48505.39,Transportes Caballería
+trans_cab,lisboa,-89947.8,48684.97,Transportes Caballería
+trans_cab,madrid,-65922.9,51029.07,Transportes Caballería
+trans_cab,murcia,-56401.09,63958.75,Transportes Caballería
+trans_cab,santander,-62008.83,31993.38,Transportes Caballería
+trans_cab,valladolid,-66923.62,39728.52,Transportes Caballería
+trans_cab,vigo,-82491.21,33948.59,Transportes Caballería
+transinet,bialystok,44247.96,-15095.84,TransiNet
+transinet,brussel,-22046.18,-2342.17,TransiNet
+transinet,cambridge,-36914.38,-16235.43,TransiNet
+transinet,debrecen,41715.18,17293.29,TransiNet
+transinet,frankfurt,-6696.43,1779.34,TransiNet
+transinet,kassel,-3479.6,-3867.13,TransiNet
+transinet,mannheim,-7868.66,6663.2,TransiNet
+transinet,munchen,4376.13,13970.39,TransiNet
+transinet,ostrava,27978.39,5289.71,TransiNet
+transinet,sheffield,-42701.51,-26649.29,TransiNet
+transinet,southampton,-46307.52,-7676.43,TransiNet
+transinet,szczecin,15004.42,-15255.7,TransiNet
+transinet,torino,-12960.45,31169.5,TransiNet
+tras_med,bari,23110.48,54885.55,Trasporti Mediterraneo
+tras_med,cagliari,-9296.91,62767.82,Trasporti Mediterraneo
+tras_med,catania,16601.58,76102.47,Trasporti Mediterraneo
+tras_med,genova,-8254.13,35261.51,Trasporti Mediterraneo
+tras_med,roma,6538.16,50053.07,Trasporti Mediterraneo
+tree_et,a_coruna,-77783.31,26628.59,Tree-ET
+tree_et,aberdeen,-39511.3,-55407.49,Tree-ET
+tree_et,bern,-13170.61,22698.68,Tree-ET
+tree_et,bialystok,45148.31,-14433.2,Tree-ET
+tree_et,birmingham,-45578.99,-20062.05,Tree-ET
+tree_et,bratislava,24669.07,12097.51,Tree-ET
+tree_et,burgos,-61453.18,38211.8,Tree-ET
+tree_et,bystrica,32642.24,9369.01,Tree-ET
+tree_et,felixstowe,-31584.93,-14654.05,Tree-ET
+tree_et,graz,17018.15,18343.62,Tree-ET
+tree_et,katowice,30375.96,2690.89,Tree-ET
+tree_et,leipzig,4825.29,-4928.62,Tree-ET
+tree_et,liege,-17099.24,787.43,Tree-ET
+tree_et,manchester,-46229.64,-28192.84,Tree-ET
+tree_et,mannheim,-6306.43,7558.34,Tree-ET
+tree_et,metz,-17436.96,6829.28,Tree-ET
+tree_et,nurnberg,1082.48,5195.95,Tree-ET
+tree_et,olsztyn,34667.83,-17078.55,Tree-ET
+tree_et,poznan,24078.71,-10186.34,Tree-ET
+tree_et,salzburg,7525.69,18651.16,Tree-ET
+tree_et,soria,-59186,41758.73,Tree-ET
+tree_et,southampton,-46942.09,-8129.35,Tree-ET
+tree_et,teruel,-55481.02,52254.62,Tree-ET
+tree_et_log,klagenfurt,9588.48,22482.76,Tree-ET
+ts_atlas,algeciras,-79198.03,70959.97,TS Atlas
+ts_atlas,barcelona,-37452.32,48008.05,TS Atlas
+ts_atlas,bilbao,-57559.61,32722.47,TS Atlas
+ts_atlas,gijon,-70508.48,28526.7,TS Atlas
+ts_atlas,lisboa,-92470.51,50757.38,TS Atlas
+ts_atlas,malaga,-72357.76,69236.02,TS Atlas
+ts_atlas,porto,-86394.15,36906.92,TS Atlas
+ts_atlas,sines,-92146.77,56924.35,TS Atlas
+ts_atlas,tarragona,-42872.98,49327.95,TS Atlas
+ts_atlas,valencia,-51078.25,56873.23,TS Atlas
+ts_atlas,vigo,-84558.43,32144.59,TS Atlas
+ttk_bg,plovdiv,58471.49,47079.88,ТТК
+ttk_bg,sofia,51551.84,42590.61,ТТК
+ttk_bg,varna,70008.6,36977.79,ТТК
+ukko,loviisa,47800.61,-57067.5,UKKO Voima
+ukko,olkiluoto,34206.1,-60191.4,UKKO Voima
+vainamoi_bas,jyvaskyla,45328.59,-67111.22,Väinämöinen Oy
+vainamoi_fla,kuusamo,49189.91,-89752.41,Väinämöinen Oy
+vainamoi_hal,oulu,41118.78,-82594.39,Väinämöinen Oy
+vesna,banja_luka,26273.58,33147.74,Vesna
+vesna,beograd,42042.12,30213.54,Vesna
+vesna,bihac,21330.09,33039.1,Vesna
+vesna_mill,bitola,46687.18,51232.67,Vesna
+vesna_mill,novi_sad,35096.44,27521.35,Vesna
+vikingabyli,blonduos,-64138.17,-103443.87,Víkingabýli
+vikingabyli,borgarnes,-71832.57,-103283.8,Víkingabýli
+vikingabyli,hofn,-58572.23,-93918.73,Víkingabýli
+vikingabyli,reykjavik,-71314.08,-99013.58,Víkingabýli
+vikingabyli,selfoss,-69955.32,-97711.74,Víkingabýli
+vikingabyli,thorshofn,-54197.15,-102146.48,Víkingabýli
+viljo_paper,kouvola,49538.03,-59434.9,Viljo paperitehdas Oy
+viljo_paper,kuopio,49775.22,-72673.05,Viljo paperitehdas Oy
+viljo_paper,lappeenranta,53052.03,-63211.04,Viljo paperitehdas Oy
+viljo_paper,tampere,39005.24,-61000.89,Viljo paperitehdas Oy
+villco,athens,57395.98,68590.97,Villco
+villco,beograd,37865.28,32316,Villco
+villco,nis,45076.73,39432.37,Villco
+villco,novi_sad,36514.47,28543.41,Villco
+villco,pristina,42350.45,43820.94,Villco
+villco,sarajevo,29525.5,39140.53,Villco
+villco,skopje,43218.67,47193.79,Villco
+villco_mkt,bijelo_polje,36632.45,41824.63,Villco
+villco_mkt,heraklion,66160.5,85640.43,Villco
+villco_mkt,ioannina,42382.08,62262.2,Villco
+villco_mkt,kalamata,50614.4,76457.55,Villco
+villco_mkt,kavala,58685.41,52016.79,Villco
+villco_mkt,larissa,49523.95,61658.48,Villco
+villco_mkt,ljubljana,15089.31,25784.03,Villco
+villco_mkt,mitilini,66051.44,60697.33,Villco
+villco_mkt,novi_sad,36806.98,29724.78,Villco
+villco_mkt,osijek,31316.79,28465.03,Villco
+villco_mkt,trikala,47250.09,62580.19,Villco
+villco_mkt,zagreb,22081.89,26814.68,Villco
+villco_mkt,zenica,27657.37,36659.67,Villco
+viln_paper,vilnius,48238.45,-24574.59,Vilniaus Popieriaus Fabrikas
+vitas_pwr,aalborg,2164.66,-36124.24,Vitas Power
+vitas_pwr,bilbao,-58499.05,32755.14,Vitas Power
+vitas_pwr,ciudad_real,-66520.42,56720.59,Vitas Power
+vitas_pwr,esbjerg,-3946.7,-27165.02,Vitas Power
+vitas_pwr,jyvaskyla,43673.59,-66100.45,Vitas Power
+vitas_pwr,leon,-71973.83,35363.14,Vitas Power
+vitas_pwr,magdeburg,4754.04,-8477.46,Vitas Power
+vitas_pwr,pamplona,-53581.59,38793.78,Vitas Power
+vitas_pwr,rostock,6692.25,-20556.54,Vitas Power
+vitas_pwr,taranto,26304.66,56980.98,Vitas Power
+vitas_pwr_co,almeria,-65345.88,66757.33,Vitas Power
+vitas_pwr_co,beograd,40804.95,28976.62,Vitas Power
+vitas_pwr_co,burgos,-65072.59,36178.82,Vitas Power
+vitas_pwr_co,salamanca,-74493.95,41231.47,Vitas Power
+vitas_pwr_co,sevilla,-75271.55,64056.43,Vitas Power
+vitas_pwr_co,sines,-91890.08,58014.5,Vitas Power
+voitureux,lehavre,-35923.97,1315.8,Voitureux
+voitureux,paris,-32232.71,4921.46,Voitureux
+voitureux,rennes,-48350.34,10211.27,Voitureux
+volvo_dlr,albacete,-58802.61,57820.67,Volvo Trucks
+volvo_dlr,brasov,57787.27,25212.76,Volvo Trucks
+volvo_dlr,goteborg,8565.45,-39503.11,Volvo Trucks
+volvo_dlr,joensuu,54848.52,-72734.76,Volvo Trucks
+volvo_dlr,lillehammer,4269.47,-59504.35,Volvo Trucks
+volvo_dlr,limoges,-37385.27,23738.49,Volvo Trucks
+volvo_dlr,london,-39435.07,-11737.44,Volvo Trucks
+volvo_dlr,luxembourg,-16031.74,2954.07,Volvo Trucks
+volvo_dlr,malaga,-74549.04,67156.17,Volvo Trucks
+volvo_dlr,napoli,14512.35,54649.37,Volvo Trucks
+volvo_dlr,nurnberg,2494.29,6708.52,Volvo Trucks
+volvo_dlr,plovdiv,58703.04,47110.61,Volvo Trucks
+volvo_dlr,vilnius,51247.38,-24700.66,Volvo Trucks
+volvo_fac,goteborg,7311.52,-42010.08,Volvo Trucks
+vpc,goteborg,6604.07,-41543.6,VPC
+wgcc,aarhus,1546.21,-30412.67,WGCC
+wgcc,alesund,-7042.58,-66841.51,WGCC
+wgcc,antwerp,-22532.38,-6807.12,WGCC
+wgcc,bratislava,24480.89,14774.97,WGCC
+wgcc,brussel,-22253.82,-1633.48,WGCC
+wgcc,frankfurt,-7788.04,3174.55,WGCC
+wgcc,gdansk,28238.47,-20249,WGCC
+wgcc,glasgow,-50063.54,-48166.15,WGCC
+wgcc,grimsby,-36353.95,-26500.8,WGCC
+wgcc,kokkola,35969.4,-75157.21,WGCC
+wgcc,kuopio,49197.05,-73980.83,WGCC
+wgcc,lulea,34435.65,-84390.13,WGCC
+wgcc,manchester,-45517.32,-27865.01,WGCC
+wgcc,mannheim,-8193.47,5233.77,WGCC
+wgcc,oulu,40617.55,-82245.48,WGCC
+wgcc,strasbourg,-10861.29,11535.03,WGCC
+wgcc,sundsvall,24262.85,-67286.23,WGCC
+wilnet_trans,lemans,-39594.36,9731.01,Wilnet Transport
+wilnet_trans,limoges,-37373.48,23769.86,Wilnet Transport
+wilnet_trans,marseille,-23716.18,39188.66,Wilnet Transport
+wilnet_trans,nantes,-48730.09,12951.61,Wilnet Transport
+wilnet_trans,porto_vecchi,-7411.47,51209.02,Wilnet Transport
+wilnet_trans,toulouse,-38647.15,35670.46,Wilnet Transport
+zelenye,petersburg,62671.64,-57624.8,Зелёные Поля OOO
+zelenye_a,kaliningrad,40375.05,-23638.61,Зелёные Поля OOO

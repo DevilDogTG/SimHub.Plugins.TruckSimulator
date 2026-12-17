@@ -141,7 +141,7 @@ public class JobTrackerTests
         job.Destination.Should().Be(new JobPlace { CompanyId = "hs_harbour", Company = "HS Harbour", CityId = "hamburg", City = "Hamburg" });
         job.Source.Company.Should().Be(JobTracker.SpecialTransport);
         finder.Queries.Should().ContainSingle().Which.Should().Be(
-            new SpecialJobQuery(TruckGame.Ets2, job.Key, "mystery_box", 96, "kiel", "hamburg", 10, 20));
+            new SpecialJobQuery(TruckGame.Ets2, job.Key, "mystery_box", 96, "kiel", "hamburg", 10, 20, false));
     }
 
     [Fact]

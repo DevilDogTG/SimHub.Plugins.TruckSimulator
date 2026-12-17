@@ -1,0 +1,149 @@
+using DevDogs.TruckSimulator.Core.Jobs;
+using DevDogs.TruckSimulator.Core.Telemetry;
+
+namespace DevDogs.TruckSimulator.Core.Tests.Jobs;
+
+public sealed class SpecialCompanyResolverTests : IDisposable
+{
+    private readonly string _profile = Path.Combine(Path.GetTempPath(), "ddts-profile-" + Guid.NewGuid().ToString("N"));
+    private readonly List<string> _log = [];
+    private readonly DepotList _depots = DepotList.Parse(new StringReader(DepotListTests.Csv));
+    private DateTime _now = new(2026, 12, 17, 10, 0, 0, DateTimeKind.Utc);
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_profile))
+        {
+            Directory.Delete(_profile, true);
+        }
+    }
+
+    private SpecialCompanyResolver Resolver(DepotList? depots = null) => new(
+        _ => depots ?? _depots,
+        () => _profile,
+        _log.Add,
+        () => _now,
+        work => work());
+
+    /// <summary>
+    /// The companies an update after <paramref name="query"/>: the save is read in the background, so what it finds
+    /// shows from the next update on.
+    /// </summary>
+    private static SpecialCompanies FindTwice(
+        SpecialCompanyResolver resolver,
+        SpecialJobQuery query)
+    {
+        resolver.Find(query);
+        return resolver.Find(query);
+    }
+
+    /// <summary>The ATS special transport Omak - Yakima, the truck somewhere.</summary>
+    private static SpecialJobQuery Yakima(
+        double x = 0,
+        double z = 0,
+        bool loaded = false,
+        string key = "job-1") => new(TruckGame.Ats, key, "mystery_box", 358, "helsinki", "yakima", x, z, loaded);
+
+    private void Save(
+        string slot,
+        string cargo = "mystery_box",
+        int plannedKm = 358)
+    {
+        var folder = Path.Combine(_profile, "save", slot);
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, "game.sii");
+        File.WriteAllBytes(file, SaveJobFileTests.Encrypt(SaveJobFileTests.BsiiWithJob("special", SaveJobFileTests.YakimaTarget, cargo, plannedKm)));
+        File.SetLastWriteTimeUtc(file, _now);
+    }
+
+    [Fact]
+    public void Find_SaveHoldsTheJob_TheDepotNearestItsTarget()
+    {
+        Save("autosave_drive");
+
+        var found = FindTwice(Resolver(), Yakima());
+
+        found.Should().Be(new SpecialCompanies("", "", "sc_frm", "Sunshine Crops, Yakima"));
+        _log.Should().ContainSingle().Which.Should().Contain("Sunshine Crops, Yakima (sc_frm)");
+    }
+
+    [Fact]
+    public void Find_SaveOlderThanTheJob_CheckedAgainUntilItHoldsIt()
+    {
+        Save("autosave", cargo: "tank");
+        var resolver = Resolver();
+
+        resolver.Find(Yakima()).Destination.Should().BeEmpty();
+        _now += TimeSpan.FromSeconds(2);
+        Save("autosave_drive");
+        resolver.Find(Yakima()).Destination.Should().BeEmpty("the save is checked every five seconds");
+
+        _now += SpecialCompanyResolver.SaveCheckInterval;
+        FindTwice(resolver, Yakima()).Destination.Should().Be("Sunshine Crops, Yakima");
+    }
+
+    [Fact]
+    public void Find_TargetFarFromEveryDepot_StaysUnknownWithoutCheckingAgain()
+    {
+        Save("autosave_drive");
+        var far = DepotList.Parse(new StringReader("company,city,x,z,name\nsc_frm,yakima,0,0,Sunshine Crops\n"));
+        var resolver = Resolver(far);
+
+        resolver.Find(Yakima()).Destination.Should().BeEmpty();
+        _now += TimeSpan.FromMinutes(1);
+        resolver.Find(Yakima()).Destination.Should().BeEmpty();
+
+        _log.Should().ContainSingle().Which.Should().Contain("no depot within 1000 m");
+    }
+
+    [Fact]
+    public void Find_CargoLoaded_TheSourceDepotNearestTheTruck()
+    {
+        var resolver = Resolver();
+
+        resolver.Find(Yakima(46500, -56000)).Source.Should().BeEmpty("the cargo is not loaded yet");
+        resolver.Find(Yakima(46500, -56000, loaded: true)).Should().Be(new SpecialCompanies("cont_port", "Container port", "", ""));
+        resolver.Find(Yakima(0, 0, loaded: true)).Source.Should().Be("Container port", "the source is found once");
+    }
+
+    [Fact]
+    public void Find_CargoLoadedFarFromTheSource_StaysUnknown()
+    {
+        var resolver = Resolver();
+
+        resolver.Find(Yakima(0, 0, loaded: true)).Source.Should().BeEmpty();
+        resolver.Find(Yakima(46500, -56000, loaded: true)).Source.Should().BeEmpty("only the first loaded update counts");
+    }
+
+    [Fact]
+    public void Find_AnotherJob_StartsOver()
+    {
+        Save("autosave_drive");
+        var resolver = Resolver();
+        resolver.Find(Yakima(46500, -56000, loaded: true));
+
+        var next = FindTwice(resolver, Yakima(key: "job-2"));
+
+        next.Source.Should().BeEmpty();
+        next.Destination.Should().Be("Sunshine Crops, Yakima", "the save read for the last job is read again for this one");
+    }
+
+    [Fact]
+    public void Find_NoProfile_Unknown()
+    {
+        var resolver = new SpecialCompanyResolver(_ => _depots, () => null, _log.Add, () => _now, work => work());
+
+        resolver.Find(Yakima()).Should().Be(SpecialCompanies.Unknown);
+    }
+
+    [Fact]
+    public void NewestSave_TheNewestSlot()
+    {
+        Save("autosave");
+        _now += TimeSpan.FromMinutes(1);
+        Save("quicksave");
+
+        SpecialCompanyResolver.NewestSave(_profile)!.Value.Path.Should().EndWith(Path.Combine("quicksave", "game.sii"));
+        SpecialCompanyResolver.NewestSave(Path.Combine(_profile, "none")).Should().BeNull();
+    }
+}

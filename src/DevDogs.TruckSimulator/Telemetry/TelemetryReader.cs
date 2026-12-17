@@ -57,6 +57,7 @@ internal static class TelemetryReader
         ["Job.Income"] = "GameRawData.JobValues.Income",
         ["Job.PlannedKm"] = "GameRawData.JobValues.PlannedDistanceKm",
         ["Job.SpecialJob"] = "GameRawData.JobValues.SpecialJob",
+        ["Job.CargoLoaded"] = "GameRawData.JobValues.CargoLoaded",
         ["CarJob.OnJob"] = "GameRawData.SpecialEventsValues.OnCarJob",
         ["CarJob.CompanySourceId"] = "GameRawData.CarJobValues.CompanySourceId",
         ["CarJob.CompanySource"] = "GameRawData.CarJobValues.CompanySource",
@@ -207,6 +208,7 @@ internal static class TelemetryReader
                 Income = ToLong(job?.Income ?? 0),
                 PlannedKm = (int)(job?.PlannedDistanceKm ?? 0),
                 SpecialJob = SpecialJob(sdk),
+                CargoLoaded = CargoLoaded(sdk),
             },
             CarJob = CarJob(sdk),
             BusJob = BusJob(sdk),
@@ -249,6 +251,29 @@ internal static class TelemetryReader
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool ReadSpecialJob(SCSSdkClient.Object.SCSTelemetry sdk) => sdk.JobValues?.SpecialJob ?? false;
+
+    private static bool _cargoLoadedMissing;
+
+    private static bool CargoLoaded(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        if (_cargoLoadedMissing)
+        {
+            return false;
+        }
+
+        try
+        {
+            return ReadCargoLoaded(sdk);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _cargoLoadedMissing = true;
+            return false;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool ReadCargoLoaded(SCSSdkClient.Object.SCSTelemetry sdk) => sdk.JobValues?.CargoLoaded ?? false;
 
     private static CarJobState CarJob(SCSSdkClient.Object.SCSTelemetry sdk)
     {

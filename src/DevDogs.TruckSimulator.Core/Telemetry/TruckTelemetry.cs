@@ -190,6 +190,9 @@ public sealed record JobState
     /// into a later bus line, so it only counts while <see cref="OnJob"/> is set.
     /// </summary>
     public bool SpecialJob { get; init; }
+
+    /// <summary>Gets a value indicating whether the cargo is loaded: the truck has been at the source.</summary>
+    public bool CargoLoaded { get; init; }
 }
 
 /// <summary>

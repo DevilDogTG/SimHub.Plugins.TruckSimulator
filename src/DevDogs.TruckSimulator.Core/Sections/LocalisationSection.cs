@@ -1,4 +1,5 @@
 using System;
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Localisation;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -9,7 +10,10 @@ namespace DevDogs.TruckSimulator.Core.Sections;
 /// <c>L.</c> properties are translated; <c>L.A.</c> properties are the same names in ASCII only.
 /// </summary>
 /// <param name="cityNames">The translated names for the chosen language.</param>
-public sealed class LocalisationSection(ICityNameSource cityNames) : ITelemetrySection
+/// <param name="jobs">Returns the job worked out for this update, whatever its kind (docs/adr/ADR-0014).</param>
+public sealed class LocalisationSection(
+    ICityNameSource cityNames,
+    Func<ActiveJob> jobs) : ITelemetrySection
 {
     /// <summary>Property: translated source city.</summary>
     public const string CitySource = "L.Job.CitySource";
@@ -63,21 +67,21 @@ public sealed class LocalisationSection(ICityNameSource cityNames) : ITelemetryS
         DateTime now,
         ISectionOutput output)
     {
-        var job = telemetry.Job;
-        var source = Resolve(telemetry.Game, job.CitySourceId, job.CitySource);
-        var destination = Resolve(telemetry.Game, job.CityDestinationId, job.CityDestination);
+        var job = jobs();
+        var source = Resolve(telemetry.Game, job.Source.CityId, job.Source.City);
+        var destination = Resolve(telemetry.Game, job.Destination.CityId, job.Destination.City);
 
         output.SetProperty(CitySource, source.Name);
         output.SetProperty(CountrySource, source.Country);
         output.SetProperty(CitySourceAscii, source.NameAscii);
         output.SetProperty(CountrySourceAscii, source.CountryAscii);
-        output.SetProperty(CitySourceFromSdkAscii, AsciiText.Fold(job.CitySource));
+        output.SetProperty(CitySourceFromSdkAscii, AsciiText.Fold(job.Source.City));
 
         output.SetProperty(CityDestination, destination.Name);
         output.SetProperty(CountryDestination, destination.Country);
         output.SetProperty(CityDestinationAscii, destination.NameAscii);
         output.SetProperty(CountryDestinationAscii, destination.CountryAscii);
-        output.SetProperty(CityDestinationFromSdkAscii, AsciiText.Fold(job.CityDestination));
+        output.SetProperty(CityDestinationFromSdkAscii, AsciiText.Fold(job.Destination.City));
     }
 
     /// <summary>

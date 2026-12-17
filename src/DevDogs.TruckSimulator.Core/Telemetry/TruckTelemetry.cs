@@ -15,8 +15,17 @@ public sealed record TruckTelemetry
     /// <summary>Gets the truck's state.</summary>
     public TruckState Truck { get; init; } = new();
 
-    /// <summary>Gets the current job.</summary>
+    /// <summary>Gets the current freight job (special transport included).</summary>
     public JobState Job { get; init; } = new();
+
+    /// <summary>Gets the ATS Road Trip car job; empty on a SimHub too old to report one.</summary>
+    public CarJobState CarJob { get; init; } = new();
+
+    /// <summary>Gets the ETS2 Coaches bus line; empty on a SimHub too old to report one.</summary>
+    public BusJobState BusJob { get; init; } = new();
+
+    /// <summary>Gets the job end flags the game raised this tick; short, so read every tick.</summary>
+    public JobEnds JobEnds { get; init; }
 
     /// <summary>Gets the route advisor's navigation values.</summary>
     public NavigationState Navigation { get; init; } = new();
@@ -160,6 +169,198 @@ public sealed record JobState
 
     /// <summary>Gets a value indicating whether the game reports that a job is active.</summary>
     public bool OnJob { get; init; }
+
+    /// <summary>Gets the source company name as the game reports it; empty for special transport.</summary>
+    public string CompanySource { get; init; } = "";
+
+    /// <summary>Gets the destination company name as the game reports it; empty for special transport.</summary>
+    public string CompanyDestination { get; init; } = "";
+
+    /// <summary>Gets the cargo name as the game reports it.</summary>
+    public string CargoName { get; init; } = "";
+
+    /// <summary>Gets the job's pay in the game's base currency.</summary>
+    public long Income { get; init; }
+
+    /// <summary>Gets the job's planned distance, in kilometres.</summary>
+    public int PlannedKm { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the game flags a special transport. It stays set after the job,
+    /// into a later bus line, so it only counts while <see cref="OnJob"/> is set.
+    /// </summary>
+    public bool SpecialJob { get; init; }
+}
+
+/// <summary>
+/// An ATS Road Trip car job (<c>CarJobValues</c>). Its values and <see cref="OnJob"/> stay set for minutes
+/// after the job ends; only the end flags in <see cref="TruckTelemetry.JobEnds"/> tell that it ended.
+/// </summary>
+public sealed record CarJobState
+{
+    /// <summary>Gets a value indicating whether the game reports a car job (<c>OnCarJob</c>).</summary>
+    public bool OnJob { get; init; }
+
+    /// <summary>Gets the source dealer's company id.</summary>
+    public string CompanySourceId { get; init; } = "";
+
+    /// <summary>Gets the source dealer's company name.</summary>
+    public string CompanySource { get; init; } = "";
+
+    /// <summary>Gets the source city id.</summary>
+    public string CitySourceId { get; init; } = "";
+
+    /// <summary>Gets the source city name.</summary>
+    public string CitySource { get; init; } = "";
+
+    /// <summary>Gets the destination company id.</summary>
+    public string CompanyDestinationId { get; init; } = "";
+
+    /// <summary>Gets the destination company name.</summary>
+    public string CompanyDestination { get; init; } = "";
+
+    /// <summary>Gets the destination city id.</summary>
+    public string CityDestinationId { get; init; } = "";
+
+    /// <summary>Gets the destination city name.</summary>
+    public string CityDestination { get; init; } = "";
+
+    /// <summary>Gets the cargo id, for example <c>dealerdocs</c>.</summary>
+    public string CargoId { get; init; } = "";
+
+    /// <summary>Gets the cargo name as the game reports it.</summary>
+    public string CargoName { get; init; } = "";
+
+    /// <summary>Gets the job's pay in the game's base currency.</summary>
+    public long Income { get; init; }
+
+    /// <summary>Gets the job's planned distance, in kilometres.</summary>
+    public int PlannedKm { get; init; }
+
+    /// <summary>Gets the in-game time left to deliver.</summary>
+    public TimeSpan RemainingDeliveryTime { get; init; }
+
+    /// <summary>Gets a value indicating whether the customer cares most about the delivery time.</summary>
+    public bool PrioritizesTime { get; init; }
+
+    /// <summary>Gets a value indicating whether the customer cares most about the car's appearance.</summary>
+    public bool PrioritizesAppearance { get; init; }
+
+    /// <summary>Gets a value indicating whether the customer cares most about the cargo's handling.</summary>
+    public bool PrioritizesHandling { get; init; }
+}
+
+/// <summary>
+/// An ETS2 Coaches bus line (<c>BusJobValues</c>). Like a car job, its values and <see cref="OnJob"/> stay
+/// set after the line ends.
+/// </summary>
+public sealed record BusJobState
+{
+    /// <summary>Gets a value indicating whether the game reports a bus line (<c>OnBusJob</c>).</summary>
+    public bool OnJob { get; init; }
+
+    /// <summary>Gets the job market, for example <c>tourist_job</c>.</summary>
+    public string Market { get; init; } = "";
+
+    /// <summary>Gets the line's pay in the game's base currency.</summary>
+    public long Income { get; init; }
+
+    /// <summary>Gets the line's planned distance, in kilometres.</summary>
+    public int PlannedKm { get; init; }
+
+    /// <summary>Gets the passengers' average satisfaction.</summary>
+    public float Satisfaction { get; init; }
+
+    /// <summary>Gets the number of legs (stop to stop) in the line.</summary>
+    public int StageCount { get; init; }
+
+    /// <summary>Gets the 0-based index of the leg being driven.</summary>
+    public int StageIndex { get; init; }
+
+    /// <summary>Gets the id of the line's first stop, which tells one line from another.</summary>
+    public string FirstStopId { get; init; } = "";
+
+    /// <summary>Gets the leg being driven.</summary>
+    public BusStageState Stage { get; init; } = new();
+}
+
+/// <summary>
+/// One leg of a bus line: from one stop to the next.
+/// </summary>
+public sealed record BusStageState
+{
+    /// <summary>Gets the type of the stop the leg starts at.</summary>
+    public string SourceStopType { get; init; } = "";
+
+    /// <summary>Gets the id of the stop the leg starts at.</summary>
+    public string SourceStopId { get; init; } = "";
+
+    /// <summary>Gets the name of the stop the leg starts at.</summary>
+    public string SourceStopName { get; init; } = "";
+
+    /// <summary>Gets the type of the stop the leg goes to.</summary>
+    public string DestinationStopType { get; init; } = "";
+
+    /// <summary>Gets the id of the stop the leg goes to.</summary>
+    public string DestinationStopId { get; init; } = "";
+
+    /// <summary>Gets the name of the stop the leg goes to.</summary>
+    public string DestinationStopName { get; init; } = "";
+
+    /// <summary>Gets the in-game time left until the bus must leave the stop the leg starts at.</summary>
+    public TimeSpan TimeToDeparture { get; init; }
+
+    /// <summary>Gets the in-game time left until the planned arrival at the next stop.</summary>
+    public TimeSpan TimeToArrival { get; init; }
+
+    /// <summary>Gets the planned number of passengers boarding at the stop the leg starts at.</summary>
+    public int PassengersBoarding { get; init; }
+
+    /// <summary>Gets the planned number of passengers leaving at the next stop.</summary>
+    public int PassengersLeaving { get; init; }
+}
+
+/// <summary>
+/// The game's job end flags (<c>SpecialEventsValues</c>): each is raised for a moment as the game ends a job.
+/// </summary>
+[Flags]
+public enum JobEnds
+{
+    /// <summary>No end flag.</summary>
+    None = 0,
+
+    /// <summary>A freight job was delivered.</summary>
+    Delivered = 1,
+
+    /// <summary>A freight job ended.</summary>
+    Finished = 2,
+
+    /// <summary>A freight job was cancelled.</summary>
+    Cancelled = 4,
+
+    /// <summary>A car job was delivered.</summary>
+    CarDelivered = 8,
+
+    /// <summary>A car job ended.</summary>
+    CarFinished = 16,
+
+    /// <summary>A car job was cancelled.</summary>
+    CarCancelled = 32,
+
+    /// <summary>A bus line was completed.</summary>
+    BusCompleted = 64,
+
+    /// <summary>A bus line ended.</summary>
+    BusFinished = 128,
+
+    /// <summary>A bus line was cancelled.</summary>
+    BusCancelled = 256,
+
+    /// <summary>Any of the car job's end flags.</summary>
+    Car = CarDelivered | CarFinished | CarCancelled,
+
+    /// <summary>Any of the bus line's end flags.</summary>
+    Bus = BusCompleted | BusFinished | BusCancelled,
 }
 
 /// <summary>

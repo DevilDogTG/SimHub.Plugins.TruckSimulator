@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using DevDogs.TruckSimulator.Core.Telemetry;
 using ETS2Reader;
 using GameReaderCommon;
@@ -50,6 +51,48 @@ internal static class TelemetryReader
         ["Job.CityDestination"] = "GameRawData.JobValues.CityDestination",
         ["Job.RemainingDeliveryTime"] = "GameRawData.JobValues.RemainingDeliveryTime.Time",
         ["Job.OnJob"] = "GameRawData.SpecialEventsValues.OnJob",
+        ["Job.CompanySource"] = "GameRawData.JobValues.CompanySource",
+        ["Job.CompanyDestination"] = "GameRawData.JobValues.CompanyDestination",
+        ["Job.CargoName"] = "GameRawData.JobValues.CargoValues.Name",
+        ["Job.Income"] = "GameRawData.JobValues.Income",
+        ["Job.PlannedKm"] = "GameRawData.JobValues.PlannedDistanceKm",
+        ["Job.SpecialJob"] = "GameRawData.JobValues.SpecialJob",
+        ["CarJob.OnJob"] = "GameRawData.SpecialEventsValues.OnCarJob",
+        ["CarJob.CompanySourceId"] = "GameRawData.CarJobValues.CompanySourceId",
+        ["CarJob.CompanySource"] = "GameRawData.CarJobValues.CompanySource",
+        ["CarJob.CitySourceId"] = "GameRawData.CarJobValues.CitySourceId",
+        ["CarJob.CitySource"] = "GameRawData.CarJobValues.CitySource",
+        ["CarJob.CompanyDestinationId"] = "GameRawData.CarJobValues.CompanyDestinationId",
+        ["CarJob.CompanyDestination"] = "GameRawData.CarJobValues.CompanyDestination",
+        ["CarJob.CityDestinationId"] = "GameRawData.CarJobValues.CityDestinationId",
+        ["CarJob.CityDestination"] = "GameRawData.CarJobValues.CityDestination",
+        ["CarJob.CargoId"] = "GameRawData.CarJobValues.CargoValues.Id",
+        ["CarJob.CargoName"] = "GameRawData.CarJobValues.CargoValues.Name",
+        ["CarJob.Income"] = "GameRawData.CarJobValues.Income",
+        ["CarJob.PlannedKm"] = "GameRawData.CarJobValues.PlannedDistanceKm",
+        ["CarJob.RemainingDeliveryTime"] = "GameRawData.CarJobValues.RemainingDeliveryTime.Time",
+        ["CarJob.PrioritizesTime"] = "GameRawData.CarJobValues.CustomerPrioritizesTime",
+        ["CarJob.PrioritizesAppearance"] = "GameRawData.CarJobValues.CustomerPrioritizesVehicleAppearance",
+        ["CarJob.PrioritizesHandling"] = "GameRawData.CarJobValues.CustomerPrioritizesCargoHandling",
+        ["BusJob.OnJob"] = "GameRawData.SpecialEventsValues.OnBusJob",
+        ["BusJob.Market"] = "GameRawData.BusJobValues.Market",
+        ["BusJob.Income"] = "GameRawData.BusJobValues.Income",
+        ["BusJob.PlannedKm"] = "GameRawData.BusJobValues.PlannedDistanceKm",
+        ["BusJob.Satisfaction"] = "GameRawData.BusJobValues.AverageSatisfaction",
+        ["BusJob.StageCount"] = "GameRawData.BusJobValues.StagesCount",
+        ["BusJob.StageIndex"] = "GameRawData.BusJobValues.CurrentStageIndex",
+        ["BusJob.FirstStopId"] = "GameRawData.BusJobValues.Stages[0].SourceStopId",
+        ["BusJob.Stage.SourceStopType"] = "GameRawData.BusJobValues.CurrentStage.SourceStopType",
+        ["BusJob.Stage.SourceStopId"] = "GameRawData.BusJobValues.CurrentStage.SourceStopId",
+        ["BusJob.Stage.SourceStopName"] = "GameRawData.BusJobValues.CurrentStage.SourceStopName",
+        ["BusJob.Stage.DestinationStopType"] = "GameRawData.BusJobValues.CurrentStage.DestinationStopType",
+        ["BusJob.Stage.DestinationStopId"] = "GameRawData.BusJobValues.CurrentStage.DestinationStopId",
+        ["BusJob.Stage.DestinationStopName"] = "GameRawData.BusJobValues.CurrentStage.DestinationStopName",
+        ["BusJob.Stage.TimeToDeparture"] = "GameRawData.BusJobValues.CurrentStage.RemainingTimeToDeparture.Time",
+        ["BusJob.Stage.TimeToArrival"] = "GameRawData.BusJobValues.CurrentStage.RemainingTimeToArrival.Time",
+        ["BusJob.Stage.PassengersBoarding"] = "GameRawData.BusJobValues.CurrentStage.SourceEnteringPassengersPlanned",
+        ["BusJob.Stage.PassengersLeaving"] = "GameRawData.BusJobValues.CurrentStage.DestinationLeavingPassengersPlanned",
+        ["JobEnds"] = "GameRawData.SpecialEventsValues (JobDelivered, CarJobDelivered, BusJobCompleted...)",
         ["Navigation.Distance"] = "GameRawData.NavigationValues.NavigationDistance",
         ["Navigation.Time"] = "GameRawData.NavigationValues.NavigationTime",
         ["Navigation.SpeedLimitMph"] = "GameRawData.Job.SpeedLimitMph",
@@ -158,7 +201,16 @@ internal static class TelemetryReader
                 CityDestination = job?.CityDestination ?? "",
                 RemainingDeliveryTime = job?.RemainingDeliveryTime?.Time ?? TimeSpan.Zero,
                 OnJob = sdk.SpecialEventsValues?.OnJob ?? false,
+                CompanySource = job?.CompanySource ?? "",
+                CompanyDestination = job?.CompanyDestination ?? "",
+                CargoName = job?.CargoValues?.Name ?? "",
+                Income = ToLong(job?.Income ?? 0),
+                PlannedKm = (int)(job?.PlannedDistanceKm ?? 0),
+                SpecialJob = SpecialJob(sdk),
             },
+            CarJob = CarJob(sdk),
+            BusJob = BusJob(sdk),
+            JobEnds = Ends(sdk),
             Navigation = new NavigationState
             {
                 Distance = navigation?.NavigationDistance ?? 0f,
@@ -167,4 +219,231 @@ internal static class TelemetryReader
             },
         };
     }
+
+    // Members newer than some SimHub versions (special transport, car jobs, bus lines and their end flags)
+    // are read in methods of their own that are never inlined: a SimHub whose ETS2Reader lacks them fails
+    // only that method, when it is compiled, with MissingMemberException or TypeLoadException. The miss is
+    // remembered, so such a SimHub sees freight jobs only, as before (docs/adr/ADR-0014).
+    private static bool _specialJobMissing;
+    private static bool _carJobMissing;
+    private static bool _busJobMissing;
+    private static bool _dlcEndsMissing;
+
+    private static bool SpecialJob(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        if (_specialJobMissing)
+        {
+            return false;
+        }
+
+        try
+        {
+            return ReadSpecialJob(sdk);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _specialJobMissing = true;
+            return false;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool ReadSpecialJob(SCSSdkClient.Object.SCSTelemetry sdk) => sdk.JobValues?.SpecialJob ?? false;
+
+    private static CarJobState CarJob(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        if (_carJobMissing)
+        {
+            return _noCarJob;
+        }
+
+        try
+        {
+            return ReadCarJob(sdk);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _carJobMissing = true;
+            return _noCarJob;
+        }
+    }
+
+    private static readonly CarJobState _noCarJob = new();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static CarJobState ReadCarJob(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        var onJob = sdk.SpecialEventsValues?.OnCarJob ?? false;
+        var car = sdk.CarJobValues;
+        if (car is null)
+        {
+            return onJob ? new CarJobState { OnJob = true } : _noCarJob;
+        }
+
+        return new CarJobState
+        {
+            OnJob = onJob,
+            CompanySourceId = car.CompanySourceId ?? "",
+            CompanySource = car.CompanySource ?? "",
+            CitySourceId = car.CitySourceId ?? "",
+            CitySource = car.CitySource ?? "",
+            CompanyDestinationId = car.CompanyDestinationId ?? "",
+            CompanyDestination = car.CompanyDestination ?? "",
+            CityDestinationId = car.CityDestinationId ?? "",
+            CityDestination = car.CityDestination ?? "",
+            CargoId = car.CargoValues?.Id ?? "",
+            CargoName = car.CargoValues?.Name ?? "",
+            Income = ToLong(car.Income),
+            PlannedKm = (int)car.PlannedDistanceKm,
+            RemainingDeliveryTime = car.RemainingDeliveryTime?.Time ?? TimeSpan.Zero,
+            PrioritizesTime = car.CustomerPrioritizesTime,
+            PrioritizesAppearance = car.CustomerPrioritizesVehicleAppearance,
+            PrioritizesHandling = car.CustomerPrioritizesCargoHandling,
+        };
+    }
+
+    private static BusJobState BusJob(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        if (_busJobMissing)
+        {
+            return _noBusJob;
+        }
+
+        try
+        {
+            return ReadBusJob(sdk);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _busJobMissing = true;
+            return _noBusJob;
+        }
+    }
+
+    private static readonly BusJobState _noBusJob = new();
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static BusJobState ReadBusJob(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        var onJob = sdk.SpecialEventsValues?.OnBusJob ?? false;
+        var bus = sdk.BusJobValues;
+        if (bus is null)
+        {
+            return onJob ? new BusJobState { OnJob = true } : _noBusJob;
+        }
+
+        var stage = bus.CurrentStage;
+        var stages = bus.Stages;
+        return new BusJobState
+        {
+            OnJob = onJob,
+            Market = bus.Market ?? "",
+            Income = ToLong(bus.Income),
+            PlannedKm = (int)bus.PlannedDistanceKm,
+            Satisfaction = bus.AverageSatisfaction,
+            StageCount = (int)bus.StagesCount,
+            StageIndex = (int)bus.CurrentStageIndex,
+            FirstStopId = stages is { Length: > 0 } ? stages[0]?.SourceStopId ?? "" : "",
+            Stage = stage is null
+                ? new BusStageState()
+                : new BusStageState
+                {
+                    SourceStopType = stage.SourceStopType ?? "",
+                    SourceStopId = stage.SourceStopId ?? "",
+                    SourceStopName = stage.SourceStopName ?? "",
+                    DestinationStopType = stage.DestinationStopType ?? "",
+                    DestinationStopId = stage.DestinationStopId ?? "",
+                    DestinationStopName = stage.DestinationStopName ?? "",
+                    TimeToDeparture = stage.RemainingTimeToDeparture?.Time ?? TimeSpan.Zero,
+                    TimeToArrival = stage.RemainingTimeToArrival?.Time ?? TimeSpan.Zero,
+                    PassengersBoarding = (int)stage.SourceEnteringPassengersPlanned,
+                    PassengersLeaving = (int)stage.DestinationLeavingPassengersPlanned,
+                },
+        };
+    }
+
+    /// <summary>
+    /// The end flags raised this tick: the freight job's from members every supported SimHub has, the car
+    /// job's and bus line's guarded.
+    /// </summary>
+    /// <param name="sdk">The raw telemetry.</param>
+    /// <returns>The flags.</returns>
+    private static JobEnds Ends(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        var events = sdk.SpecialEventsValues;
+        if (events is null)
+        {
+            return JobEnds.None;
+        }
+
+        var ends = JobEnds.None;
+        if (events.JobDelivered)
+        {
+            ends |= JobEnds.Delivered;
+        }
+
+        if (events.JobFinished)
+        {
+            ends |= JobEnds.Finished;
+        }
+
+        if (events.JobCancelled)
+        {
+            ends |= JobEnds.Cancelled;
+        }
+
+        if (_dlcEndsMissing)
+        {
+            return ends;
+        }
+
+        try
+        {
+            return ends | ReadDlcEnds(events);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _dlcEndsMissing = true;
+            return ends;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static JobEnds ReadDlcEnds(SCSSdkClient.Object.SCSTelemetry.SpecialEvents events)
+    {
+        var ends = JobEnds.None;
+        if (events.CarJobDelivered)
+        {
+            ends |= JobEnds.CarDelivered;
+        }
+
+        if (events.CarJobFinished)
+        {
+            ends |= JobEnds.CarFinished;
+        }
+
+        if (events.CarJobCancelled)
+        {
+            ends |= JobEnds.CarCancelled;
+        }
+
+        if (events.BusJobCompleted)
+        {
+            ends |= JobEnds.BusCompleted;
+        }
+
+        if (events.BusJobFinished)
+        {
+            ends |= JobEnds.BusFinished;
+        }
+
+        if (events.BusJobCancelled)
+        {
+            ends |= JobEnds.BusCancelled;
+        }
+
+        return ends;
+    }
+
+    private static long ToLong(ulong value) => value > long.MaxValue ? long.MaxValue : (long)value;
 }

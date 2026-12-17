@@ -1,3 +1,4 @@
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Localisation;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Telemetry;
@@ -27,7 +28,7 @@ public class LocalisationSectionTests
         TruckGame game = TruckGame.Ets2) => new()
     {
         Game = game,
-        Job = new JobState { CitySourceId = sourceId, CitySource = sourceName, CityDestinationId = "", CityDestination = "" },
+        Job = new JobState { OnJob = true, CitySourceId = sourceId, CitySource = sourceName, CityDestinationId = "", CityDestination = "" },
     };
 
     private static FakeSectionHost Run(
@@ -35,7 +36,7 @@ public class LocalisationSectionTests
         ICityNameSource names)
     {
         var host = new FakeSectionHost();
-        new LocalisationSection(names).Update(telemetry, DateTime.UnixEpoch, host);
+        new LocalisationSection(names, () => new JobTracker().Update(telemetry, DateTime.UnixEpoch)).Update(telemetry, DateTime.UnixEpoch, host);
         return host;
     }
 
@@ -44,7 +45,7 @@ public class LocalisationSectionTests
     {
         var host = new FakeSectionHost();
 
-        new LocalisationSection(EmptyCityNameSource.Instance).Register(host);
+        new LocalisationSection(EmptyCityNameSource.Instance, () => ActiveJob.None).Register(host);
 
         host.Defaults.Should().HaveCount(10).And.AllSatisfy(p => p.Value.Should().Be(""));
     }

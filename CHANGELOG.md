@@ -2,6 +2,27 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- One job model for every job kind: a freight job, a special transport, an **ATS Road Trip car job** and an **ETS2
+  Coaches bus line** (docs/adr/ADR-0014). New properties: `Job.Kind` (`None`, `Freight`, `Special`, `Car`, `Bus`),
+  `Job.Source.Company` / `.City`, `Job.Destination.Company` / `.City`, `Job.Cargo`, `Job.Income` and
+  `Job.RemainingDeliveryTime.Minutes`; for a bus line `Job.Bus.StopIndex`, `.StopCount`, `.NextStop`, `.NextStopType`,
+  `.MinutesToArrival`, `.MinutesToDeparture`, `.PassengersBoarding`, `.PassengersLeaving` and `.Satisfaction`; for a
+  car job `Job.Car.PrioritizesTime`, `.PrioritizesAppearance` and `.PrioritizesHandling`.
+- A special transport names its companies: the destination from your game's save (the depot nearest where the job
+  ends), the source from where you load the cargo. Until they are known, they read `Special transport`.
+- The radar data builder also lists your game's company depots; lists for ETS2 1.62.4.2 and ATS 1.62.3.2 come with the
+  plugin.
+
+### Changed
+- `Job.InProgress`, `Job.Status` (and the job events), `Job.RemainingDeliveryTime.Time.*` and the `L.Job.*` city names
+  now follow car jobs and bus lines too. A car job or bus line ends when the game ends it, although the game keeps its
+  values for minutes afterwards. Freight jobs are unchanged. Without a job, the time left and the city names are empty.
+  A dashboard that shows its job panel on `Job.InProgress` alone now shows it during car jobs and bus lines; use
+  `Job.Kind` to tell them apart.
+
 ## [1.14.0] - 2026-12-10
 
 ### Added

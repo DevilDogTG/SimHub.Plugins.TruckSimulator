@@ -58,6 +58,59 @@ public sealed class SpecialCompanyResolverTests : IDisposable
     }
 
     [Fact]
+    public void Find_ModNamesTheCompany_ItsName_ModsReadOncePerJob()
+    {
+        Save("autosave_drive");
+        var mods = new FakeModNames();
+        var resolver = new SpecialCompanyResolver(_ => _depots, () => _profile, _log.Add, () => _now, work => work(), modNames: mods);
+
+        FindTwice(resolver, Yakima()).Destination.Should().Be("Sunshine Crops, Yakima", "no mod names it yet");
+        mods.Ats["sc_frm"] = "ADM";
+        resolver.Find(Yakima()).Should().Be(new SpecialCompanies("", "", "sc_frm", "ADM"));
+        mods.Refreshes.Should().Equal(TruckGame.Ats);
+
+        resolver.Find(Yakima(key: "job-2"));
+        mods.Refreshes.Should().Equal(TruckGame.Ats, TruckGame.Ats);
+    }
+
+    [Fact]
+    public void Find_ModNamesNotRead_AskedAgainEveryFiveSeconds_UntilRead()
+    {
+        var mods = new FakeModNames { Reads = false };
+        var resolver = new SpecialCompanyResolver(_ => _depots, () => _profile, _log.Add, () => _now, work => work(), modNames: mods);
+
+        resolver.Find(Yakima());
+        resolver.Find(Yakima());
+        mods.Refreshes.Should().HaveCount(1, "the next read waits five seconds");
+
+        _now += SpecialCompanyResolver.SaveCheckInterval;
+        mods.Reads = true;
+        resolver.Find(Yakima());
+        mods.Refreshes.Should().HaveCount(2);
+
+        _now += SpecialCompanyResolver.SaveCheckInterval;
+        resolver.Find(Yakima());
+        mods.Refreshes.Should().HaveCount(2, "the names were read for this job");
+    }
+
+    private sealed class FakeModNames : IModCompanyNames
+    {
+        public Dictionary<string, string> Ats { get; } = [];
+
+        public List<TruckGame> Refreshes { get; } = [];
+
+        public bool Reads { get; set; } = true;
+
+        public IReadOnlyDictionary<string, string> Names(TruckGame game) => game == TruckGame.Ats ? Ats : new Dictionary<string, string>();
+
+        public bool Refresh(TruckGame game)
+        {
+            Refreshes.Add(game);
+            return Reads;
+        }
+    }
+
+    [Fact]
     public void Find_SaveHoldsTheJob_TheDepotNearestItsTarget()
     {
         Save("autosave_drive");

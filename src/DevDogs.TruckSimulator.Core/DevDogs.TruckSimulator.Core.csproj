@@ -21,5 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DevDogs.TruckSimulator.Core.Tests" />
+    <!-- The game file readers (GameFiles), used by the radar data builder's library. -->
+    <InternalsVisibleTo Include="DevDogs.TruckSimulator.GameData" />
   </ItemGroup>
 </Project>

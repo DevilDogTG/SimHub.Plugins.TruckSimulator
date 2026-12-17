@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using DevDogs.TruckSimulator.GameData.Archives;
+using DevDogs.TruckSimulator.Core.GameFiles;
 
 namespace DevDogs.TruckSimulator.GameData.Files;
 

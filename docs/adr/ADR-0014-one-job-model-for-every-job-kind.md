@@ -79,6 +79,16 @@ library is the place for it later.
     `CargoLoaded` turns true, or, for a job seen loaded from its start, while the route left is still 95% of the
     planned distance. A job first seen loaded later (SimHub restarted mid-job) leaves the source unknown;
   - a side not found: `Special transport`.
+- **Company names:** the depot list's names are the game's own; the loaded profile's active mods win, as in the game
+  (added after 1.15.0-dev.1, when a mod's names showed in Navigation Dash but not here). `profile.sii`'s
+  `active_mods`; a local mod is `Documents\<game>\mod\<package>.scs|.zip`, a Workshop item the package its
+  `versions.sii` names for the game's version; HashFS v1 or v2, zip or folder. Each mod's `company_permanent` units
+  (`def/company*.sii`, `def/company/*.sui`) name companies; a `@@key@@` name comes from the same mod's English texts,
+  else it is left out. `active_mods[0]`, the top of the game's list, is read last, so it wins. The names are read in
+  the background when a special transport job starts, every 5 s until a read succeeds (no profile known yet, a file
+  being written), and read again only when the mod list or a mod's file changed (a profile with 11 mods: 72 ms).
+  Files are opened without blocking the game's or Steam's writes; a damaged mod leaves out only its own names. The
+  archive readers live in Core, as the updater installs only the files it knows.
 - **Depot list:** company items (map item type 6) of the sectors' `.base` files, found by company token and checked
   against the item header, at their node; names from the `company_permanent` units of `def/company*`. The radar data
   builder writes `depots.csv` (`company,city,x,z,name`) beside `camera_db.csv` in the same build folder, so a build
@@ -91,10 +101,12 @@ library is the place for it later.
 ## Consequences
 **Easier:** one set of properties for any dashboard and any job kind; `Job.Kind` is the switch for per-kind layers;
 special transport shows its real companies in both games without Navigation Dash.
-**Harder:** the save reader is a copy of Navigation Dash's (noted in both repositories until a shared library exists);
+**Harder:** the save reader and the mod readers are copies of Navigation Dash's (noted in both repositories until a shared library exists);
 the depot list follows the map like the camera list (built-in lists refreshed with the radar's; a new map DLC needs a
 build or a release); a dashboard that shows its job panel on `Job.InProgress` alone (Trucker Information 2.4.0) now
 shows it, with its raw `JobValues` lines empty, during car and bus jobs until it reads `Job.Kind`.
-**Not covered:** the freight job's own end flags (the heuristic stays); a bus line's whole timetable; map mods' depots.
+**Not covered:** the freight job's own end flags (the heuristic stays); a bus line's whole timetable; map mods' depots;
+mod names in languages other than English. Moving the archive readers into Core makes the radar data builder carry Core
+(its file grows from 285 KB to 867 KB).
 **To check in game:** whether the car and bus end flags fire; special transport's cargo name; a bus stop's id and type
 and when the leg index moves; the satisfaction's range.

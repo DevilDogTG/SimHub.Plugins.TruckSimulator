@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DevDogs.TruckSimulator.GameData.Archives;
+namespace DevDogs.TruckSimulator.Core.GameFiles;
 
 /// <summary>
 /// Archives mounted on top of each other: a file in a later archive hides the same path in earlier ones; folder

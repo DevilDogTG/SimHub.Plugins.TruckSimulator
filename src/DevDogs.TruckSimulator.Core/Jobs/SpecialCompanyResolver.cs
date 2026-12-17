@@ -37,6 +37,7 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     private readonly Action<string> _log;
     private readonly Action<Action> _runInBackground;
     private readonly Func<string, SaveJob?> _readSave;
+    private readonly IModCompanyNames? _modNames;
     private readonly object _gate = new();
 
     private string _key = "";
@@ -48,6 +49,9 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     private bool _destinationDone;
     private bool _checking;
     private DateTime _nextCheck;
+    private bool _modNamesPending;
+    private bool _modNamesReading;
+    private DateTime _nextModNamesRead;
     private (string Path, DateTime Written)? _lastSave;
 
     /// <summary>
@@ -59,13 +63,16 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     /// <param name="utcNow">The clock; <see cref="DateTime.UtcNow"/> when <see langword="null"/>.</param>
     /// <param name="runInBackground">Runs the save check; on the thread pool when <see langword="null"/>.</param>
     /// <param name="readSave">Reads a save's job; <see cref="SaveJobFile.Read(string)"/> when <see langword="null"/>.</param>
+    /// <param name="modNames">The company names the profile's mods give, which win over the list's; read again (in the
+    /// background) when a special transport job starts. None when <see langword="null"/>.</param>
     public SpecialCompanyResolver(
         Func<TruckGame, DepotList?> depots,
         Func<string?> profileFolder,
         Action<string> log,
         Func<DateTime>? utcNow = null,
         Action<Action>? runInBackground = null,
-        Func<string, SaveJob?>? readSave = null)
+        Func<string, SaveJob?>? readSave = null,
+        IModCompanyNames? modNames = null)
     {
         _depots = depots;
         _profileFolder = profileFolder;
@@ -73,17 +80,21 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
         _utcNow = utcNow ?? (() => DateTime.UtcNow);
         _runInBackground = runInBackground ?? (work => Task.Run(work));
         _readSave = readSave ?? SaveJobFile.Read;
+        _modNames = modNames;
     }
 
     /// <inheritdoc />
     public SpecialCompanies Find(SpecialJobQuery query)
     {
         var startCheck = false;
+        var readModNames = false;
         SpecialCompanies found;
         lock (_gate)
         {
             if (query.Key != _key)
             {
+                _modNamesPending = _modNames is not null;
+                _nextModNamesRead = DateTime.MinValue;
                 _key = query.Key;
                 _source = _destination = null;
                 _sourceDone = _destinationDone = _seenUnloaded = false;
@@ -99,10 +110,19 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
                 _source = _depots(query.Game)?.Nearest(query.SourceCityId, query.TruckX, query.TruckZ, DepotRadius);
                 _log(_source is null
                     ? $"Special transport from {query.SourceCityId}: no depot within {DepotRadius:0} m of the truck with the cargo loaded."
-                    : $"Special transport from {query.SourceCityId}: {_source.Name} ({_source.Company}), the depot nearest the truck with the cargo loaded.");
+                    : $"Special transport from {query.SourceCityId}: {Name(_source, query.Game)} ({_source.Company}), the depot nearest the truck with the cargo loaded.");
             }
 
             var now = _utcNow();
+            if (_modNamesPending && !_modNamesReading && now >= _nextModNamesRead)
+            {
+                // Read when the job starts; again every few seconds until a read succeeds (the profile may not be known
+                // yet when SimHub starts mid-job, or profile.sii may be being written).
+                _modNamesReading = true;
+                _nextModNamesRead = now + SaveCheckInterval;
+                readModNames = true;
+            }
+
             if (!_destinationDone && !_checking && now >= _nextCheck)
             {
                 _checking = true;
@@ -110,7 +130,16 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
                 startCheck = true;
             }
 
-            found = new SpecialCompanies(_source?.Company ?? "", _source?.Name ?? "", _destination?.Company ?? "", _destination?.Name ?? "");
+            found = new SpecialCompanies(
+                _source?.Company ?? "",
+                Name(_source, query.Game),
+                _destination?.Company ?? "",
+                Name(_destination, query.Game));
+        }
+
+        if (readModNames)
+        {
+            _runInBackground(() => ReadModNames(query));
         }
 
         if (startCheck)
@@ -119,6 +148,49 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// Reads the profile's mods' company names; done for this job once a read succeeds.
+    /// </summary>
+    private void ReadModNames(SpecialJobQuery query)
+    {
+        var current = false;
+        try
+        {
+            current = _modNames!.Refresh(query.Game);
+        }
+        catch (Exception)
+        {
+            // Refresh says its own failures; nothing may escape onto the thread pool.
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                if (current && query.Key == _key)
+                {
+                    _modNamesPending = false;
+                }
+
+                _modNamesReading = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A depot's company name: the one the profile's mods give, else the list's.
+    /// </summary>
+    private string Name(
+        Depot? depot,
+        TruckGame game)
+    {
+        if (depot is null)
+        {
+            return "";
+        }
+
+        return _modNames?.Names(game).TryGetValue(depot.Company, out var name) == true ? name : depot.Name;
     }
 
     /// <summary>
@@ -186,7 +258,7 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
                 depot = list.Nearest(query.DestinationCityId, x, z, DepotRadius);
                 line = depot is null
                     ? $"Special transport to {query.DestinationCityId}: no depot within {DepotRadius:0} m of the target ({x:0}, {z:0})."
-                    : $"Special transport to {query.DestinationCityId}: {depot.Name} ({depot.Company}), the depot nearest the target in {Path.GetFileName(Path.GetDirectoryName(save.Path))}.";
+                    : $"Special transport to {query.DestinationCityId}: {Name(depot, query.Game)} ({depot.Company}), the depot nearest the target in {Path.GetFileName(Path.GetDirectoryName(save.Path))}.";
             }
 
             lock (_gate)

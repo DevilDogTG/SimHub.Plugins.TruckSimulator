@@ -1,6 +1,6 @@
 using System.IO.Compression;
 using System.Text;
-using DevDogs.TruckSimulator.GameData.Archives;
+using DevDogs.TruckSimulator.Core.GameFiles;
 
 namespace DevDogs.TruckSimulator.Core.Tests.GameData;
 

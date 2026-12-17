@@ -118,12 +118,20 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         _dashboard = new DashboardSection(Settings, () => _profileConfig.Units);
 
         // Special transport's companies: the save's target and the truck at loading, matched to the depot list built
-        // beside the radar's camera list, else the one that comes with the plugin (docs/adr/ADR-0014).
+        // beside the radar's camera list, else the one that comes with the plugin, named as the profile's active mods
+        // name them (docs/adr/ADR-0014).
         var depots = new DepotLists(RadarLists.GameFolder, DepotList.LoadEmbedded);
+        Action<string> jobLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
+        var modNames = new ModCompanyNameSource(
+            () => _profileConfig.ProfileFolder,
+            game => RadarEnvironment.GameFolder(Settings, game),
+            RadarEnvironment.GameVersion,
+            jobLog);
         _jobs = new JobTracker(new SpecialCompanyResolver(
             depots.For,
             () => _profileConfig.ProfileFolder,
-            line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line)));
+            jobLog,
+            modNames: modNames));
 
         // SimHub returns its storage path relative to its install folder; resolve it so the log and the
         // settings page show where recordings really are.

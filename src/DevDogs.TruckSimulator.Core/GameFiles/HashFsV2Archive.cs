@@ -4,9 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
-using DevDogs.TruckSimulator.GameData.Compression;
 
-namespace DevDogs.TruckSimulator.GameData.Archives;
+namespace DevDogs.TruckSimulator.Core.GameFiles;
 
 /// <summary>
 /// A HashFS v2 archive: every <c>*.scs</c> of the base game and its DLC (ETS2 1.62, ATS 1.62). Moved from Navigation
@@ -62,7 +61,7 @@ internal sealed class HashFsV2Archive : IGameArchive
     /// <exception cref="IOException">The file cannot be read.</exception>
     public static bool IsHashFsV2(string path)
     {
-        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 16);
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 16);
         var header = new byte[6];
         var read = 0;
         while (read < header.Length && file.Read(header, read, header.Length - read) is var count and > 0)
@@ -81,7 +80,7 @@ internal sealed class HashFsV2Archive : IGameArchive
     /// <exception cref="InvalidDataException">The file is not a HashFS v2 archive.</exception>
     public static HashFsV2Archive Open(string path)
     {
-        var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.RandomAccess);
+        var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.RandomAccess);
         try
         {
             var header = ReadExactly(file, 0, 48);

@@ -151,20 +151,35 @@ are metric with the native currency. If the plugin picks the wrong profile, set 
 region preset. The currency list and rates are the game's own (`def/economy_data.sii`, 1.62.3).
 
 ### Job and navigation
+The job properties describe whichever job you have: a freight job, a special transport, an ATS Road Trip car job or
+an ETS2 Coaches bus line (docs/adr/ADR-0014). Use `Job.Kind` to show a dash layer per kind.
+
 | Property | Type | Meaning |
 |---|---|---|
-| `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`. |
-| `Job.InProgress` | bool | The game reports that a job is active. |
+| `Job.Kind` | text | `None`, `Freight`, `Special` (special transport), `Car` (Road Trip) or `Bus` (Coaches). |
+| `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`. A car job or bus line has no `Loading`; it is completed or abandoned when the game ends it. |
+| `Job.InProgress` | bool | A job is under way: a freight job while the game reports one, a car job or bus line until the game ends it. |
+| `Job.Source.Company` / `Job.Source.City` | text | Where the job starts. A bus line: the stop of the current leg (no city). |
+| `Job.Destination.Company` / `Job.Destination.City` | text | Where it goes. A bus line: the next stop. A special transport's companies come from your game's save and map; `Special transport` until they are known. |
+| `Job.Cargo` | text | The cargo's name (its id when the game gives no name); empty for a bus line. |
+| `Job.Income` | number | The job's pay in the game's base currency (euro in ETS2, dollar in ATS), as the game reports it. |
+| `Job.RemainingDeliveryTime.Minutes` | number | The whole time left, in in-game minutes. A bus line: to the next stop's arrival. |
+| `Job.Bus.StopIndex` / `Job.Bus.StopCount` | number | Stop n of m: the stop being driven to, and the stops after the start. |
+| `Job.Bus.NextStop` / `Job.Bus.NextStopType` | text | The next stop's name and type. |
+| `Job.Bus.MinutesToArrival` / `Job.Bus.MinutesToDeparture` | number | In-game minutes until the planned arrival at the next stop, and until the bus must leave the current one. |
+| `Job.Bus.PassengersBoarding` / `Job.Bus.PassengersLeaving` | number | Passengers the game plans to board at the current stop and to leave at the next. |
+| `Job.Bus.Satisfaction` | number | The passengers' average satisfaction. |
+| `Job.Car.PrioritizesTime` / `.PrioritizesAppearance` / `.PrioritizesHandling` | bool | What the car job's customer cares most about. |
 | `Job.OverSpeedLimit` | bool | Speed is above the road's limit plus the over-speed margin: the km/h or the mph one, for the speed unit of the **Units** setting (the game's own on Auto-detect). |
 | `Job.OverSpeedLimitPercentage` | number | 0–1: position of the speed between the limit and the limit plus the margin. |
 | `Job.NextRestWarning` | bool | Less than one in-game hour until the driver must rest. |
-| `Job.RemainingDeliveryTime.Time.Days` / `.Hours` / `.Minutes` | number | Delivery time left, split into days, hours (0–23) and minutes (0–59). |
+| `Job.RemainingDeliveryTime.Time.Days` / `.Hours` / `.Minutes` | number | Delivery time left (a bus line: to the next stop), split into days, hours (0–23) and minutes (0–59). |
 | `Navigation.TotalDaysLeft` / `.TotalHoursLeft` / `.Minutes` | number | Route time left, split into days, hours (0–23) and minutes (0–59). |
 
 ### City and country names
 | Property | Type | Meaning |
 |---|---|---|
-| `L.Job.CitySource` / `L.Job.CityDestination` | text | Source and destination city. |
+| `L.Job.CitySource` / `L.Job.CityDestination` | text | Source and destination city of the job, whatever its kind. |
 | `L.Job.CountrySource` / `L.Job.CountryDestination` | text | Source and destination country. |
 | `L.A.Job.…` (same four names) | text | The same names using ASCII characters only (`Kraków` → `Krakow`). |
 | `L.A.Job.CitySourceFromSDK` / `L.A.Job.CityDestinationFromSDK` | text | The city names as the game reports them, in ASCII. |
@@ -190,6 +205,9 @@ than the game you last ran). Building needs the [.NET 10 Runtime](https://dotnet
 `%LOCALAPPDATA%\DevDogs\TruckSimulator\radar`; delete a game's folder there to go back to the built-in list. A game
 that is not in your Steam libraries can be picked by its folder. Design:
 [ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-players-pc.md).
+The same build also lists your game's company depots, which name a special transport's companies (`Job.Source.Company`
+and `Job.Destination.Company`); without a build, the depot list that comes with the plugin is used
+([ADR-0014](docs/adr/ADR-0014-one-job-model-for-every-job-kind.md)).
 
 | Property | Type | Meaning |
 |---|---|---|

@@ -129,3 +129,9 @@ release; Navigation Dash's map icons and the radar use the same list; one place 
 a file; a game update that changes the file formats makes builds fail until a builder fix is released (the previous
 list keeps working). The allow-list rule of ADR-0009 still applies to any later new file.
 **Not covered:** map mods. They need the profile's active mods, mounted in the game's order, and are a later decision.
+
+## Amendment (1.15.0, 2026-12-17): the builder also builds the company depot list
+The same run reads the map sectors' company items and the companies' names and writes `depots.csv` beside
+`camera_db.csv` in the build folder, so one build replaces both (docs/adr/ADR-0014). The `done` line gains the count
+(`done <n> cameras, <m> traps, <d> depots -> <folder>`). A depot scan that fails or finds nothing leaves `depots.csv`
+out and is reported as a `note:` line; the camera list is built as before. No new file in the release zip.

@@ -245,6 +245,13 @@ public sealed class JobStatusSection(Func<ActiveJob> jobs) : ITelemetrySection
             return;
         }
 
+        if (_dlcStatus == JobStatus.None)
+        {
+            // The same job back after a gap (its flag read false for a moment): where it was, without events.
+            _dlcStatus = distance > 0 ? JobStatus.Ongoing : JobStatus.Taken;
+            return;
+        }
+
         if (_dlcStatus == JobStatus.Taken && distance > 0)
         {
             MoveDlcTo(JobStatus.Ongoing, JobOngoing, output);

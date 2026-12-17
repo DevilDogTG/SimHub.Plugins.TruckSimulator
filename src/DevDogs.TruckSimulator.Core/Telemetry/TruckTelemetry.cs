@@ -243,6 +243,9 @@ public sealed record CarJobState
     /// <summary>Gets the in-game time left to deliver.</summary>
     public TimeSpan RemainingDeliveryTime { get; init; }
 
+    /// <summary>Gets when the car is due, in in-game minutes since the game's start; tells one run from the same run taken again.</summary>
+    public int DeadlineMinutes { get; init; }
+
     /// <summary>Gets a value indicating whether the customer cares most about the delivery time.</summary>
     public bool PrioritizesTime { get; init; }
 
@@ -282,6 +285,9 @@ public sealed record BusJobState
 
     /// <summary>Gets the id of the line's first stop, which tells one line from another.</summary>
     public string FirstStopId { get; init; } = "";
+
+    /// <summary>Gets the planned departure from the first stop, in in-game minutes since the game's start; tells one run from the same line taken again.</summary>
+    public int FirstDepartureMinutes { get; init; }
 
     /// <summary>Gets the leg being driven.</summary>
     public BusStageState Stage { get; init; } = new();

@@ -51,10 +51,13 @@ library is the place for it later.
   3. `OnBusJob` and the line's end not latched: `Bus`;
   4. otherwise `None`.
 - **End latch:** the end flags count on their rising edge (a flag the game leaves raised must not end the next job),
-  latched to the job's identity (car: dealers, cities, planned km, income; bus: market, income, planned km, legs, first
-  stop). The job stays ended while the same job is shown; another job, or the flag dropping, forgets it. A latched job
-  keeps its kind for 2 s (as `Job.Status` holds Completed), then counts as `None`. `Delivered` / `Completed` /
-  `Finished` = Completed, `Cancelled` = Abandoned. Without an end flag the job ends when its flag drops.
+  latched to the job's identity (car: dealers, cities, planned km, income, deadline; bus: market, income, planned km,
+  legs, first stop, planned first departure — the deadline and the departure tell the same run taken again apart). The
+  job stays ended while the same job is shown; another job, or the flag dropping, forgets it. A latched job keeps its
+  kind for 2 s (as `Job.Status` holds Completed), then counts as `None`. `Delivered` / `Completed` = Completed,
+  `Cancelled` = Abandoned; `Finished` alone only ends the job (`Job.InProgress` false) and waits 0.5 s for one of those
+  to rise before it counts as Completed. Without an end flag the job ends when its flag drops. The same job back after
+  a moment without its flag carries on where it was, without new events.
 - **Properties** (prefix `DDTruckPlugin.`):
   - New: `Job.Kind`, `Job.Source.Company`, `Job.Source.City`, `Job.Destination.Company`, `Job.Destination.City`,
     `Job.Cargo` (name, or id when the game gives none), `Job.Income` (base currency, as `JobValues.Income`),
@@ -65,13 +68,16 @@ library is the place for it later.
   - Widened to every kind, a freight job's values unchanged: `Job.InProgress` (freight: `OnJob`; car and bus: until the
     end flag), `Job.Status` and its events (car and bus: Taken, Ongoing once there is a route, Completed or Abandoned
     from the latch; no Loading), `Job.RemainingDeliveryTime.Time.*`, `L.Job.*` / `L.A.Job.*`. With no job, the time
-    left and the city labels are empty (they used to show whatever `JobValues` held).
+    left and the city labels are empty (they used to show whatever `JobValues` held); a late job's time left stays
+    negative, as the game reports it.
   - A bus line's from / to is its **current leg** (this stop to the next stop, stop names in the company fields, no
     city), its time left the time to the next stop's arrival.
 - **Special transport's company:**
   - destination: the newest `save/*/game.sii` of the loaded profile, read in the background every 5 s until it holds
     the job (same cargo and planned km); the destination city's depot nearest `target_placement`, within 1 km;
-  - source: the source city's depot nearest the truck the first time the cargo is loaded, within 1 km;
+  - source: the source city's depot nearest the truck when the cargo is loaded, within 1 km: the update
+    `CargoLoaded` turns true, or, for a job seen loaded from its start, while the route left is still 95% of the
+    planned distance. A job first seen loaded later (SimHub restarted mid-job) leaves the source unknown;
   - a side not found: `Special transport`.
 - **Depot list:** company items (map item type 6) of the sectors' `.base` files, found by company token and checked
   against the item header, at their node; names from the `company_permanent` units of `def/company*`. The radar data

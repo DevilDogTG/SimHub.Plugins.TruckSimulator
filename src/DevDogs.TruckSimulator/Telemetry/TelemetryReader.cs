@@ -72,6 +72,7 @@ internal static class TelemetryReader
         ["CarJob.Income"] = "GameRawData.CarJobValues.Income",
         ["CarJob.PlannedKm"] = "GameRawData.CarJobValues.PlannedDistanceKm",
         ["CarJob.RemainingDeliveryTime"] = "GameRawData.CarJobValues.RemainingDeliveryTime.Time",
+        ["CarJob.DeadlineMinutes"] = "GameRawData.CarJobValues.DeliveryTime.Minutes",
         ["CarJob.PrioritizesTime"] = "GameRawData.CarJobValues.CustomerPrioritizesTime",
         ["CarJob.PrioritizesAppearance"] = "GameRawData.CarJobValues.CustomerPrioritizesVehicleAppearance",
         ["CarJob.PrioritizesHandling"] = "GameRawData.CarJobValues.CustomerPrioritizesCargoHandling",
@@ -83,6 +84,7 @@ internal static class TelemetryReader
         ["BusJob.StageCount"] = "GameRawData.BusJobValues.StagesCount",
         ["BusJob.StageIndex"] = "GameRawData.BusJobValues.CurrentStageIndex",
         ["BusJob.FirstStopId"] = "GameRawData.BusJobValues.Stages[0].SourceStopId",
+        ["BusJob.FirstDepartureMinutes"] = "GameRawData.BusJobValues.Stages[0].SourceDepartureTimePlanned.Minutes",
         ["BusJob.Stage.SourceStopType"] = "GameRawData.BusJobValues.CurrentStage.SourceStopType",
         ["BusJob.Stage.SourceStopId"] = "GameRawData.BusJobValues.CurrentStage.SourceStopId",
         ["BusJob.Stage.SourceStopName"] = "GameRawData.BusJobValues.CurrentStage.SourceStopName",
@@ -321,6 +323,7 @@ internal static class TelemetryReader
             Income = ToLong(car.Income),
             PlannedKm = (int)car.PlannedDistanceKm,
             RemainingDeliveryTime = car.RemainingDeliveryTime?.Time ?? TimeSpan.Zero,
+            DeadlineMinutes = (int)(car.DeliveryTime?.Minutes ?? 0),
             PrioritizesTime = car.CustomerPrioritizesTime,
             PrioritizesAppearance = car.CustomerPrioritizesVehicleAppearance,
             PrioritizesHandling = car.CustomerPrioritizesCargoHandling,
@@ -369,6 +372,7 @@ internal static class TelemetryReader
             StageCount = (int)bus.StagesCount,
             StageIndex = (int)bus.CurrentStageIndex,
             FirstStopId = stages is { Length: > 0 } ? stages[0]?.SourceStopId ?? "" : "",
+            FirstDepartureMinutes = stages is { Length: > 0 } ? (int)(stages[0]?.SourceDepartureTimePlanned?.Minutes ?? 0) : 0,
             Stage = stage is null
                 ? new BusStageState()
                 : new BusStageState

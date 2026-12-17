@@ -72,12 +72,9 @@ public sealed class JobSection(
 
         output.SetProperty(NextRestWarning, telemetry.NextRestStop.TotalHours < 1);
 
-        // The active job's time left, whatever its kind (a bus line's: to the next stop); none without a job.
+        // The active job's time left, whatever its kind (a bus line's: to the next stop); none without a job. A late
+        // job's is negative, as the game reports it.
         var remaining = jobs().RemainingDeliveryTime;
-        if (remaining < TimeSpan.Zero)
-        {
-            remaining = TimeSpan.Zero;
-        }
 
         output.SetProperty(RemainingDays, remaining.Days);
         output.SetProperty(RemainingHours, remaining.Hours);

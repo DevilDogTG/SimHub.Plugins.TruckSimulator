@@ -75,7 +75,7 @@ public sealed class RadarBuildTests : IDisposable
         lines.Should().Contain("game ets2 1.62.3.3 3 archives");
         lines.Should().StartWith("progress 0.00 Opening the game's archives");
         lines.Where(l => l.StartsWith("progress ", StringComparison.Ordinal)).Should().HaveCountGreaterThan(5).And.EndWith("progress 1.00 Done");
-        lines.Should().EndWith($"done 2 cameras, 0 traps -> {ListFolder}");
+        lines.Should().EndWith($"done 2 cameras, 0 traps, 0 depots -> {ListFolder}");
     }
 
     [Fact]

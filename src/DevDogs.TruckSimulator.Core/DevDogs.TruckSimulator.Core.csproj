@@ -14,6 +14,9 @@
     <!-- Speed-camera databases, one folder per game (docs/adr/ADR-0004). -->
     <EmbeddedResource Include="Radar\Data\**\camera_db.csv;Radar\Data\**\camera_db.meta.json"
                       LogicalName="DevDogs.TruckSimulator.Radar/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Company depot lists, for special transport's companies (docs/adr/ADR-0014). -->
+    <EmbeddedResource Include="Jobs\Data\ets2\depots.csv" LogicalName="DevDogs.TruckSimulator.Jobs/ets2/depots.csv" />
+    <EmbeddedResource Include="Jobs\Data\ats\depots.csv" LogicalName="DevDogs.TruckSimulator.Jobs/ats/depots.csv" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,1981 @@
+company,city,x,z,name
+18w_trl_svc,billings,-46899.38,-42942.65,18 Wheels
+18w_trl_svc,cape_girarde,28997.16,8413.31,18 Wheels
+18w_trl_svc,clinton,-13347.64,17918.03,18 Wheels
+18w_trl_svc,cody,-52586.87,-35939.07,18 Wheels
+18w_trl_svc,el_dorado,17720.65,30544.12,18 Wheels
+18w_trl_svc,fort_smith,8478.23,20761.55,18 Wheels
+18w_trl_svc,kansas_ci_ks,6138.63,-1594.57,18 Wheels
+18w_trl_svc,little_rock,19807.11,20597.51,18 Wheels
+18w_trl_svc,marion,31548.46,6037.01,18 Wheels
+18w_trl_svc,missoula,-70099.09,-52694.77,18 Wheels
+18w_trl_svc,modesto,-107434.7,-5681.88,18 Wheels
+18w_trl_svc,pittsburg,5129.33,8797.18,18 Wheels
+18w_trl_svc,waterloo,14141.07,-19734.93,18 Wheels
+42p_pck_pln,abilene,-18627.84,36608.48,42 Print
+42p_pck_pln,cedar_rapids,17863.02,-17507.34,42 Print
+42p_pck_pln,colorado_spr,-38430.75,-2075.06,42 Print
+42p_pck_pln,great_falls,-57973.14,-54467.23,42 Print
+42p_pck_pln,jefferson_ci,18074.27,2342.2,42 Print
+42p_pck_pln,jonesboro,24707.82,16693.2,42 Print
+42p_pck_pln,los_angeles,-102997.48,17207.11,42 Print
+42p_pck_pln,pittsburg,6657.03,8089.82,42 Print
+42p_pck_pln,rolla,20137.55,4505.54,42 Print
+42p_print,eugene,-109560.13,-44540.46,42 Print
+42p_print,las_vegas,-84525.43,6751.66,42 Print
+42p_print,phoenix,-76125.91,22906.68,42 Print
+ai_car_pln,columbia,16261.35,-1434.61,AI Automotive
+ai_car_pln,maryville,5056.21,-7003.14,AI Automotive
+ai_car_pln,oklahoma_cit,-9208.94,19905.12,AI Automotive
+ai_car_pln,oxnard,-106541,13963.69,AI Automotive
+ai_car_whs,alamosa,-44906.02,6144.5,AI Automotive
+ai_car_whs,bakersfield,-104149.52,8678.51,AI Automotive
+ai_car_whs,beaumont,8016.94,50444.6,AI Automotive
+ai_car_whs,del_rio,-25130,54355.17,AI Automotive
+ai_car_whs,el_paso,-46975.02,39226.4,AI Automotive
+ai_car_whs,hilt,-110118.96,-32413.93,AI Automotive
+ai_car_whs,junction_cty,-4502.64,288.9,AI Automotive
+ai_car_whs,lewiston,-80729.3,-51566.89,AI Automotive
+ai_car_whs,missoula,-68218.64,-50853.02,AI Automotive
+ai_car_whs,oakland,-112057.28,-8636.05,AI Automotive
+ai_car_whs,scottsbluff,-31747.27,-18494.39,AI Automotive
+ai_car_whs,sidney,-31968.77,-51291.8,AI Automotive
+ai_car_whs,springfield,14347.02,8989.73,AI Automotive
+ai_car_whs,steamboat_sp,-46890.23,-11659.82,AI Automotive
+ali_car_dlr,ardmore,-5768.92,24996.92,Alis Cars
+ali_car_dlr,austin,-7314.53,50101.12,Alis Cars
+ali_car_dlr,clinton,-13244.13,19493.47,Alis Cars
+ali_car_dlr,columbus,-5555.01,-14299.11,Alis Cars
+ali_car_dlr,des_moines,10840.84,-16837.35,Alis Cars
+ali_car_dlr,el_dorado,16147.89,31121.45,Alis Cars
+ali_car_dlr,el_paso,-47887.6,38458.64,Alis Cars
+ali_car_dlr,galveston,5819.87,54811.33,Alis Cars
+ali_car_dlr,hays,-14477.16,-176.25,Alis Cars
+ali_car_dlr,jefferson_ci,16564.05,3163.11,Alis Cars
+ali_car_dlr,junction_cty,-4169.1,-134.85,Alis Cars
+ali_car_dlr,lawton,-11627.22,22901.96,Alis Cars
+ali_car_dlr,mcalester,1417.49,23413.52,Alis Cars
+ali_car_dlr,monroe,18894.54,35450.02,Alis Cars
+ali_car_dlr,ottumwa,14393.66,-11612.02,Alis Cars
+ali_car_dlr,springfield,13334.4,9518.47,Alis Cars
+ali_car_dlr,topeka,1067.64,496.75,Alis Cars
+ali_car_dlr,tyler,2767.13,38058.25,Alis Cars
+ali_car_dlr,valentine,-19525.88,-22335.59,Alis Cars
+ali_car_dlr,wichita,-7382.78,8120.56,Alis Cars
+aml_rail_str,bakersfield,-105177.31,7643.28,American Lines
+aml_rail_str,cheyenne,-35073.07,-16279,American Lines
+aml_rail_str,havre,-50628.92,-58001.23,American Lines
+aml_rail_str,laurel,-50345.33,-41092.25,American Lines
+aml_rail_str,north_platte,-21569.16,-13326.97,American Lines
+aml_rail_str,winslow,-67517.46,16738.47,American Lines
+aml_rail_wrk,albuquerque,-49598.15,20033.71,American Lines
+aml_rail_wrk,barstow,-96401.75,11887.14,American Lines
+aml_rail_wrk,gallup,-57973.43,15724.17,American Lines
+aml_rail_wrk,rawlins,-44850.36,-19451.32,American Lines
+aml_rail_wrk,rock_springs,-54799.31,-18363.83,American Lines
+aml_rail_wrk,thompson_f,-72428.83,-56459.04,American Lines
+aml_rail_wrk,tucumcari,-34959.08,19898.22,American Lines
+ant_con_pln,yankton,-6318.82,-22374.16,Antlion
+apa_car_whs,albuquerque,-47670.36,19301.3,Apade
+apa_car_whs,astoria,-105832.21,-57025.23,Apade
+apa_car_whs,carlsbad_nm,-38318.24,35872.7,Apade
+apa_car_whs,eugene,-109533.04,-44472.93,Apade
+apa_car_whs,fresno,-106208.05,246.73,Apade
+apa_car_whs,havre,-51815.7,-58095.01,Apade
+apa_car_whs,idaho_falls,-64025.4,-32775.09,Apade
+apa_car_whs,lake_havasu,-81957.89,17951.21,Apade
+apa_car_whs,laramie,-41469.52,-17689.52,Apade
+apa_car_whs,las_cruces,-50925.48,35429.11,Apade
+apa_car_whs,las_vegas,-85920.91,6650.47,Apade
+apa_car_whs,montrose,-52390.8,-995.8,Apade
+apa_car_whs,nogales,-72211.57,36828.7,Apade
+apa_car_whs,pendleton,-89698.97,-49335.43,Apade
+apa_car_whs,port_angeles,-102648.81,-66802.42,Apade
+apa_car_whs,reno,-102458.08,-16483.7,Apade
+apa_car_whs,riverton,-50353.85,-27430.19,Apade
+apa_car_whs,sacramento,-110155.71,-13274.05,Apade
+apa_car_whs,salt_lake,-68166.66,-17323.63,Apade
+apa_car_whs,santa_fe,-45114.23,16302,Apade
+apa_car_whs,thompson_f,-73460.78,-56637.29,Apade
+apa_car_whs,yuma,-88825.48,26398.38,Apade
+aport_abq,albuquerque,-48018.57,20589.73,ABQ Cargo Center
+aport_cid,cedar_rapids,15733.89,-17166.48,Cedar Rapids Airfield
+aport_den,denver,-35040.28,-6702.89,Airport Denver
+aport_dfw,fort_worth,-4991.68,33119.4,Airport Dallas Fort Worth
+aport_elp,el_paso,-47072.27,37478.61,El Paso Freight
+aport_gtf,great_falls,-60799.77,-53845.79,GF Cargo
+aport_iah,houston,3120.18,49570.22,Houston Intercont. Airport
+aport_ict,wichita,-7644.57,8444.66,Wichita Sky Harbor
+aport_lax,los_angeles,-104228.95,17137.46,Angel City Airport
+aport_lit,little_rock,19259.11,23646.61,Pulaski County Airport
+aport_pcc,portland,-102646.09,-53649.83,Portland Cargo Central
+aport_phx,phoenix,-74618.97,25735.97,Phoenix Freight
+aport_tul,tulsa,896.96,14071.55,Tulsa Freight
+aport_ult,albuquerque,-47981.41,20658.32,Ultimus
+aport_ult,denver,-34904.61,-6639.78,Ultimus
+aport_ult,fort_worth,-4895.23,33030.51,Ultimus
+aport_ult,houston,3037.95,49231.55,Ultimus
+aport_ult,los_angeles,-104444.18,17057.61,Ultimus
+aport_ult,wichita,-7721.24,8377.76,Ultimus
+apx_met_scr,sioux_city,-1099.85,-17647.53,Apex Steel
+apx_met_sml,jonesboro,27735.65,17722.7,Apex Steel
+apx_met_whs,monroe,20218.92,35492.8,Apex Steel
+apx_met_whs,rockford,27954.84,-19465.06,Apex Steel
+apx_met_wrk,burlingto_ia,19766.32,-11592.56,Apex Steel
+apx_met_wrk,east_st_loui,26367.61,-976.6,Apex Steel
+apx_met_wrk,sioux_falls,-3021.07,-26523.08,Apex Steel
+aqv_shp_mar,yankton,-7219.64,-21788.32,Aqua Vista
+aro_oil_gst,del_rio,-24608.59,54911.29,Aron
+aro_oil_gst,fresno,-105949.67,928.88,Aron
+aro_oil_gst,garden_city,-22294.34,4943.82,Aron
+aro_oil_gst,iowa_city,18677.22,-15039.52,Aron
+aro_oil_gst,jefferson_ci,17882.01,2560.3,Aron
+aro_oil_gst,ontario,-86789.07,-43183.94,Aron
+aro_oil_gst,pine_bluff,21704.45,25861.27,Aron
+aro_oil_gst,salina,-71563.69,-5305.22,Aron
+aro_oil_gst,san_jose,-113908.57,-6937.71,Aron
+aro_oil_gst,tonopah,-94257.37,-6116.88,Aron
+asu_car_exp,san_antonio,-13307.91,58126,Asuma
+asu_car_pln,fort_worth,-5602.14,34796.76,Asuma
+asu_car_pln,san_antonio,-13931.78,58139.55,Asuma
+ath_trk_dlr,fort_worth,-5705.67,32121.86,American Truck Haulers
+ath_trk_dlr,springfield,13259.21,9028.83,American Truck Haulers
+ath_trk_dlr,yankton,-5131.88,-22251.87,American Truck Haulers
+avs_met_scr,alamosa,-43268.98,5904.46,Avalanche Steel
+avs_met_scr,albuquerque,-49600.64,21495.67,Avalanche Steel
+avs_met_scr,beaumont,7905.24,50292.62,Avalanche Steel
+avs_met_scr,coeur_dalene,-78734.28,-59652.89,Avalanche Steel
+avs_met_scr,columbus,-5257.95,-13861.68,Avalanche Steel
+avs_met_scr,everett,-98547.21,-65906.21,Avalanche Steel
+avs_met_scr,fort_collins,-39243.35,-12320.14,Avalanche Steel
+avs_met_scr,glasgow_mt,-40106.32,-54584.53,Avalanche Steel
+avs_met_scr,junction_cty,-3153.25,-1082.65,Avalanche Steel
+avs_met_scr,klamath_f,-105823.79,-33351.79,Avalanche Steel
+avs_met_scr,laramie,-41877.41,-17712.24,Avalanche Steel
+avs_met_scr,lewiston,-79866.01,-51115.81,Avalanche Steel
+avs_met_scr,logan,-66164.05,-21763.56,Avalanche Steel
+avs_met_scr,los_angeles,-104247.2,19243.91,Avalanche Steel
+avs_met_scr,moab,-58522.63,-2490.19,Avalanche Steel
+avs_met_scr,modesto,-107716.29,-5688.43,Avalanche Steel
+avs_met_scr,oakland,-112872.82,-7983.71,Avalanche Steel
+avs_met_scr,oklahoma_cit,-6705.3,19062.66,Avalanche Steel
+avs_met_scr,pendleton,-90403.72,-49336.15,Avalanche Steel
+avs_met_scr,port_angeles,-104236.6,-66428.73,Avalanche Steel
+avs_met_scr,portland,-105449.18,-53919.29,Avalanche Steel
+avs_met_scr,rangely,-54802.12,-10450.63,Avalanche Steel
+avs_met_scr,salt_lake,-68295.21,-16129.8,Avalanche Steel
+avs_met_scr,seattle,-100072.63,-62359.88,Avalanche Steel
+avs_met_scr,show_low,-64987.73,20959.92,Avalanche Steel
+avs_met_scr,woodward,-16620.38,13437.44,Avalanche Steel
+avs_met_sml,beaumont,11263.6,50112.05,Avalanche Steel
+avs_met_sml,cheyenne,-36019.4,-15978.83,Avalanche Steel
+avs_met_sml,longview_tx,5132.51,35935.77,Avalanche Steel
+avs_met_sml,norfolk,-4804.8,-18378.86,Avalanche Steel
+avs_met_sml,pueblo,-38055.67,2581.39,Avalanche Steel
+avs_met_sml,salem,-106316.3,-48080.3,Avalanche Steel
+avs_met_sml,salt_lake,-69541.95,-16129.77,Avalanche Steel
+az_gls_pln,dallas,-412.3,39241,Azure
+az_gls_pln,fresno,-104662.13,811.12,Azure
+az_gls_pln,jonesboro,23870.92,15889.52,Azure
+az_gls_pln,shreveport,11330.68,34387.82,Azure
+az_gls_pln,waco,-6790.49,43219.83,Azure
+az_gls_pln,wichita_fall,-12348.05,26872.62,Azure
+bit_rd_grg,los_angeles,-101943.37,18226.72,Bitumen
+bit_rd_grg,raton,-38030.84,10228.33,Bitumen
+bit_rd_grg,roswell,-40108.21,29890.75,Bitumen
+bit_rd_grg,san_francisc,-115452.13,-8533.38,Bitumen
+bit_rd_grg,sierra_vista,-68530.89,36535.73,Bitumen
+bit_rd_grg,truckee,-106388.95,-16798.2,Bitumen
+bit_rd_grg,tucson,-71242.38,31967.01,Bitumen
+bit_rd_grg,winslow,-67159.89,17854.02,Bitumen
+bit_rd_svc,aberdeen_wa,-106203.45,-61456.78,Bitumen
+bit_rd_svc,alamosa,-44150.55,6250.66,Bitumen
+bit_rd_svc,barstow,-95871.39,13145.7,Bitumen
+bit_rd_svc,denver,-41767.39,-5748.57,Bitumen
+bit_rd_svc,evanston,-60127.42,-18843.98,Bitumen
+bit_rd_svc,fort_collins,-39282.61,-10026.97,Bitumen
+bit_rd_svc,kalispell,-69284.72,-59092.66,Bitumen
+bit_rd_svc,kayenta,-64461.24,7441.45,Bitumen
+bit_rd_svc,ketchum,-74148.25,-35075.89,Bitumen
+bit_rd_svc,kingman,-83773.12,14846.52,Bitumen
+bit_rd_svc,las_cruces,-52326.8,34822.84,Bitumen
+bit_rd_svc,las_vegas,-85878.18,5673.26,Bitumen
+bit_rd_svc,lewistown,-52005.46,-49439.77,Bitumen
+bit_rd_svc,moab,-58535.43,-2188.79,Bitumen
+bit_rd_svc,phoenix,-75178.21,23233.09,Bitumen
+bit_rd_svc,san_diego,-98719.31,23230.23,Bitumen
+bit_rd_svc,san_francisc,-115778.07,-10541.16,Bitumen
+bit_rd_svc,san_jose,-113772.96,-6985.04,Bitumen
+bit_rd_svc,santa_cruz,-114868.23,-3683.62,Bitumen
+bit_rd_svc,santa_maria,-111800.03,8352.96,Bitumen
+bit_rd_svc,truckee,-105786.47,-16221.36,Bitumen
+bit_rd_svc,ukiah,-116693.78,-19105.89,Bitumen
+bit_rd_svc,winnemucca,-91205.9,-22116.68,Bitumen
+bit_rd_svc,yakima,-94402.24,-55116.7,Bitumen
+bit_rd_wrk,bakersfield,-104012.36,7693.38,Bitumen
+bit_rd_wrk,ely,-82507.94,-11132.02,Bitumen
+bit_rd_wrk,fresno,-105822.95,-2231.85,Bitumen
+bit_rd_wrk,g_canyon_vlg,-71145.38,9852.66,Bitumen
+bit_rd_wrk,hilt,-109807.51,-32589.5,Bitumen
+bit_rd_wrk,huron,-107972.48,532.34,Bitumen
+bit_rd_wrk,indio,-94290.96,19832,Bitumen
+bit_rd_wrk,los_angeles,-104966.48,15918.77,Bitumen
+bit_rd_wrk,page,-68971.54,5336.56,Bitumen
+bit_rd_wrk,sacramento,-112507.01,-18665.38,Bitumen
+bit_rd_wrk,santa_maria,-112273.84,8526.49,Bitumen
+bit_rd_wrk,stockton,-108304.19,-9019.04,Bitumen
+bit_rd_wrk,truckee,-107279.32,-16293.66,Bitumen
+bit_rd_wrk,tucson,-72562.79,31945.68,Bitumen
+blo_frm_str,albuquerque,-48085.03,17269.64,Bloomscape
+blo_frm_str,lake_havasu,-82803.58,17604.94,Bloomscape
+blo_frm_str,oxnard,-105911.88,11759.74,Bloomscape
+bm_con_pln,cape_girarde,29466.69,8297.97,Buildmaster Manufacturing Co.
+bm_con_pln,phillipsburg,-14795.92,-5112.45,Buildmaster Manufacturing Co.
+bm_con_pln,sioux_city,-287.15,-17908.36,Buildmaster Manufacturing Co.
+bm_con_pln,wichita,-6717.25,5828.8,Buildmaster Manufacturing Co.
+bn_farm,artesia,-39230.55,33533.58,Bushnell Farms
+bn_farm,bend,-99153.66,-44311.58,Bushnell Farms
+bn_farm,burlington,-27240.2,-2112.16,Bushnell Farms
+bn_farm,colville,-80791.79,-61372.32,Bushnell Farms
+bn_farm,el_centro,-92781.45,25321.84,Bushnell Farms
+bn_farm,fort_collins,-40556.73,-12607.48,Bushnell Farms
+bn_farm,fresno,-106353.43,-3089.68,Bushnell Farms
+bn_farm,gillette,-34887.13,-34921.25,Bushnell Farms
+bn_farm,havre,-55089.37,-58112.79,Bushnell Farms
+bn_farm,huron,-108870.42,643.69,Bushnell Farms
+bn_farm,jackson,-59462.88,-31372.04,Bushnell Farms
+bn_farm,lamar,-30590.76,3687.31,Bushnell Farms
+bn_farm,lewistown,-52278.93,-50727.7,Bushnell Farms
+bn_farm,medford,-110572.35,-36398.12,Bushnell Farms
+bn_farm,miles_city,-40272.43,-44772.46,Bushnell Farms
+bn_farm,modesto,-109398.94,-4719.32,Bushnell Farms
+bn_farm,phoenix,-77048.24,27122.72,Bushnell Farms
+bn_farm,rawlins,-48747.68,-20154.13,Bushnell Farms
+bn_farm,redding,-112707.39,-21576.59,Bushnell Farms
+bn_farm,salina,-68334.59,-7611.22,Bushnell Farms
+bn_farm,salmon,-70594.85,-43050.17,Bushnell Farms
+bn_farm,show_low,-65867.69,21240.68,Bushnell Farms
+bn_farm,sterling,-27960.46,-7611.08,Bushnell Farms
+bn_farm,the_dalles,-98494.07,-49532.43,Bushnell Farms
+bn_farm,wenatchee,-91756.98,-60825.55,Bushnell Farms
+bn_farm,yakima,-95022.1,-53379.93,Bushnell Farms
+bn_live_auc,billings,-46803.42,-43020.6,Bushnell Farms
+bn_live_auc,cody,-52609.88,-36309.08,Bushnell Farms
+bn_live_auc,fort_collins,-39786.68,-12541.72,Bushnell Farms
+bn_live_auc,fresno,-107612.9,-764.41,Bushnell Farms
+bn_live_auc,glasgow_mt,-39854.24,-54039.3,Bushnell Farms
+bn_live_auc,grand_juncti,-56035.34,-5590.39,Bushnell Farms
+bn_live_auc,lewistown,-51668.46,-50431.86,Bushnell Farms
+bn_live_auc,miles_city,-39882.2,-45439.71,Bushnell Farms
+bn_live_auc,redding,-110974.42,-23570.63,Bushnell Farms
+bn_live_auc,riverton,-50555,-26904.86,Bushnell Farms
+bn_live_auc,sheridan,-43928.54,-35679.2,Bushnell Farms
+bn_live_auc,sidney,-31543.17,-50840.52,Bushnell Farms
+bn_live_auc,winslow,-67321.2,17821.86,Bushnell Farms
+cal_car_exp,kansas_ci_ks,6946.8,-2065.21,Caliber Motors
+cal_car_exp,st_louis,22720.24,-719.45,Caliber Motors
+cal_car_pln,kansas_ci_ks,6881.59,-1921.21,Caliber Motors
+cal_car_pln,st_louis,23143.25,-423.62,Caliber Motors
+cal_farm_alm,bakersfield,-105591.36,6229.76,Calimondo
+cal_farm_alm,fresno,-107825.35,-55.57,Calimondo
+cal_farm_alm,modesto,-109693.16,-5410.84,Calimondo
+ccw_rd_grg,ardmore,-4652.71,24952.14,Central Civil Works
+ccw_rd_grg,chadron,-29098.08,-22854.12,Central Civil Works
+ccw_rd_grg,dubuque,21459.96,-21869.32,Central Civil Works
+ccw_rd_grg,hays,-14518.98,1316.08,Central Civil Works
+ccw_rd_grg,oklahoma_cit,-6046.02,18381.73,Central Civil Works
+ccw_rd_grg,pine_bluff,19947.58,25261.8,Central Civil Works
+ccw_rd_grg,salina_ks,-6665.79,273.23,Central Civil Works
+ccw_rd_grg,shreveport,11023.95,36378.89,Central Civil Works
+ccw_rd_grg,st_louis,24126.78,1829.23,Central Civil Works
+ch_wd_hrv,beaumont,10701.86,47606.6,Chuck & Jack's
+ch_wd_hrv,el_dorado,16096.99,27332.81,Chuck & Jack's
+ch_wd_hrv,harrison,15808.14,17915.46,Chuck & Jack's
+ch_wd_hrv,hot_springs,10015.78,24158.77,Chuck & Jack's
+ch_wd_hrv,longview_tx,8339.23,36824.2,Chuck & Jack's
+ch_wd_hrv,lufkin,7362.58,44582.44,Chuck & Jack's
+ch_wd_hrv,poplar_bluff,24520.97,9517.75,Chuck & Jack's
+ch_wd_hrv,rolla,21551.04,8472.34,Chuck & Jack's
+ch_wd_hrv,spearfish,-32156.63,-31725.06,Chuck & Jack's
+ch_wd_saw,dubuque,19052.12,-21643.31,Chuck & Jack's
+ch_wd_saw,el_dorado,17074.44,32260.9,Chuck & Jack's
+ch_wd_saw,huntsville,2984.29,46744.31,Chuck & Jack's
+ch_wd_saw,junction,-17363.1,47623.3,Chuck & Jack's
+ch_wd_saw,lufkin,10046.71,41299.34,Chuck & Jack's
+ch_wd_saw,poplar_bluff,25355.97,12719.3,Chuck & Jack's
+ch_wd_saw,texarkana,7415.83,30932.63,Chuck & Jack's
+ch_wd_saw,texarkana_ar,12052.52,30663.4,Chuck & Jack's
+cha_el_mkt,hobbs,-34186.86,33792.04,Charged
+cha_el_mkt,las_cruces,-51107.18,34997.81,Charged
+cha_el_mkt,las_vegas,-84840.71,7473.92,Charged
+cha_el_mkt,phoenix,-76370.62,24803.3,Charged
+cha_el_mkt,price,-61610.48,-8199.46,Charged
+cha_el_mkt,santa_fe,-44829.91,16165.07,Charged
+cha_el_mkt,tucson,-71552.1,32674.05,Charged
+cha_el_mkt,vancouver,-102508.19,-55456.92,Charged
+chm_che_plns,butte,-68844.6,-45171.47,Chemso Ltd.
+chm_che_plnt,artesia,-39133.84,32929.19,Chemso Ltd.
+chm_che_plnt,bakersfield,-105424.91,7466.91,Chemso Ltd.
+chm_che_plnt,billings,-48475.95,-42584.59,Chemso Ltd.
+chm_che_plnt,cheyenne,-34893.41,-15980.94,Chemso Ltd.
+chm_che_plnt,gallup,-56234.96,15340.41,Chemso Ltd.
+chm_che_plnt,kingman,-81030.57,12860.81,Chemso Ltd.
+chm_che_plnt,ogden,-68500.23,-19333.05,Chemso Ltd.
+chm_che_plnt,phoenix,-76615.49,24851.1,Chemso Ltd.
+chm_che_plnt,pocatello,-68439.33,-28676.5,Chemso Ltd.
+chm_che_plnt,vernal,-58485.73,-12870.98,Chemso Ltd.
+chm_che_str,barstow,-99083.4,9749.23,Chemso Ltd.
+chm_che_str,portland,-105669.96,-53884.08,Chemso Ltd.
+cm_brx_pln,barstow,-98108.77,9827.92,Coastline Mining
+cm_min_plnt,astoria,-106771.71,-56478.34,Coastline Mining
+cm_min_plnt,eugene,-108163.48,-46613.79,Coastline Mining
+cm_min_plnt,mojave,-102841.62,11269.13,Coastline Mining
+cm_min_plnt,ontario,-86336.17,-41928.87,Coastline Mining
+cm_min_plnt,pocatello,-66033.29,-26533.55,Coastline Mining
+cm_min_plnt,sacramento,-112416.77,-13782.52,Coastline Mining
+cm_min_plnt,seattle,-100302.08,-62092.79,Coastline Mining
+cm_min_plnt,st_george,-77801.79,3823.85,Coastline Mining
+cm_min_plnt,twin_falls,-76152.44,-28760.52,Coastline Mining
+cm_min_qry,carson_city,-101067.45,-10688.8,Coastline Mining
+cm_min_qry,cedar_city,-76569.89,-1750.77,Coastline Mining
+cm_min_qry,clifton,-63871.69,28593.92,Coastline Mining
+cm_min_qry,elko,-84168.07,-20748.63,Coastline Mining
+cm_min_qry,gallup,-59562.12,16838.08,Coastline Mining
+cm_min_qry,kingman,-78010.66,15357.82,Coastline Mining
+cm_min_qry,nogales,-72279.17,35975.62,Coastline Mining
+cm_min_qry,sierra_vista,-68257.05,36972.03,Coastline Mining
+cm_min_qry,vancouver,-101132.1,-55316.42,Coastline Mining
+cm_min_qry,vernal,-58435.79,-13321.32,Coastline Mining
+cm_min_qryp,moab,-59973,-2219.79,Coastline Mining
+cm_min_str,burns,-92902.17,-37682.68,Coastline Mining
+cm_min_str,colville,-81501.93,-64314.93,Coastline Mining
+cm_min_str,grand_coulee,-86309.85,-62893.76,Coastline Mining
+cm_min_str,grangeville,-76932.47,-47741.1,Coastline Mining
+cm_min_str,kennewick,-90401.91,-54024.2,Coastline Mining
+cm_min_str,lakeview,-100901.96,-30851.86,Coastline Mining
+cm_min_str,logan,-65500.62,-21168.79,Coastline Mining
+cm_min_str,moab,-59081.47,-2069.02,Coastline Mining
+cm_min_str,olympia,-102105.92,-60426.43,Coastline Mining
+cm_min_str,phoenix,-75761.86,25298.74,Coastline Mining
+cm_min_str,pioche,-81864.71,-5359.95,Coastline Mining
+cm_min_str,port_angeles,-104294.93,-66983.37,Coastline Mining
+cm_min_str,provo,-66115.11,-12224.72,Coastline Mining
+cm_min_str,redding,-111810.86,-24283.09,Coastline Mining
+cm_min_str,salem,-105893.03,-48086.98,Coastline Mining
+cm_min_str,salina,-68706.16,-7004.7,Coastline Mining
+cm_min_str,salmon,-69981.94,-42355.65,Coastline Mining
+cm_min_str,salt_lake,-68500.07,-16555.75,Coastline Mining
+cm_min_str,san_diego,-97009.7,24915.16,Coastline Mining
+cm_min_str,sandpoint,-77454.85,-62847.12,Coastline Mining
+cm_min_str,santa_cruz,-115339.81,-4163.34,Coastline Mining
+cm_min_str,santa_maria,-109039.59,6179.14,Coastline Mining
+cm_min_str,spokane,-85899.18,-60523.12,Coastline Mining
+cm_min_str,stockton,-111258.43,-10453.32,Coastline Mining
+cm_min_str,twin_falls,-76958.57,-29238.79,Coastline Mining
+cm_min_str,yakima,-94717.75,-59228.07,Coastline Mining
+cm_min_svc,salt_lake,-70028.81,-15035.28,Coastline Mining
+dc_car_dlr,alamosa,-44850.91,6096.91,Drake Cars
+dc_car_dlr,burlington,-27226,-3035.91,Drake Cars
+dc_car_dlr,coeur_dalene,-78252.72,-59357.53,Drake Cars
+dc_car_dlr,colorado_spr,-37631.19,-2091.08,Drake Cars
+dc_car_dlr,durango,-52748.07,6550.54,Drake Cars
+dc_car_dlr,eureka,-119024.39,-27307.42,Drake Cars
+dc_car_dlr,evanston,-61471.71,-18826.42,Drake Cars
+dc_car_dlr,glendive,-33450.86,-47532.65,Drake Cars
+dc_car_dlr,grand_juncti,-54122.45,-4051,Drake Cars
+dc_car_dlr,jackson,-59461.71,-30482.59,Drake Cars
+dc_car_dlr,kalispell,-69454.62,-58827.93,Drake Cars
+dc_car_dlr,laramie,-42632.12,-17784.85,Drake Cars
+dc_car_dlr,lewistown,-52181.46,-49598.01,Drake Cars
+dc_car_dlr,miles_city,-37955.21,-45124.65,Drake Cars
+dc_car_dlr,montrose,-52507.39,-851.57,Drake Cars
+dc_car_dlr,pocatello,-67938.32,-28492.59,Drake Cars
+dc_car_dlr,pueblo,-39145.05,1338.48,Drake Cars
+dc_car_dlr,rangely,-54793.92,-10321.02,Drake Cars
+dc_car_dlr,redding,-110894.76,-25129.77,Drake Cars
+dc_car_dlr,salmon,-70878.46,-41952.41,Drake Cars
+dc_car_dlr,tacoma,-100125.33,-60246.8,Drake Cars
+dg_wd_hrv,aberdeen_wa,-105241.25,-60426.53,Deepgrove
+dg_wd_hrv,astoria,-105541.11,-56397.71,Deepgrove
+dg_wd_hrv,bellingham,-95882.82,-68870.24,Deepgrove
+dg_wd_hrv,bend,-102125.59,-39529.61,Deepgrove
+dg_wd_hrv,coeur_dalene,-80385.34,-54978.21,Deepgrove
+dg_wd_hrv,eureka,-117084.52,-29178.58,Deepgrove
+dg_wd_hrv,grangeville,-74581.1,-50926.37,Deepgrove
+dg_wd_hrv,longview,-101439,-57990.39,Deepgrove
+dg_wd_hrv,medford,-112572.28,-34966.68,Deepgrove
+dg_wd_hrv,missoula,-65565.16,-50289.97,Deepgrove
+dg_wd_hrv,newport,-108893.44,-50185.22,Deepgrove
+dg_wd_hrv,redding,-108114.73,-27590.98,Deepgrove
+dg_wd_hrv,salem,-103450.06,-46275.88,Deepgrove
+dg_wd_hrv,sandpoint,-78093.82,-63627.07,Deepgrove
+dg_wd_hrv,steamboat_sp,-46069.34,-8928.83,Deepgrove
+dg_wd_hrv,thompson_f,-71693.04,-56969.18,Deepgrove
+dg_wd_saw,bend,-103215.98,-40984.01,Deepgrove
+dg_wd_saw,grangeville,-78247.16,-48856.32,Deepgrove
+dg_wd_saw,kalispell,-68644.62,-61141.58,Deepgrove
+dg_wd_saw,lakeview,-100411.75,-31762.57,Deepgrove
+dg_wd_saw,medford,-110702.49,-36132.57,Deepgrove
+dg_wd_saw,missoula,-66108.57,-50515.21,Deepgrove
+dg_wd_saw,newport,-109527.17,-49046.64,Deepgrove
+dg_wd_saw,port_angeles,-104270.74,-66606.5,Deepgrove
+dg_wd_saw,redding,-111454.87,-24128.07,Deepgrove
+dg_wd_saw1,aberdeen_wa,-106270.37,-61304.83,Deepgrove
+dg_wd_saw1,astoria,-108340.5,-57412.3,Deepgrove
+dg_wd_saw1,bellingham,-99045.59,-70553.81,Deepgrove
+dg_wd_saw1,boise,-80117.07,-34506.33,Deepgrove
+dg_wd_saw1,camp_verde,-71868.95,19770.7,Deepgrove
+dg_wd_saw1,colville,-82161.52,-64183.77,Deepgrove
+dg_wd_saw1,coos_bay,-113248.52,-41937.88,Deepgrove
+dg_wd_saw1,eureka,-119223.27,-27699.67,Deepgrove
+dg_wd_saw1,jackson,-60115.23,-30419.84,Deepgrove
+dg_wd_saw1,klamath_f,-106231.65,-34534.52,Deepgrove
+dg_wd_saw1,laurel,-50470.96,-41017.35,Deepgrove
+dg_wd_saw1,longview,-104462.49,-56619.73,Deepgrove
+dg_wd_saw1,montrose,-51740.25,-1758.12,Deepgrove
+dg_wd_saw1,olympia,-102903.48,-61246.04,Deepgrove
+dg_wd_saw1,pendleton,-91026.98,-49133.82,Deepgrove
+dg_wd_saw1,pueblo,-38087.8,2648.16,Deepgrove
+dg_wd_saw1,sandpoint,-77535.14,-62593.68,Deepgrove
+dg_wd_saw1,thompson_f,-70966.06,-54407.54,Deepgrove
+dg_wd_saw1,truckee,-105609.33,-16068.14,Deepgrove
+dmc_car_dlr,cedar_city,-73913.62,-1236.09,DeMuro Cars
+dmc_car_dlr,price,-62149.09,-8855.9,DeMuro Cars
+dmc_car_dlr,st_george,-78673.99,1932.88,DeMuro Cars
+dpw_oil_svc,enid,-7897.02,13810.69,Deep Wells
+dpw_oil_svc,fort_stockto,-34611.64,44723.5,Deep Wells
+dpw_oil_svc,hays,-15263.78,-753.05,Deep Wells
+dpw_oil_svc,laredo,-16254.54,65081.56,Deep Wells
+dpw_oil_svc,mcalester,155.53,23733.11,Deep Wells
+dpw_oil_svc,odessa,-30855.4,38512.09,Deep Wells
+dpw_oil_svc,victoria,-3482.41,56776.27,Deep Wells
+drh_mkt,mason_city,11226.75,-24420.67,Dr. Hammer
+drh_mkt,pine_bluff,20765.92,26411.72,Dr. Hammer
+drh_mkt,quincy,21385.71,-6544.98,Dr. Hammer
+drh_mkt,springdale,9527.18,14813.02,Dr. Hammer
+dri_oil_gst,butte,-66349.62,-45777.48,Driverse
+dri_oil_gst,council_bluf,2447.19,-13329.14,Driverse
+dri_oil_gst,evanston,-60651.3,-18754.12,Driverse
+dri_oil_gst,kalispell,-68939.91,-60601.39,Driverse
+dri_oil_gst,kansas_ci_mo,10356.09,-1526.62,Driverse
+dri_oil_gst,lufkin,6903.16,43111.55,Driverse
+dri_oil_gst,miles_city,-38092.38,-44957.49,Driverse
+dri_oil_gst,missoula,-66875.24,-50610.61,Driverse
+dri_oil_gst,ogden,-67407.43,-20681.38,Driverse
+dri_oil_gst,sacramento,-112663.66,-15473.29,Driverse
+dri_oil_gst,salina_ks,-6844.25,138.18,Driverse
+dri_oil_gst,san_diego,-97877.25,24589.42,Driverse
+dri_oil_gst,springdale,8788.88,14666.18,Driverse
+dri_oil_gst,van_horn,-42548.31,43388.34,Driverse
+dw_air_pln,everett,-99956.85,-65432.4,Darwing
+dw_air_pln,los_angeles,-104305.3,17439.47,Darwing
+dw_air_pln,wichita,-5120.52,8789.88,Darwing
+dyn_car_pln,ardmore,-5462.02,24114.96,Dynamix
+dyn_car_pln,des_moines,11328.21,-13852.39,Dynamix
+dyn_car_pln,kingman,-80715.69,12641.85,Dynamix
+dyn_car_pln,lawton,-12860.6,23877.68,Dynamix
+dyn_car_pln,texarkana_ar,10493.96,31435.67,Dynamix
+ed_mkt,aberdeen_wa,-106002.11,-61364.83,Eddy's
+ed_mkt,alamogordo,-46996.23,31344.34,Eddy's
+ed_mkt,barstow,-96693.84,11862.11,Eddy's
+ed_mkt,bend,-99946.21,-41598.5,Eddy's
+ed_mkt,burns,-93222.44,-38210.17,Eddy's
+ed_mkt,cheyenne,-35274.95,-15110.72,Eddy's
+ed_mkt,clovis,-33517.93,24573.04,Eddy's
+ed_mkt,colville,-81703.04,-63678.37,Eddy's
+ed_mkt,elko,-83331.38,-19591.02,Eddy's
+ed_mkt,ely,-82174.39,-9983.08,Eddy's
+ed_mkt,eugene,-107467.06,-45671.35,Eddy's
+ed_mkt,farmington,-54903.22,8621.62,Eddy's
+ed_mkt,grangeville,-77860.93,-48069,Eddy's
+ed_mkt,ketchum,-73816.38,-34651.2,Eddy's
+ed_mkt,las_vegas,-84536.32,7507.86,Eddy's
+ed_mkt,logan,-65404.89,-21937.24,Eddy's
+ed_mkt,moab,-58837.33,-2467.29,Eddy's
+ed_mkt,omak,-88227.23,-64865.07,Eddy's
+ed_mkt,ontario,-85091.74,-37994.22,Eddy's
+ed_mkt,raton,-38010.79,10574.7,Eddy's
+ed_mkt,reno,-101207.02,-16319.42,Eddy's
+ed_mkt,salmon,-70520.75,-42250.61,Eddy's
+ed_mkt,san_diego,-100864.7,23797.55,Eddy's
+ed_mkt,san_francisc,-114870.57,-10237.55,Eddy's
+ed_mkt,santa_fe,-44420.82,16002.7,Eddy's
+ed_mkt,sierra_vista,-68333.32,36516.15,Eddy's
+ed_mkt,spokane,-80913.56,-59642.59,Eddy's
+ed_mkt,tucumcari,-35158.08,20423.49,Eddy's
+ed_mkt,yuma,-88709.26,26337.81,Eddy's
+eg_che_str,colby,-22763.2,-2395.69,Epro Gas
+eg_che_str,columbia,15442.31,-1191.32,Epro Gas
+eg_che_str,des_moines,11452.86,-13320.33,Epro Gas
+eg_che_str,dodge_city,-16175.36,5970.57,Epro Gas
+eg_che_str,enid,-8056.73,13523.53,Epro Gas
+eg_che_str,idabel,4765.68,27135.85,Epro Gas
+eg_che_str,iowa_city,18546.58,-15297.14,Epro Gas
+eg_che_str,joplin,6235.81,10475.53,Epro Gas
+eg_che_str,kirksville,14870.8,-7481.46,Epro Gas
+eg_che_str,little_rock,18335.06,21566.14,Epro Gas
+eg_che_str,mccook,-19817.87,-7177.1,Epro Gas
+eg_che_str,texarkana_ar,10011.32,30834.92,Epro Gas
+ele_epw_sit,kayenta,-63969.89,7390.48,Elegrid
+ele_epw_sit,mojave,-102142.13,11120.41,Elegrid
+ele_epw_sit,san_diego,-95958.15,24870.23,Elegrid
+ele_epw_svc,barstow,-95885.2,13394.72,Elegrid
+elm_whs,abilene,-18361.68,36449.34,Elimax
+elm_whs,ardmore,-5608.46,23599.4,Elimax
+elm_whs,austin,-6612.54,46388.89,Elimax
+elm_whs,brownsville,-7321.21,73747.7,Elimax
+elm_whs,clinton,-14475.77,18779.54,Elimax
+elm_whs,dallas,-5022.25,35628.13,Elimax
+elm_whs,emporia,-1389.88,3904.64,Elimax
+elm_whs,fort_dodge,7436.89,-21525.84,Elimax
+elm_whs,fort_smith,7964.14,18622.58,Elimax
+elm_whs,iowa_city,17628.64,-13927.15,Elimax
+elm_whs,maryville,5465.04,-7866.48,Elimax
+elm_whs,mcallen,-13460.95,72403.71,Elimax
+elm_whs,phillipsburg,-14969.01,-4995.02,Elimax
+elm_whs,pine_bluff,21018.3,26107.42,Elimax
+elm_whs,poplar_bluff,24845.79,12832.86,Elimax
+elm_whs,rockford,26786.91,-19493.94,Elimax
+elm_whs,san_antonio,-10705.34,53616.11,Elimax
+elm_whs,shreveport,11873.99,34565.92,Elimax
+elm_whs,sidney_ne,-29707.26,-14660.91,Elimax
+elm_whs,texarkana_ar,10077.05,30697.17,Elimax
+elm_whs,valentine,-18850.23,-22179.14,Elimax
+elv_el_pln,boise,-79671.41,-34092.78,Electravolt Industries
+elv_el_pln,hays,-14079.05,1665.12,Electravolt Industries
+elv_el_pln,jefferson_ci,17829.47,2302.13,Electravolt Industries
+elv_el_pln,salina_ks,-6583.69,2122.36,Electravolt Industries
+elv_el_pln,springfield,11674.7,9235.38,Electravolt Industries
+elv_el_pln,tulsa,1587.54,12425.05,Electravolt Industries
+ent_whs,austin,-7042.79,50626.3,Enterpriser
+ent_whs,boise,-80682.72,-34126.34,Enterpriser
+ent_whs,bozeman,-58239.04,-42689.78,Enterpriser
+ent_whs,cheyenne,-37502.05,-15732.66,Enterpriser
+ent_whs,clovis,-33408.33,24477.57,Enterpriser
+ent_whs,colorado_spr,-37590.48,-1370.15,Enterpriser
+ent_whs,colville,-81971.45,-63739.67,Enterpriser
+ent_whs,dallas,-4537.78,33992.84,Enterpriser
+ent_whs,denver,-36983.57,-5729.11,Enterpriser
+ent_whs,des_moines,10340.89,-16500.8,Enterpriser
+ent_whs,east_st_loui,26574.18,2517.02,Enterpriser
+ent_whs,elko,-83921.83,-20062.94,Enterpriser
+ent_whs,eugene,-109480.65,-44690.26,Enterpriser
+ent_whs,flagstaff,-70213.67,14196.96,Enterpriser
+ent_whs,fresno,-104911.64,-686.18,Enterpriser
+ent_whs,gallup,-56340.37,15152.95,Enterpriser
+ent_whs,gillette,-35841.46,-31867.98,Enterpriser
+ent_whs,guymon,-23963.16,11845.45,Enterpriser
+ent_whs,harrison,13618.81,15184.23,Enterpriser
+ent_whs,helena,-61618.71,-49142.4,Enterpriser
+ent_whs,hobbs,-33539.33,34802.49,Enterpriser
+ent_whs,idaho_falls,-64502.45,-31986.51,Enterpriser
+ent_whs,jefferson_ci,16821.84,2508.1,Enterpriser
+ent_whs,kansas_ci_ks,6147.96,-1989.2,Enterpriser
+ent_whs,kingman,-80721.13,12769.88,Enterpriser
+ent_whs,las_cruces,-51218.45,34272.97,Enterpriser
+ent_whs,las_vegas,-86089.32,7533.33,Enterpriser
+ent_whs,longview_tx,6832.63,35374.54,Enterpriser
+ent_whs,los_angeles,-99698.39,16701.04,Enterpriser
+ent_whs,mason_city,11225.63,-23882.31,Enterpriser
+ent_whs,monroe,19983.6,35522.29,Enterpriser
+ent_whs,montrose,-52268.42,49.1,Enterpriser
+ent_whs,ogden,-68139.72,-18374.14,Enterpriser
+ent_whs,oklahoma_cit,-6824.52,20351.87,Enterpriser
+ent_whs,olympia,-101894.22,-60748.73,Enterpriser
+ent_whs,omaha,-782.41,-11881.51,Enterpriser
+ent_whs,phoenix,-76023.95,23047.68,Enterpriser
+ent_whs,portland,-101445.67,-52538.39,Enterpriser
+ent_whs,redding,-110125.57,-24500.99,Enterpriser
+ent_whs,sacramento,-112132.75,-14496.29,Enterpriser
+ent_whs,san_antonio,-10860.63,53643.95,Enterpriser
+ent_whs,san_diego,-97096.47,25254.5,Enterpriser
+ent_whs,sioux_falls,-3104.69,-26590.19,Enterpriser
+ent_whs,stockton,-108398.85,-9518.2,Enterpriser
+ent_whs,tucson,-71567.14,31852.93,Enterpriser
+ent_whs,tulsa,2094.16,13354.79,Enterpriser
+ent_whs,tyler,3051.58,38189.81,Enterpriser
+ent_whs,waco,-5592.46,40733.8,Enterpriser
+ent_whs,wenatchee,-92586.96,-60406.42,Enterpriser
+ent_whs,wichita,-6415.89,8214.57,Enterpriser
+ent_whs,wichita_fall,-12212.66,29930.98,Enterpriser
+equ_whs,alliance,-27553.45,-18599.22,Equos Power Transport
+equ_whs,austin,-6957,50489.8,Equos Power Transport
+equ_whs,beaumont,8146.57,50333.54,Equos Power Transport
+equ_whs,brownsville,-7332.66,73578.73,Equos Power Transport
+equ_whs,chadron,-28512.39,-22600.1,Equos Power Transport
+equ_whs,council_bluf,2198.89,-13846.38,Equos Power Transport
+equ_whs,dallas,-5239.2,35305.75,Equos Power Transport
+equ_whs,dodge_city,-16896.82,6567.98,Equos Power Transport
+equ_whs,enid,-7902.52,14342.25,Equos Power Transport
+equ_whs,fayetteville,10118.91,16890.21,Equos Power Transport
+equ_whs,hot_springs,13583.14,24329.3,Equos Power Transport
+equ_whs,kirksville,14608.78,-7221.17,Equos Power Transport
+equ_whs,laredo,-18736.88,64310.59,Equos Power Transport
+equ_whs,lawton,-11899.01,23616.52,Equos Power Transport
+equ_whs,longview_tx,7194.16,35860.23,Equos Power Transport
+equ_whs,marysville,-2510.03,-4836.96,Equos Power Transport
+equ_whs,mcalester,740.86,22862.3,Equos Power Transport
+equ_whs,mcallen,-13302.09,72048.7,Equos Power Transport
+equ_whs,mccook,-19847.77,-7045,Equos Power Transport
+equ_whs,moline,23771.66,-14948.61,Equos Power Transport
+equ_whs,odessa,-29200.44,39797.38,Equos Power Transport
+equ_whs,rolla,17535.66,5670.17,Equos Power Transport
+equ_whs,salina_ks,-6924.62,409.59,Equos Power Transport
+equ_whs,waterloo,14801.93,-21901.12,Equos Power Transport
+evg_frm,alliance,-28338.65,-19667.15,Evergreen
+evg_frm,council_bluf,1962.53,-15058.85,Evergreen
+evg_frm,fort_dodge,4573.31,-18448.04,Evergreen
+evg_frm,grand_island,-12191.79,-12557.61,Evergreen
+evg_frm,jefferson_ci,16779.85,1404.62,Evergreen
+evg_frm,kirksville,14433.44,-8545.07,Evergreen
+evg_frm,texarkana_ar,12451.65,31315.65,Evergreen
+fb_farm_mkt,camp_verde,-73241.6,18724.79,Farmer's Barn
+fb_farm_mkt,colby,-22656.9,-3201.97,Farmer's Barn
+fb_farm_mkt,flagstaff,-70846.08,14195.69,Farmer's Barn
+fb_farm_mkt,gillette,-37353.13,-30886.03,Farmer's Barn
+fb_farm_mkt,grangeville,-77866.07,-48446.06,Farmer's Barn
+fb_farm_mkt,harrison,14484.69,15234.24,Farmer's Barn
+fb_farm_mkt,hot_springs,12560.43,24320.73,Farmer's Barn
+fb_farm_mkt,huron,-108140.3,1894.28,Farmer's Barn
+fb_farm_mkt,jackson,-60013.09,-30240.54,Farmer's Barn
+fb_farm_mkt,kalispell,-69615.81,-58851.59,Farmer's Barn
+fb_farm_mkt,lawton,-11796.35,23220.48,Farmer's Barn
+fb_farm_mkt,marion,31198.73,6097.46,Farmer's Barn
+fb_farm_mkt,montrose,-51807.17,-13.39,Farmer's Barn
+fb_farm_mkt,nampa,-83863.64,-35463.44,Farmer's Barn
+fb_farm_mkt,phillipsburg,-14331.04,-4718.41,Farmer's Barn
+fb_farm_mkt,provo,-66719.1,-13703.25,Farmer's Barn
+fb_farm_mkt,rawlins,-46965,-20404.76,Farmer's Barn
+fb_farm_mkt,rolla,19352.45,5157.93,Farmer's Barn
+fb_farm_mkt,salina,-69143.8,-6829.31,Farmer's Barn
+fb_farm_mkt,salmon,-70283.23,-41909.55,Farmer's Barn
+fb_farm_mkt,sandpoint,-77167.69,-63398.73,Farmer's Barn
+fb_farm_mkt,sidney,-31586.1,-51462.25,Farmer's Barn
+fb_farm_mkt,tyler,3043.84,36444.07,Farmer's Barn
+fb_farm_mkt,valentine,-18488.16,-22162.53,Farmer's Barn
+fb_farm_mkt,waco,-5670.6,42225.93,Farmer's Barn
+fb_farm_mkt,woodward,-16202.26,13736.03,Farmer's Barn
+fb_farm_pln,boise,-81527.07,-35995.66,Farmer's Barn
+fb_farm_pln,cape_girarde,29980.8,9217.45,Farmer's Barn
+fb_farm_pln,columbus,-5324.97,-13090.33,Farmer's Barn
+fb_farm_pln,dodge_city,-17892.43,6308.46,Farmer's Barn
+fb_farm_pln,el_centro,-91612.23,23746.81,Farmer's Barn
+fb_farm_pln,flagstaff,-69468.47,14050.6,Farmer's Barn
+fb_farm_pln,fort_collins,-38932.47,-11590.57,Farmer's Barn
+fb_farm_pln,great_falls,-57035.21,-54194.19,Farmer's Barn
+fb_farm_pln,guymon,-23947,11482.5,Farmer's Barn
+fb_farm_pln,kansas_ci_mo,8737.29,-862.37,Farmer's Barn
+fb_farm_pln,lamar,-29052.54,4023.18,Farmer's Barn
+fb_farm_pln,lewiston,-80905.53,-51991.53,Farmer's Barn
+fb_farm_pln,lincoln,-3066.69,-10316.46,Farmer's Barn
+fb_farm_pln,logan,-65755.54,-21766.61,Farmer's Barn
+fb_farm_pln,miles_city,-39024.19,-46125.43,Farmer's Barn
+fb_farm_pln,sacramento,-112293.78,-13926.27,Farmer's Barn
+fb_farm_pln,shreveport,11470.04,36416.04,Farmer's Barn
+fb_farm_pln,sterling,-31496.54,-10402.39,Farmer's Barn
+fb_farm_pln,tyler,2457.42,34581.59,Farmer's Barn
+fb_farm_pln,waterloo,14396.77,-21790.48,Farmer's Barn
+ffe_frm_dlr,fort_dodge,5894.61,-21514.99,Field Force Equipment
+ffe_frm_dlr,gallup,-58198.44,14215.37,Field Force Equipment
+ffe_frm_dlr,waterloo,13900.67,-19396.44,Field Force Equipment
+flv_food_pln,alliance,-28858.64,-19225.18,Flavorfair
+flv_food_pln,cedar_rapids,17144.18,-18895.51,Flavorfair
+flv_food_pln,council_bluf,2103.07,-13807.96,Flavorfair
+flv_food_pln,fort_smith,9573.47,19322.97,Flavorfair
+flv_food_pln,grand_island,-9226.74,-11661.84,Flavorfair
+flv_food_pln,hays,-14333.58,1623.84,Flavorfair
+flv_food_pln,jonesboro,23375.52,16158.61,Flavorfair
+flv_food_pln,junction_cty,-4519.45,-320.41,Flavorfair
+flv_food_pln,lincoln,-3114.77,-9989.11,Flavorfair
+flv_food_pln,little_rock,18499.19,21429.31,Flavorfair
+flv_food_pln,mason_city,11310.69,-23805.75,Flavorfair
+flv_food_pln,norfolk,-6428.26,-17215.2,Flavorfair
+flv_food_pln,ottumwa,15957.01,-10945.5,Flavorfair
+flv_food_pln,salina_ks,-7980.05,1825.41,Flavorfair
+flv_food_pln,scottsbluff,-31359.52,-17632.96,Flavorfair
+flv_food_pln,sioux_falls,-3519.01,-25675.29,Flavorfair
+flv_food_pln,springfield,12626.21,9943.11,Flavorfair
+flv_food_pln,st_joseph,4154.77,-4074.12,Flavorfair
+flv_food_pln,topeka,1535.01,1197.41,Flavorfair
+flv_food_str,des_moines,10962.75,-14095.89,Flavorfair
+flv_food_str,east_st_loui,26191.21,1184.87,Flavorfair
+flv_food_str,fort_smith,8070.92,20284.57,Flavorfair
+flv_food_str,garden_city,-20995.12,5970.09,Flavorfair
+flv_food_str,hutchinson,-9103.51,4791.4,Flavorfair
+flv_food_str,jonesboro,23446.29,16070.78,Flavorfair
+flv_food_str,kansas_ci_ks,6356.57,-1328.66,Flavorfair
+flv_food_str,omaha,197.47,-12356.13,Flavorfair
+flv_food_str,quincy,20474.52,-5682.22,Flavorfair
+flv_food_str,sidney_ne,-29935.77,-14436,Flavorfair
+flv_food_str,springdale,10352.52,15002.04,Flavorfair
+flv_food_str,st_joseph,4023.65,-4170.52,Flavorfair
+flv_food_str,topeka,1162.14,-2223.63,Flavorfair
+frd_epw_sit,butte,-64081.07,-46251.93,Faraday
+frd_epw_sit,cedar_rapids,17925.03,-17932.42,Faraday
+frd_epw_sit,dallas,-412.39,39421.98,Faraday
+frd_epw_sit,emporia,33.48,4707.52,Faraday
+frd_epw_sit,enid,-8649.05,14731.63,Faraday
+frd_epw_sit,glasgow_mt,-38556.54,-52771.09,Faraday
+frd_epw_sit,grand_island,-9111.53,-11857.69,Faraday
+frd_epw_sit,havre,-54003.53,-56224.14,Faraday
+frd_epw_sit,idabel,6844.61,24186.86,Faraday
+frd_epw_sit,joplin,6397.62,12131.55,Faraday
+frd_epw_sit,little_rock,12653.62,19838.43,Faraday
+frd_epw_sit,longview_tx,6543.17,37223.6,Faraday
+frd_epw_sit,rockford,26301.2,-17350.14,Faraday
+frd_epw_sit,springdale,8998.84,14539.55,Faraday
+frd_epw_sit,van_horn,-42727.05,43736.57,Faraday
+frd_epw_sit,yankton,-10848.84,-23118.07,Faraday
+frd_epw_svc,butte,-64902.07,-45350.82,Faraday
+frd_epw_svc,columbus,-5558.61,-13894.64,Faraday
+frd_epw_svc,guymon,-24993.6,12722.87,Faraday
+frd_epw_svc,havre,-51776.99,-57890.53,Faraday
+frd_epw_svc,kansas_ci_mo,8572.82,-1160.59,Faraday
+frd_epw_svc,odessa,-28633.53,39746.33,Faraday
+frd_epw_svc,ottumwa,13594.94,-12326.61,Faraday
+frd_epw_svc,topeka,1244.27,461.21,Faraday
+ftf_food_pln,bellingham,-98914.88,-70317.2,Fish Tail Food
+ftf_food_pln,brownsville,-7444.25,73840.25,Fish Tail Food
+ftf_food_pln,los_angeles,-104604.17,19862.77,Fish Tail Food
+fus_oil_gst,colby,-22547.05,-2680.4,Fusion
+fus_oil_gst,el_paso,-46926.51,40225.77,Fusion
+gal_oil_gst,alamogordo,-46842.11,31856.89,Gallon Oil
+gal_oil_gst,chadron,-28595.61,-22942.98,Gallon Oil
+gal_oil_gst,clifton,-62741.23,28084,Gallon Oil
+gal_oil_gst,columbus,-5605.98,-14302.34,Gallon Oil
+gal_oil_gst,colville,-81911.05,-64175.62,Gallon Oil
+gal_oil_gst,des_moines,10225.1,-15628.56,Gallon Oil
+gal_oil_gst,el_centro,-92135.18,25214.05,Gallon Oil
+gal_oil_gst,el_dorado,17181.84,29274.12,Gallon Oil
+gal_oil_gst,elko,-83601.4,-20099.2,Gallon Oil
+gal_oil_gst,farmington,-54368.96,8470.86,Gallon Oil
+gal_oil_gst,fort_dodge,7717.02,-20751.2,Gallon Oil
+gal_oil_gst,grand_coulee,-87373.12,-61547.02,Gallon Oil
+gal_oil_gst,grand_island,-10896.08,-10540.31,Gallon Oil
+gal_oil_gst,havre,-48651.25,-57872.82,Gallon Oil
+gal_oil_gst,huntsville,901.02,44613.57,Gallon Oil
+gal_oil_gst,hutchinson,-10057.48,6110.32,Gallon Oil
+gal_oil_gst,junction_cty,-4309.74,-139.57,Gallon Oil
+gal_oil_gst,kayenta,-64006.36,7811.79,Gallon Oil
+gal_oil_gst,laredo,-19536.61,64084.41,Gallon Oil
+gal_oil_gst,las_cruces,-52288.86,34987.92,Gallon Oil
+gal_oil_gst,los_angeles,-102853.46,16921.44,Gallon Oil
+gal_oil_gst,maryville,5290.91,-7706.56,Gallon Oil
+gal_oil_gst,medford,-110964.02,-39332.21,Gallon Oil
+gal_oil_gst,modesto,-108366.41,-4860.59,Gallon Oil
+gal_oil_gst,nogales,-72293.19,36872.93,Gallon Oil
+gal_oil_gst,omak,-88265.32,-64673.84,Gallon Oil
+gal_oil_gst,page,-69601.36,5316.48,Gallon Oil
+gal_oil_gst,phoenix,-75979.57,23309.02,Gallon Oil
+gal_oil_gst,pittsburg,5635.92,9565.36,Gallon Oil
+gal_oil_gst,san_simon,-63051.93,33051.36,Gallon Oil
+gal_oil_gst,socorro,-50876.57,24034.76,Gallon Oil
+gal_oil_gst,tulsa,943.82,12815.63,Gallon Oil
+gal_oil_gst,valentine,-19082.59,-22182.21,Gallon Oil
+gal_oil_gst,waterloo,13995.25,-19645.69,Gallon Oil
+gal_oil_gst,wenatchee,-92397.97,-60770.32,Gallon Oil
+gal_oil_gst,yakima,-93951.96,-55281.47,Gallon Oil
+gal_oil_gst,yankton,-6128.58,-22566.88,Gallon Oil
+gal_oil_ref,casper,-40828.05,-24847.57,Gallon Oil
+gal_oil_ref,ely,-82850.38,-9426.76,Gallon Oil
+gal_oil_ref,laurel,-50562.28,-40129.36,Gallon Oil
+gal_oil_ref,los_angeles,-105034.4,17691.95,Gallon Oil
+gal_oil_ref,oakland,-113788.82,-11893.5,Gallon Oil
+gal_oil_ref,oxnard,-106128.12,14276.56,Gallon Oil
+gal_oil_ref,rawlins,-44984.59,-19640.58,Gallon Oil
+gal_oil_ref,tacoma,-100721.69,-61011.16,Gallon Oil
+gal_oil_sit,moab,-60691.38,-2801.8,Gallon Oil
+gal_oil_sit,price,-64897.48,-8583.28,Gallon Oil
+gal_oil_sit,rangely,-55772.4,-10329.22,Gallon Oil
+gal_oil_sit,rock_springs,-56671.33,-24248.89,Gallon Oil
+gal_oil_sit,vernal,-59298.87,-12083.85,Gallon Oil
+gal_oil_str,cheyenne,-36163.48,-14938.88,Gallon Oil
+gal_oil_str,fresno,-105980.7,1141.4,Gallon Oil
+gal_oil_str,glendive,-34318.28,-47193.88,Gallon Oil
+gal_oil_str,tucson,-71046.75,32171.87,Gallon Oil
+gal_oil_str,winnemucca,-91780.45,-22041.8,Gallon Oil
+gal_oil_str1,moab,-61449.56,-3686.99,Gallon Oil
+gal_oil_str1,oxnard,-109726.93,12227.88,Gallon Oil
+gal_oil_str1,price,-64664.8,-9098.24,Gallon Oil
+gal_oil_str1,rangely,-55561.25,-10315.96,Gallon Oil
+gal_oil_str1,rock_springs,-56450.08,-24386.66,Gallon Oil
+gal_oil_str1,sidney,-33242.73,-51777.62,Gallon Oil
+gal_oil_str1,vernal,-59140.17,-11572.23,Gallon Oil
+gal_oil_svc,bakersfield,-101438.82,5888.97,Gallon Oil
+gal_oil_well,bakersfield,-102292.8,5904.05,Gallon Oil
+garc_train,dallas,-3215.21,37107.29,GARC
+garc_train,east_st_loui,27114.26,2051.67,GARC
+garc_train,houston,2666.52,53934.61,GARC
+garc_train,jonesboro,24526.66,19153.25,GARC
+garc_train,kansas_ci_ks,4403.48,879.34,GARC
+garc_train,laredo,-17392.5,63730.31,GARC
+garc_train,little_rock,18983.59,21185.74,GARC
+garc_train,omaha,827.46,-12412.47,GARC
+garc_train,texarkana,9020.61,31595.72,GARC
+gas_che_str,blythe,-87609.68,21202.52,Gastream
+gas_che_str,camp_verde,-73836.85,18918.06,Gastream
+gas_che_str,el_centro,-91050.52,24095.74,Gastream
+gas_che_str,indio,-94329.26,20551.27,Gastream
+gas_che_str,kayenta,-63861.98,7817.25,Gastream
+gas_che_str,primm,-86156.04,9589.29,Gastream
+gas_che_str,santa_maria,-111076.05,8764.29,Gastream
+gld_frm,amarillo,-25770.45,21785.96,Golden Meadows
+gld_frm,colby,-22666.22,-2497.71,Golden Meadows
+gld_frm,dalhart,-29068.13,14211.12,Golden Meadows
+gld_frm,dodge_city,-16491.34,6417.58,Golden Meadows
+gld_frm,guymon,-29247.22,12589.72,Golden Meadows
+gld_frm,jonesboro,20372.92,17189.95,Golden Meadows
+gld_frm,lubbock,-26354.15,32078.04,Golden Meadows
+gld_frm,marysville,-1796.7,-4709.22,Golden Meadows
+gld_frm,maryville,5092.31,-8610.78,Golden Meadows
+gld_frm,mason_city,8604.01,-23764.54,Golden Meadows
+gld_frm,norfolk,-8552.1,-18202.45,Golden Meadows
+gld_frm,north_platte,-20742.45,-11074.55,Golden Meadows
+gld_frm,pine_bluff,24367.02,24014.06,Golden Meadows
+gld_frm,rockford,27792.96,-18153.28,Golden Meadows
+gld_frm,wichita_fall,-13200.77,29986.41,Golden Meadows
+gld_frm_grg,amarillo,-26541.47,21818.95,Golden Meadows
+gld_frm_grg,columbia,16898.95,-1660.99,Golden Meadows
+gld_frm_grg,dalhart,-29414.85,14988.35,Golden Meadows
+gld_frm_grg,lubbock,-28886.18,28512.12,Golden Meadows
+gld_frm_grg,mccook,-20326.39,-7874.86,Golden Meadows
+gld_frm_grg,ottumwa,15627.48,-11426.77,Golden Meadows
+gld_frm_grg,phillipsburg,-19742.22,-5565.62,Golden Meadows
+gld_frm_grg,pittsburg,5154.28,8771.66,Golden Meadows
+gld_frm_grg,scottsbluff,-31503.46,-18063.45,Golden Meadows
+gld_frm_grg,victoria,-3326.7,57063.52,Golden Meadows
+gm_chs_plnt,clovis,-33497.69,25300.88,Global Mills
+gm_food_plnt,amarillo,-26547.33,21501.94,Global Mills
+gm_food_plnt,billings,-48814.2,-42364.57,Global Mills
+gm_food_plnt,bozeman,-59815.34,-43212.86,Global Mills
+gm_food_plnt,cedar_city,-75515.48,-1319.57,Global Mills
+gm_food_plnt,clinton,-13148.73,18697.43,Global Mills
+gm_food_plnt,dalhart,-29507.55,14432.11,Global Mills
+gm_food_plnt,dodge_city,-17122.46,6335.37,Global Mills
+gm_food_plnt,emporia,-260.02,4014.99,Global Mills
+gm_food_plnt,guymon,-23618.48,11359.24,Global Mills
+gm_food_plnt,huron,-108386.45,2255.97,Global Mills
+gm_food_plnt,hutchinson,-10078.83,5263.85,Global Mills
+gm_food_plnt,indio,-93964.04,20620.49,Global Mills
+gm_food_plnt,lufkin,5020.14,42475.4,Global Mills
+gm_food_plnt,oklahoma_cit,-6036.99,19146.1,Global Mills
+gm_food_plnt,ontario,-84274.49,-38335.79,Global Mills
+gm_food_plnt,roswell,-39484.76,30395.44,Global Mills
+gm_food_plnt,san_antonio,-11281.48,53288.42,Global Mills
+gm_food_plnt,sterling,-31843.2,-9521.36,Global Mills
+gm_food_plnt,stockton,-109254.12,-9639.7,Global Mills
+gm_food_plnt,yakima,-94625.78,-55960.77,Global Mills
+gm_food_str,amarillo,-30061.52,23073.96,Global Mills
+gm_food_str,beaumont,11325.71,50742.62,Global Mills
+gm_food_str,brownsville,-5896.17,73231.35,Global Mills
+gm_food_str,clinton,-12991.68,18541.01,Global Mills
+gm_food_str,corpus_chris,-6920.58,62916.64,Global Mills
+gm_food_str,dodge_city,-17291.35,6402.15,Global Mills
+gm_food_str,emporia,-872.32,4022.27,Global Mills
+gm_food_str,enid,-7858.11,13585.84,Global Mills
+gm_food_str,glasgow_mt,-40350.27,-54623.95,Global Mills
+gm_food_str,glendive,-33072.82,-49076.27,Global Mills
+gm_food_str,guymon,-27221.9,13031.86,Global Mills
+gm_food_str,havre,-50919.5,-58280.66,Global Mills
+gm_food_str,junction_cty,-3400.56,-1044.41,Global Mills
+gm_food_str,lubbock,-26225.11,30686.39,Global Mills
+gm_food_str,sidney,-31411.12,-51153.15,Global Mills
+gm_food_str,stockton,-110719.58,-10556.76,Global Mills
+gol_trk_pln,casper,-43686.56,-24182.26,Goliath
+gp_farm,amarillo,-29220.75,20717.9,Grand Pastures
+gp_farm,columbia,16060.9,-2250.46,Grand Pastures
+gp_farm,dalhart,-30726.3,15798.09,Grand Pastures
+gp_farm,emporia,-3141.97,4349.88,Grand Pastures
+gp_farm,fort_worth,-9267.87,39019.97,Grand Pastures
+gp_farm,garden_city,-22356.96,5349.32,Grand Pastures
+gp_farm,guymon,-23430.52,11638.8,Grand Pastures
+gp_farm,hays,-15632.83,-835.64,Grand Pastures
+gp_farm,hot_springs,9364.74,25726.33,Grand Pastures
+gp_farm,iowa_city,17549.09,-13151.64,Grand Pastures
+gp_farm,lubbock,-31352.68,26022.23,Grand Pastures
+gp_farm,north_platte,-19737.02,-10297.86,Grand Pastures
+gp_farm,san_antonio,-9464.4,56324.02,Grand Pastures
+gp_farm,scottsbluff,-30214.27,-17684.71,Grand Pastures
+gp_farm,waco,-4014.32,44070.98,Grand Pastures
+gp_live_auc,colby,-22055.55,-3509.5,Grand Pastures
+gp_live_auc,dalhart,-30541.38,16570.08,Grand Pastures
+gp_live_auc,dodge_city,-17266.52,6505.99,Grand Pastures
+gp_live_auc,fort_worth,-5110.79,29144.49,Grand Pastures
+gp_live_auc,guymon,-26662.66,13003.34,Grand Pastures
+gp_live_auc,lubbock,-29826.64,26480.32,Grand Pastures
+gp_live_auc,maryville,4642.93,-8424.25,Grand Pastures
+gp_live_auc,mcalester,1051.95,23305.86,Grand Pastures
+gp_live_auc,valentine,-18640.92,-22629.64,Grand Pastures
+gp_live_auc,victoria,-404.22,54369.53,Grand Pastures
+gp_live_auc,woodward,-14655.74,13662.4,Grand Pastures
+gpw_rd_grg,indio,-94058.99,20138.31,GPW
+gpw_rd_grg,san_diego,-100616.43,23876.48,GPW
+gpw_rd_grg,tucumcari,-35403.65,19666.95,GPW
+gre_con_dlr,quincy,21945.66,-6601.37,Groundbreaker Equipment
+grp_oil_gst,flagstaff,-70702.35,14955.92,GreenPetrol
+grp_oil_gst,glendive,-33651.27,-47749.13,GreenPetrol
+grp_oil_gst,springfield,14710.05,8253.04,GreenPetrol
+gss_air_svc,cedar_rapids,15689.2,-17164.43,Global Sky Services
+gss_air_svc,hot_springs,13075,24739.22,Global Sky Services
+gss_air_svc,little_rock,18967.86,23232.83,Global Sky Services
+gss_air_svc,salina_ks,-8223.95,1552,Global Sky Services
+gss_air_svc,springfield,11283.05,9162.38,Global Sky Services
+gss_air_svc,wichita,-8107.81,7825.92,Global Sky Services
+hau_oil_gst,abilene,-19572.01,36335.02,Haulett
+hau_oil_gst,ardmore,-5363.2,23926.34,Haulett
+hau_oil_gst,cheyenne,-36808.68,-14600.03,Haulett
+hau_oil_gst,denver,-36554.16,-5659.62,Haulett
+hau_oil_gst,emporia,-1677.79,3618.5,Haulett
+hau_oil_gst,grand_juncti,-55418.54,-4548.23,Haulett
+hau_oil_gst,kingman,-81781.8,12823.49,Haulett
+hau_oil_gst,lubbock,-26961.94,29189.82,Haulett
+hau_oil_gst,north_platte,-19487.34,-11539.28,Haulett
+hau_oil_gst,odessa,-28712.43,39898.87,Haulett
+hau_oil_gst,primm,-87432.35,9575.53,Haulett
+hau_oil_gst,rawlins,-48973.38,-19811.28,Haulett
+hau_oil_gst,spokane,-80120.1,-59040.6,Haulett
+hau_oil_gst,twin_falls,-74536.98,-30961.47,Haulett
+hau_oil_gst,waco,-6079,43146.07,Haulett
+hau_oil_gst,winslow,-66207.77,16971.07,Haulett
+hds_met_shp,houston,4805.45,51391.25,Haddock Shipyard
+hds_met_shp,portland,-105142.16,-54417.39,Haddock Shipyard
+hf_wd_pln,austin,-9159.17,49914.5,Heartwood Furniture
+hf_wd_pln,bend,-100786.04,-42942.54,Heartwood Furniture
+hf_wd_pln,dubuque,21489.47,-21165.75,Heartwood Furniture
+hf_wd_pln,harrison,16460.83,16501.11,Heartwood Furniture
+hf_wd_pln,klamath_f,-106203.28,-34126.65,Heartwood Furniture
+hf_wd_pln,lakeview,-100222.41,-32011.04,Heartwood Furniture
+hf_wd_pln,medford,-110840.02,-35631.14,Heartwood Furniture
+hf_wd_pln,oakland,-111926.62,-8804.55,Heartwood Furniture
+hf_wd_pln,pittsburg,6202.79,8018.52,Heartwood Furniture
+hf_wd_pln,poplar_bluff,26801.39,11690.25,Heartwood Furniture
+hf_wd_pln,san_angelo,-21508.95,41927.62,Heartwood Furniture
+hf_wd_pln,sheridan,-43335.16,-34587.9,Heartwood Furniture
+hms_con_svc,alamosa,-43411.54,5826.57,HMS Machinery
+hms_con_svc,albuquerque,-49050.73,21247.44,HMS Machinery
+hms_con_svc,bakersfield,-104552.64,6090.52,HMS Machinery
+hms_con_svc,coeur_dalene,-79378.43,-58725.45,HMS Machinery
+hms_con_svc,everett,-98465.28,-65887.91,HMS Machinery
+hms_con_svc,farmington,-54631.7,9032.06,HMS Machinery
+hms_con_svc,flagstaff,-70351.59,14319.47,HMS Machinery
+hms_con_svc,grangeville,-77514.29,-48363.16,HMS Machinery
+hms_con_svc,great_falls,-57103.4,-54242.95,HMS Machinery
+hms_con_svc,idaho_falls,-65096.32,-33503.64,HMS Machinery
+hms_con_svc,kingman,-81803.55,12370.16,HMS Machinery
+hms_con_svc,missoula,-69352.29,-52052.3,HMS Machinery
+hms_con_svc,oakland,-114513.25,-11361,HMS Machinery
+hms_con_svc,pendleton,-89935.53,-49916.32,HMS Machinery
+hms_con_svc,port_angeles,-103771.25,-66926.55,HMS Machinery
+hms_con_svc,pueblo,-38663.15,904.68,HMS Machinery
+hms_con_svc,redding,-111946.72,-24170.84,HMS Machinery
+hms_con_svc,riverton,-50395.04,-27954.83,HMS Machinery
+hms_con_svc,rock_springs,-53877.83,-19969.52,HMS Machinery
+hms_con_svc,salina,-68914.96,-6377.06,HMS Machinery
+hms_con_svc,san_diego,-97277.31,24738.74,HMS Machinery
+hms_con_svc,sandpoint,-77312.9,-62776.17,HMS Machinery
+hms_con_svc,santa_fe,-44952.01,16535.61,HMS Machinery
+hms_con_svc,show_low,-65107.2,21590.88,HMS Machinery
+hms_con_svc,steamboat_sp,-49066.83,-10613.5,HMS Machinery
+hms_con_svc,tacoma,-100223.38,-60195.64,HMS Machinery
+hms_con_svc,vernal,-56913.04,-12595.29,HMS Machinery
+hms_con_svc,wenatchee,-92375.92,-59692.34,HMS Machinery
+hs_mkt,abilene,-16523.13,36179.76,Home Store
+hs_mkt,billings,-47972.29,-43495.73,Home Store
+hs_mkt,brownsville,-8607.51,72815.03,Home Store
+hs_mkt,cheyenne,-36019.64,-16547.65,Home Store
+hs_mkt,coeur_dalene,-78049.81,-59368.47,Home Store
+hs_mkt,corpus_chris,-9490.62,63707.19,Home Store
+hs_mkt,dallas,-5127.83,34662.71,Home Store
+hs_mkt,del_rio,-23940.93,53830.93,Home Store
+hs_mkt,durango,-52992.87,6659.43,Home Store
+hs_mkt,fort_collins,-38562.38,-11493.29,Home Store
+hs_mkt,gallup,-58214.11,14957.71,Home Store
+hs_mkt,grand_juncti,-53848.99,-3932.79,Home Store
+hs_mkt,great_falls,-59696.19,-53358.5,Home Store
+hs_mkt,huntsville,1296.51,45748.24,Home Store
+hs_mkt,idaho_falls,-64003.89,-32113.73,Home Store
+hs_mkt,kennewick,-90147.19,-52487.26,Home Store
+hs_mkt,kingman,-82250.75,12846.53,Home Store
+hs_mkt,kirksville,14855.61,-7188.54,Home Store
+hs_mkt,lake_havasu,-82513.23,18127.03,Home Store
+hs_mkt,laramie,-40796.4,-17008.25,Home Store
+hs_mkt,lawton,-10896.25,23816.49,Home Store
+hs_mkt,los_angeles,-103422.42,17507.63,Home Store
+hs_mkt,mcalester,1875.61,22706.84,Home Store
+hs_mkt,modesto,-107781.42,-5005.9,Home Store
+hs_mkt,newport,-110713.91,-50469.09,Home Store
+hs_mkt,olympia,-103492.61,-61006.15,Home Store
+hs_mkt,ontario,-83724.21,-37954.52,Home Store
+hs_mkt,pittsburg,5427.73,7913.09,Home Store
+hs_mkt,pueblo,-38974.64,1225.53,Home Store
+hs_mkt,redding,-110264.43,-25025.18,Home Store
+hs_mkt,salem,-105993.94,-49812.67,Home Store
+hs_mkt,san_jose,-114743.71,-5679.94,Home Store
+hs_mkt,sandpoint,-76421.97,-63232.77,Home Store
+hs_mkt,santa_cruz,-114679.21,-3740.29,Home Store
+hs_mkt,spokane,-79974.49,-60013.31,Home Store
+hs_mkt,st_george,-77663.34,2142.27,Home Store
+hs_mkt,sterling,-32695.17,-10327.22,Home Store
+hs_mkt,the_dalles,-99237.42,-50935.14,Home Store
+hs_mkt,topeka,-489.65,-219.16,Home Store
+hs_mkt,truckee,-106273.08,-16890.95,Home Store
+hs_mkt,twin_falls,-75214.39,-28868.6,Home Store
+hs_mkt,vernal,-57661.52,-12690.04,Home Store
+hs_mkt,wichita_fall,-12318.05,29856.01,Home Store
+jns_rail_str,alliance,-28365.39,-18662.51,Johnson and Smith
+jns_rail_str,des_moines,10993.52,-14047.89,Johnson and Smith
+jns_rail_str,dodge_city,-17633.24,6270.73,Johnson and Smith
+jns_rail_str,kansas_ci_ks,5031.48,404.57,Johnson and Smith
+jns_rail_str,lincoln,-3498.49,-9702.54,Johnson and Smith
+jns_rail_str,sioux_falls,-2696.77,-27146.04,Johnson and Smith
+jns_rail_str,st_louis,24516.71,-287.86,Johnson and Smith
+jns_rail_str,tulsa,-1306.03,15995.08,Johnson and Smith
+jns_rail_wrk,emporia,385.61,4364.5,Johnson and Smith
+jns_rail_wrk,enid,-9493.47,14113.87,Johnson and Smith
+jns_rail_wrk,kansas_ci_ks,5482.74,404.12,Johnson and Smith
+jns_rail_wrk,laredo,-17557.74,63827.82,Johnson and Smith
+jns_rail_wrk,tulsa,-1273.88,16474.12,Johnson and Smith
+kw_trk_dlr,abilene,-18965.09,36386.07,Kenworth
+kw_trk_dlr,ardmore,-5295.73,24118.61,Kenworth
+kw_trk_dlr,cedar_rapids,17033.89,-16938.88,Kenworth
+kw_trk_dlr,elko,-82541.68,-20176.75,Kenworth
+kw_trk_dlr,emporia,-1390.54,3677.94,Kenworth
+kw_trk_dlr,hobbs,-34202.3,34588.36,Kenworth
+kw_trk_dlr,jonesboro,24387.45,17254.44,Kenworth
+kw_trk_dlr,lincoln,-5139.62,-9287.77,Kenworth
+kw_trk_dlr,los_angeles,-102228.38,17725.89,Kenworth
+kw_trk_dlr,missoula,-70164.91,-52593.31,Kenworth
+kw_trk_dlr,ogden,-67018.14,-19351.23,Kenworth
+kw_trk_dlr,phoenix,-76248.84,22834.4,Kenworth
+kw_trk_dlr,portland,-104882.32,-54433.06,Kenworth
+kw_trk_dlr,price,-62973.47,-8780.19,Kenworth
+kw_trk_dlr,pueblo,-39200.94,1299.53,Kenworth
+kw_trk_dlr,rock_springs,-54659.58,-18136.44,Kenworth
+kw_trk_dlr,san_antonio,-9164.79,53897.71,Kenworth
+kw_trk_dlr,seattle,-100094.27,-62591.86,Kenworth
+kw_trk_dlr,st_joseph,4366.63,-4216.43,Kenworth
+kw_trk_pln,seattle,-98970.69,-61661.58,Kenworth
+lsf_crg_fwd,del_rio,-24937.64,54371.86,Lonestar Forwarding
+lsf_crg_fwd,laredo,-18876.15,63861.05,Lonestar Forwarding
+lsf_crg_fwd,san_diego,-97988.52,25140.02,Lonestar Forwarding
+lum_car_dlr,alamogordo,-46919.7,31260.39,Lumen auto
+lum_car_dlr,astoria,-106825.27,-56493.12,Lumen auto
+lum_car_dlr,bend,-101121.78,-42110.8,Lumen auto
+lum_car_dlr,carlsbad_nm,-38471.07,35387.01,Lumen auto
+lum_car_dlr,elko,-83548.17,-19499.76,Lumen auto
+lum_car_dlr,las_vegas,-84577.84,6938.48,Lumen auto
+lum_car_dlr,los_angeles,-100280.04,16158,Lumen auto
+lum_car_dlr,medford,-109209.91,-35874.3,Lumen auto
+lum_car_dlr,modesto,-108043.58,-6761.54,Lumen auto
+lum_car_dlr,newport,-110643.29,-50227.59,Lumen auto
+lum_car_dlr,oxnard,-106673.36,12934.3,Lumen auto
+lum_car_dlr,port_angeles,-102847.52,-66804.65,Lumen auto
+lum_car_dlr,reno,-100937.39,-16779.77,Lumen auto
+lum_car_dlr,san_francisc,-114808.71,-10209.53,Lumen auto
+lum_car_dlr,san_jose,-113213.02,-6471.82,Lumen auto
+lum_car_dlr,santa_fe,-45037.05,16346.43,Lumen auto
+lum_car_dlr,santa_maria,-111654.79,8642.12,Lumen auto
+lum_car_dlr,spokane,-81045.59,-58722.91,Lumen auto
+lum_car_dlr,winslow,-67592.2,15765.8,Lumen auto
+mcc_frm_pln,iowa_city,16854.15,-15914.87,McClane
+mcc_frm_pln,moline,24142.59,-15323.98,McClane
+mcc_frm_pln,waterloo,13218.55,-21073.05,McClane
+mon_farm,austin,-12354.21,49634.7,Mon Coeur
+mon_farm,camp_verde,-72658.4,19781.62,Mon Coeur
+mon_farm,fresno,-106827.64,-2645.64,Mon Coeur
+mon_farm,lubbock,-26097.75,32592.57,Mon Coeur
+mon_farm,nampa,-84188.12,-35321.59,Mon Coeur
+mon_farm,north_platte,-20963.05,-11476.43,Mon Coeur
+mon_farm,sacramento,-114768.47,-17714.93,Mon Coeur
+mon_farm,salem,-106723,-47775.28,Mon Coeur
+mon_farm,san_diego,-97992.18,18851.33,Mon Coeur
+mon_farm,san_simon,-66064.71,33501.69,Mon Coeur
+mon_farm,ukiah,-116555.36,-18540.85,Mon Coeur
+mon_food_pln,fresno,-105000.41,-534.38,Mon Coeur
+mon_food_pln,indio,-93710.74,20566.47,Mon Coeur
+mon_food_pln,modesto,-108065.66,-5686.62,Mon Coeur
+mon_food_pln,stockton,-109169.3,-8895.39,Mon Coeur
+mr_cot_pln,amarillo,-27526.73,25811.91,Mary's Cotton
+mr_cot_pln,corpus_chris,-8746.95,60521.14,Mary's Cotton
+mr_cot_pln,el_dorado,22676.31,32666.95,Mary's Cotton
+mr_cot_pln,lawton,-18378.31,23156.34,Mary's Cotton
+mr_cot_pln,lubbock,-25948.02,30805.04,Mary's Cotton
+mr_cot_pln,odessa,-32245.34,35148.55,Mary's Cotton
+mr_cot_pln,san_antonio,-17484.59,57136.18,Mary's Cotton
+mr_cot_pln,victoria,-860.32,57647,Mary's Cotton
+mwm_wst_whs,bozeman,-59474.13,-43903.19,MWM
+mwm_wst_whs,cody,-50550.68,-35549.88,MWM
+mwm_wst_whs,columbia,17259.02,-1311.66,MWM
+mwm_wst_whs,des_moines,11071.86,-13895.9,MWM
+mwm_wst_whs,fort_smith,8212.78,20471.39,MWM
+mwm_wst_whs,fresno,-104790.8,1013.71,MWM
+mwm_wst_whs,hutchinson,-10444.04,5381.56,MWM
+mwm_wst_whs,idabel,5008.49,27829.32,MWM
+mwm_wst_whs,junction_cty,-3128.25,-1122.66,MWM
+mwm_wst_whs,kansas_ci_mo,9125.38,-1267.58,MWM
+mwm_wst_whs,lewistown,-50303.14,-50346.56,MWM
+mwm_wst_whs,little_rock,19162.86,21262.36,MWM
+mwm_wst_whs,longview_tx,7116,35733.46,MWM
+mwm_wst_whs,odessa,-28563.95,39313.14,MWM
+mwm_wst_whs,oklahoma_cit,-6824.4,19117.06,MWM
+mwm_wst_whs,sidney_ne,-29848.09,-14386.63,MWM
+mwm_wst_whs,tulsa,-679.43,16440.74,MWM
+mwm_wst_whs,wichita,-6918.53,5884.63,MWM
+myr_wd_mkt,ardmore,-4554.52,24223.15,Myroo
+myr_wd_mkt,emporia,-1299.84,3874.64,Myroo
+myr_wd_mkt,fayetteville,9577.46,15354.46,Myroo
+myr_wd_mkt,hays,-14413.64,528.73,Myroo
+myr_wd_mkt,lawton,-11851.91,23051.6,Myroo
+myr_wd_mkt,oklahoma_cit,-7509.76,17628.2,Myroo
+myr_wd_mkt,pine_bluff,20962.46,25938.78,Myroo
+myr_wd_mkt,scottsbluff,-31744.82,-18742.46,Myroo
+myr_wd_mkt,sioux_city,-636.76,-17971.08,Myroo
+myr_wd_mkt,springfield,12573.95,8443.34,Myroo
+naf_oil_gst,colorado_spr,-37585.19,-1478.17,NAF
+naf_oil_gst,moline,24059.97,-14974.7,NAF
+naf_oil_gst,portland,-103399.75,-54339.42,NAF
+nls_rd_grg,columbus,-6414.93,-12993.54,Nielsen Roads
+nls_rd_grg,moline,24193.03,-14974.12,Nielsen Roads
+nls_rd_grg,waterloo,14201.02,-20423.22,Nielsen Roads
+nls_rd_svc,colby,-22780.36,-3435.64,Nielsen Roads
+nls_rd_svc,fort_worth,-4868.12,31500.21,Nielsen Roads
+nls_rd_svc,joplin,6418.09,10883.11,Nielsen Roads
+nls_rd_svc,omaha,-626.94,-14594.82,Nielsen Roads
+nls_rd_svc,topeka,1076.29,624.7,Nielsen Roads
+nls_rd_svc,van_horn,-42854.13,43029.96,Nielsen Roads
+nls_rd_wrk,abilene,-20036.29,28930.39,Nielsen Roads
+nls_rd_wrk,cape_girarde,29669.04,7620.48,Nielsen Roads
+nls_rd_wrk,colby,-22598.21,-3618.71,Nielsen Roads
+nls_rd_wrk,del_rio,-24390.25,53217.74,Nielsen Roads
+nls_rd_wrk,des_moines,10811.66,-13600.43,Nielsen Roads
+nls_rd_wrk,dubuque,21830.28,-21744.09,Nielsen Roads
+nls_rd_wrk,fayetteville,9512.42,16587.09,Nielsen Roads
+nls_rd_wrk,fort_stockto,-34599.42,43491.21,Nielsen Roads
+nls_rd_wrk,galveston,7714.88,53117.3,Nielsen Roads
+nls_rd_wrk,hays,-14826.45,826.07,Nielsen Roads
+nls_rd_wrk,hutchinson,-9661.52,4585.12,Nielsen Roads
+nls_rd_wrk,iowa_city,17507.59,-14431.82,Nielsen Roads
+nls_rd_wrk,junction,-18263.89,48410,Nielsen Roads
+nls_rd_wrk,kirksville,14554.16,-6623.33,Nielsen Roads
+nls_rd_wrk,laredo,-15399.93,64058.85,Nielsen Roads
+nls_rd_wrk,longview_tx,2731.79,34619.3,Nielsen Roads
+nls_rd_wrk,lufkin,4147.24,42338.31,Nielsen Roads
+nls_rd_wrk,marysville,-6031.18,-4680.59,Nielsen Roads
+nls_rd_wrk,maryville,4977.43,-7503.99,Nielsen Roads
+nls_rd_wrk,norfolk,-5063.77,-17151.66,Nielsen Roads
+nls_rd_wrk,north_platte,-19812.82,-14369.3,Nielsen Roads
+nls_rd_wrk,odessa,-30212.14,40989.68,Nielsen Roads
+nls_rd_wrk,pittsburg,5693.65,7854.92,Nielsen Roads
+nls_rd_wrk,poplar_bluff,24826.93,12220.1,Nielsen Roads
+nls_rd_wrk,quincy,21278.5,-6762.76,Nielsen Roads
+nls_rd_wrk,shreveport,11747.91,34971.11,Nielsen Roads
+nls_rd_wrk,st_joseph,4530.48,-5638.87,Nielsen Roads
+nls_rd_wrk,victoria,-7283.71,55771.88,Nielsen Roads
+nmq_min_pln1,bozeman,-62385.14,-41679.55,NAMIQ
+nmq_min_pln1,butte,-66837.33,-41181.43,NAMIQ
+nmq_min_pln2,joplin,7851.57,10342.55,NAMIQ
+nmq_min_plnt,austin,-9019,50148.87,NAMIQ
+nmq_min_plnt,davenport,20754.81,-13901.55,NAMIQ
+nmq_min_plnt,el_dorado,16345.93,31583.42,NAMIQ
+nmq_min_plnt,omaha,-1273.41,-10342.89,NAMIQ
+nmq_min_plnt,pittsburg,4240.5,7387.4,NAMIQ
+nmq_min_plnt,raton,-38802.99,10787.21,NAMIQ
+nmq_min_qry,ardmore,-6066.86,25935.91,NAMIQ
+nmq_min_qry,bozeman,-62494.58,-40884.78,NAMIQ
+nmq_min_qry,colorado_spr,-41889.95,-773.2,NAMIQ
+nmq_min_qry,davenport,21257.19,-14315.68,NAMIQ
+nmq_min_qry,emporia,-3963.43,3700.82,NAMIQ
+nmq_min_qry,fort_dodge,6645.59,-21700.55,NAMIQ
+nmq_min_qry,fort_worth,-9718.09,36554.78,NAMIQ
+nmq_min_qry,idabel,6197.65,26609.79,NAMIQ
+nmq_min_qry,iowa_city,19120.47,-16487.9,NAMIQ
+nmq_min_qry,montrose,-53274.62,2701.86,NAMIQ
+nmq_min_qry,odessa,-24866.35,38994.03,NAMIQ
+nmq_min_qry,raton,-38949.78,10989.31,NAMIQ
+nmq_min_qry,rolla,22136.1,7511.77,NAMIQ
+nmq_min_qry,san_antonio,-11214.4,50658.46,NAMIQ
+nmq_min_qry,santa_fe,-46043.95,15867.57,NAMIQ
+nmq_min_qry,sheridan,-43302.66,-36690.64,NAMIQ
+nmq_min_qry,sidney_ne,-28801.56,-14085.71,NAMIQ
+nmq_min_qry,socorro,-51685.09,25027.23,NAMIQ
+nmq_min_qry,springfield,13056.98,10299.75,NAMIQ
+nmq_min_qry,tyler,3518.17,35775.43,NAMIQ
+nmq_min_qrya,rock_springs,-56223.78,-20858.2,NAMIQ
+nmq_min_qrys,hutchinson,-8829.61,4836.45,NAMIQ
+nmq_min_str,burlington,-27192.18,-3383.63,NAMIQ
+nmq_min_str,butte,-64337.72,-46011.92,NAMIQ
+nmq_min_str,corpus_chris,-7832.22,62663.18,NAMIQ
+nmq_min_str,farmington,-55597.36,8947.45,NAMIQ
+nmq_min_str,fort_smith,9050.7,19577.43,NAMIQ
+nmq_min_str,glendive,-35847.49,-48060.29,NAMIQ
+nmq_min_str,havre,-49900.59,-59637.5,NAMIQ
+nmq_min_str,hot_springs,8633.45,25021.05,NAMIQ
+nmq_min_str,huntsville,109.57,44343.79,NAMIQ
+nmq_min_str,jefferson_ci,15932.9,3537.25,NAMIQ
+nmq_min_str,junction,-13764.61,49212.71,NAMIQ
+nmq_min_str,laramie,-41553.11,-18291.41,NAMIQ
+nmq_min_str,lubbock,-26431.88,32657.66,NAMIQ
+nmq_min_str,lufkin,5685.14,41807.33,NAMIQ
+nmq_min_str,pine_bluff,21509.14,25365.96,NAMIQ
+nmq_min_str,pittsburg,4572.43,8647.2,NAMIQ
+nmq_min_str,raton,-38493.6,10780.72,NAMIQ
+nmq_min_str,riverton,-50037.27,-27416.54,NAMIQ
+nmq_min_str,santa_fe,-46004.7,16320.87,NAMIQ
+nmq_min_str,sheridan,-43671.44,-35395.27,NAMIQ
+nmq_min_str,waco,-5880.92,40514.38,NAMIQ
+nmq_min_svc,billings,-46836.42,-45707.82,NAMIQ
+nmq_min_svc,colorado_spr,-41614.26,-1347.49,NAMIQ
+nmq_min_svc,fort_worth,-9753.58,36396.67,NAMIQ
+nmq_min_svc,gillette,-36035.69,-28955.62,NAMIQ
+oak_port,oakland,-113339.54,-8248.93,Oakland Shippers
+oh_con_hom,boise,-80004.84,-34674.58,Olthon Homes
+oh_con_hom,clinton,-13862.59,19781.56,Olthon Homes
+oh_con_hom,coos_bay,-113825.85,-42760.07,Olthon Homes
+oh_con_hom,laramie,-41907,-18253.74,Olthon Homes
+oh_con_hom,ontario,-84480.84,-38070.42,Olthon Homes
+oh_con_hom,san_antonio,-10452.34,51948.4,Olthon Homes
+oh_con_hom,tyler,2288.43,37375,Olthon Homes
+out_car_pln,lincoln,-5920.28,-11057.93,Outrider
+pcp_car_whs,fayetteville,10343.85,15782.97,Precision Car Parts
+pcp_car_whs,mcalester,1253.38,21954.29,Precision Car Parts
+pcp_car_whs,mcallen,-12903.07,72192,Precision Car Parts
+pcp_car_whs,omaha,-532.33,-14559.14,Precision Car Parts
+pcp_car_whs,van_horn,-42548.66,42981.14,Precision Car Parts
+pcp_car_whs,wichita,-6501.64,8084.66,Precision Car Parts
+pet_oil_well,corpus_chris,-5666.53,59160.45,Petrolucent
+pet_oil_well,enid,-11797,14524.55,Petrolucent
+pet_oil_well,fort_stockto,-29107.5,44594.57,Petrolucent
+pet_oil_well,hays,-14722.4,-1142.87,Petrolucent
+pet_oil_well,lubbock,-25023.94,30583.92,Petrolucent
+pet_oil_well,odessa,-27481.37,41824.36,Petrolucent
+pet_oil_well,san_angelo,-26585.3,43065.09,Petrolucent
+pet_oil_well,san_antonio,-10267.64,57861.04,Petrolucent
+pet_oil_well,victoria,-6747.61,55544.93,Petrolucent
+pet_oil_well,waco,-3009.04,44342.54,Petrolucent
+pet_oil_well,wichita_fall,-13638.75,28723.71,Petrolucent
+pho_oil_gst,albuquerque,-51166.15,19153,Phoenix
+pho_oil_gst,billings,-44431.02,-43093.56,Phoenix
+pho_oil_gst,burlington,-27180.72,-2379.64,Phoenix
+pho_oil_gst,cedar_city,-73897.25,-1936.91,Phoenix
+pho_oil_gst,dallas,-2769.98,36763.43,Phoenix
+pho_oil_gst,enid,-7399.5,14202.59,Phoenix
+pho_oil_gst,fort_stockto,-32716.36,44904.06,Phoenix
+pho_oil_gst,fort_worth,-5607.1,30833.61,Phoenix
+pho_oil_gst,idaho_falls,-65442.19,-31606.79,Phoenix
+pho_oil_gst,indio,-93049.98,19182.83,Phoenix
+pho_oil_gst,jonesboro,25314.25,17771.89,Phoenix
+pho_oil_gst,lamar,-29323.13,4011.12,Phoenix
+pho_oil_gst,las_vegas,-83561.53,5163.29,Phoenix
+pho_oil_gst,omaha,-1241.36,-11579.75,Phoenix
+pho_oil_gst,pueblo,-38746.26,774.02,Phoenix
+pho_oil_gst,rockford,27501.59,-18779.83,Phoenix
+pho_oil_gst,rolla,20216.29,4825.31,Phoenix
+pho_oil_gst,shreveport,13547.08,35297.59,Phoenix
+pho_oil_gst,sidney_ne,-29821.95,-12655.02,Phoenix
+pho_oil_gst,st_louis,24678.88,55.62,Phoenix
+pho_oil_gst,tacoma,-100417.13,-60576.3,Phoenix
+pho_oil_gst,topeka,1012.54,-2047.82,Phoenix
+pic_mkt,cape_girarde,29579.34,7769.61,Pickit
+pic_mkt,colby,-22290.78,-3677.35,Pickit
+pic_mkt,fayetteville,10395.38,15902.48,Pickit
+pic_mkt,garden_city,-21017.51,5371.18,Pickit
+pic_mkt,harrison,14673.91,15945.62,Pickit
+pic_mkt,hays,-15003.51,1329.65,Pickit
+pic_mkt,hutchinson,-9310.69,4652,Pickit
+pic_mkt,junction,-18832.17,48459.22,Pickit
+pic_mkt,moline,23041.55,-14545.62,Pickit
+pic_mkt,north_platte,-20179.26,-13526.73,Pickit
+pic_mkt,tulsa,1138.42,15787.41,Pickit
+pic_mkt,tyler,2726.21,37810.06,Pickit
+pic_mkt,van_horn,-42671.13,43045.03,Pickit
+pio_car_dlr,albuquerque,-47568.36,19507.58,Pioneer
+pio_car_dlr,lake_havasu,-83019.22,17594.91,Pioneer
+pio_car_dlr,page,-69260.55,5815.64,Pioneer
+pio_car_dlr,show_low,-64782.88,21309.42,Pioneer
+plu_el_mkt,wichita_fall,-12097.63,30143.77,Plugged
+pnp_wd_pln,aberdeen_wa,-105422.61,-60892.23,Page & Price Paper
+pnp_wd_pln,el_dorado,19200.1,31806.75,Page & Price Paper
+pnp_wd_pln,eugene,-106225.52,-43779.27,Page & Price Paper
+pnp_wd_pln,hutchinson,-8859.11,4512.17,Page & Price Paper
+pnp_wd_pln,idabel,4182.21,26633.46,Page & Price Paper
+pnp_wd_pln,lawton,-11899.95,23789.18,Page & Price Paper
+pnp_wd_pln,lewiston,-79439.97,-51418.1,Page & Price Paper
+pnp_wd_pln,longview,-104221.95,-56412,Page & Price Paper
+pnp_wd_pln,newport,-109428.17,-49572.83,Page & Price Paper
+pnp_wd_pln,oxnard,-106398.66,13748.1,Page & Price Paper
+pnp_wd_pln,port_angeles,-104413.73,-67817.75,Page & Price Paper
+pnp_wd_pln,texarkana_ar,8721.89,28134.23,Page & Price Paper
+pns_con_grg,coos_bay,-113984.94,-41616.26,Plaster & Sons
+pns_con_grg,farmington,-54507.59,8731.55,Plaster & Sons
+pns_con_grg,gallup,-58464.9,15680.8,Plaster & Sons
+pns_con_grg,idaho_falls,-64722.23,-32063.5,Plaster & Sons
+pns_con_grg,kingman,-82018.25,12903.56,Plaster & Sons
+pns_con_grg,miles_city,-38102.14,-45742.63,Plaster & Sons
+pns_con_grg,ogden,-67413.18,-19418.53,Plaster & Sons
+pns_con_grg,phoenix,-75178.46,23402.96,Plaster & Sons
+pns_con_grg,provo,-67296.25,-13422.11,Plaster & Sons
+pns_con_grg,stockton,-110975.36,-9974.75,Plaster & Sons
+pns_con_sit,boise,-80468.85,-35975.21,Plaster & Sons
+pns_con_sit,bozeman,-60178.01,-42736.57,Plaster & Sons
+pns_con_sit,butte,-64522.78,-46048.21,Plaster & Sons
+pns_con_sit,elko,-83488,-20094.16,Plaster & Sons
+pns_con_sit,huron,-108250.52,1469.21,Plaster & Sons
+pns_con_sit,kalispell,-67038.42,-61475.92,Plaster & Sons
+pns_con_sit,oakland,-112307.9,-8457.15,Plaster & Sons
+pns_con_sit,price,-63691,-8995.06,Plaster & Sons
+pns_con_sit,provo,-66370.82,-12779.35,Plaster & Sons
+pns_con_sit,reno,-101039.3,-17070.03,Plaster & Sons
+pns_con_sit,san_diego,-98211.6,22152.23,Plaster & Sons
+pns_con_sit,santa_cruz,-115007.09,-3393.71,Plaster & Sons
+pns_con_sit,spokane,-80790.77,-59048.72,Plaster & Sons
+pns_con_sit,steamboat_sp,-45561.82,-10614.18,Plaster & Sons
+pns_con_sit,truckee,-105687.52,-16007.96,Plaster & Sons
+pns_con_sit,yuma,-88853.11,26573.83,Plaster & Sons
+pns_con_sit1,carlsbad_nm,-37943.89,34774.84,Plaster & Sons
+pns_con_sit1,carson_city,-102397.43,-11290.16,Plaster & Sons
+pns_con_sit1,clovis,-33018.04,24552.46,Plaster & Sons
+pns_con_sit1,los_angeles,-104496.57,15833.1,Plaster & Sons
+pns_con_sit1,nogales,-72116.36,36768.62,Plaster & Sons
+pns_con_sit1,san_francisc,-115624.73,-8750.74,Plaster & Sons
+pns_con_sit2,bend,-100145.06,-41616.65,Plaster & Sons
+pns_con_sit2,boise,-81846.08,-36362.58,Plaster & Sons
+pns_con_sit2,burns,-92681.09,-38084.28,Plaster & Sons
+pns_con_sit2,casper,-41903.64,-24073.74,Plaster & Sons
+pns_con_sit2,coeur_dalene,-76665.56,-57548.87,Plaster & Sons
+pns_con_sit2,eureka,-117196.79,-27544.54,Plaster & Sons
+pns_con_sit2,grand_coulee,-86333.32,-62676.91,Plaster & Sons
+pns_con_sit2,helena,-62409.96,-49615.11,Plaster & Sons
+pns_con_sit2,idaho_falls,-64180.17,-32071.53,Plaster & Sons
+pns_con_sit2,kalispell,-69555.18,-58035.5,Plaster & Sons
+pns_con_sit2,kennewick,-89802.28,-52098.36,Plaster & Sons
+pns_con_sit2,ketchum,-73332.88,-35382.28,Plaster & Sons
+pns_con_sit2,lake_havasu,-83240.52,18693.55,Plaster & Sons
+pns_con_sit2,lakeview,-100738.94,-31563.09,Plaster & Sons
+pns_con_sit2,medford,-111027.73,-35592.9,Plaster & Sons
+pns_con_sit2,newport,-111095.68,-49564.9,Plaster & Sons
+pns_con_sit2,pocatello,-66800.04,-27773.14,Plaster & Sons
+pns_con_sit2,rawlins,-48057.81,-20423.77,Plaster & Sons
+pns_con_sit2,salt_lake,-66655.08,-15125.89,Plaster & Sons
+pns_con_sit2,san_francisc,-116080.05,-10241.67,Plaster & Sons
+pns_con_sit2,sandpoint,-76788.98,-63679.93,Plaster & Sons
+pns_con_sit2,twin_falls,-75005.31,-28308.77,Plaster & Sons
+pns_con_sit3,butte,-68248.02,-45592.39,Plaster & Sons
+pns_con_sit3,cody,-52934.63,-36127.62,Plaster & Sons
+pns_con_sit3,coeur_dalene,-78982.09,-59551.35,Plaster & Sons
+pns_con_sit3,salem,-105341.14,-48485.94,Plaster & Sons
+pns_con_sit3,the_dalles,-98158.31,-50528.02,Plaster & Sons
+pns_con_whs,coos_bay,-114130.89,-41683.74,Plaster & Sons
+pns_con_whs,ely,-81869.65,-9854.07,Plaster & Sons
+pns_con_whs,eureka,-119443.82,-27569.71,Plaster & Sons
+pns_con_whs,evanston,-62971.06,-18759.8,Plaster & Sons
+pns_con_whs,helena,-61059.84,-48680.05,Plaster & Sons
+pns_con_whs,hobbs,-34229.96,34933.6,Plaster & Sons
+pns_con_whs,indio,-94183.06,19641.39,Plaster & Sons
+pns_con_whs,lewistown,-52341.23,-49608.28,Plaster & Sons
+pns_con_whs,logan,-67311.52,-22620.38,Plaster & Sons
+pns_con_whs,nogales,-72389.87,37051.81,Plaster & Sons
+pns_con_whs,raton,-38537.55,10830.56,Plaster & Sons
+pns_con_whs,salina,-68734.06,-6537.71,Plaster & Sons
+pns_con_whs,san_jose,-114433.53,-5437.6,Plaster & Sons
+pns_con_whs,show_low,-64449.09,21554.04,Plaster & Sons
+pns_con_whs,socorro,-50372.19,24304.98,Plaster & Sons
+pns_con_whs,st_george,-78168.78,3648.38,Plaster & Sons
+pns_con_whs,tucson,-71211.38,32058.35,Plaster & Sons
+port_bea,beaumont,10682.08,50672.33,Beaumont Freight Terminal
+port_bro,brownsville,-6189.05,73395.77,Brownsville Port
+port_cor,corpus_chris,-6399.4,63034.86,Corpus Christi Cargo Terminal
+port_gal,galveston,5949.96,54258.99,Galveston Port
+port_hou,houston,6449.53,52229.88,Houston Cargo Terminal
+port_la,los_angeles,-103846.25,19815.19,LA Seaport
+port_sea,seattle,-100523.93,-62367.49,Port of Seattle
+port_tac,tacoma,-100725.48,-61089.92,Port of Tacoma
+pt_trk_dlr,albuquerque,-51599.05,18751.42,Peterbilt
+pt_trk_dlr,bakersfield,-104057.27,8643.78,Peterbilt
+pt_trk_dlr,billings,-45921.3,-43557.72,Peterbilt
+pt_trk_dlr,casper,-43966.07,-24695.8,Peterbilt
+pt_trk_dlr,des_moines,10775.74,-16622.87,Peterbilt
+pt_trk_dlr,east_st_loui,26709.28,2378.88,Peterbilt
+pt_trk_dlr,fort_worth,-5814.23,32201.36,Peterbilt
+pt_trk_dlr,garden_city,-22366.16,5596.21,Peterbilt
+pt_trk_dlr,grand_island,-10651.07,-9457.65,Peterbilt
+pt_trk_dlr,idaho_falls,-65358.1,-31847.13,Peterbilt
+pt_trk_dlr,joplin,6257.07,12204.55,Peterbilt
+pt_trk_dlr,lubbock,-26559.79,30649.17,Peterbilt
+pt_trk_dlr,medford,-109682.93,-36356.05,Peterbilt
+pt_trk_dlr,montrose,-52050.78,-733.21,Peterbilt
+pt_trk_dlr,reno,-102292.45,-16773.59,Peterbilt
+pt_trk_dlr,san_diego,-97314.83,25022.54,Peterbilt
+pt_trk_dlr,sioux_city,-1132.72,-18320.75,Peterbilt
+pt_trk_dlr,sioux_falls,-3296.45,-25889.15,Peterbilt
+pt_trk_dlr,tacoma,-100365.72,-60194.28,Peterbilt
+pt_trk_dlr,vernal,-56788.01,-12759.61,Peterbilt
+pt_trk_dlr,yuma,-88028.01,26472.35,Peterbilt
+re_train,albuquerque,-49584.13,20825.24,Rail Export
+re_train,artesia,-39369.18,33013.2,Rail Export
+re_train,bakersfield,-105441.82,5905.37,Rail Export
+re_train,butte,-68495.83,-46161.84,Rail Export
+re_train,casper,-42245.75,-24767.87,Rail Export
+re_train,cheyenne,-37268.12,-13945.5,Rail Export
+re_train,clovis,-33505.85,24935.15,Rail Export
+re_train,denver,-38288.22,-5907.17,Rail Export
+re_train,elko,-82629.14,-19585.47,Rail Export
+re_train,gillette,-38070.47,-32512.68,Rail Export
+re_train,kennewick,-88949.49,-52800.41,Rail Export
+re_train,laurel,-50064.23,-41117.16,Rail Export
+re_train,los_angeles,-102039.27,17598.43,Rail Export
+re_train,ogden,-66912.96,-18806.42,Rail Export
+re_train,pocatello,-68204.27,-28591.29,Rail Export
+re_train,raton,-37894,10225.73,Rail Export
+re_train,seattle,-99977.76,-61843.91,Rail Export
+re_train,socorro,-50293.56,24417.34,Rail Export
+re_train,spokane,-79868.84,-59863.21,Rail Export
+re_train,stockton,-108247.81,-8548.42,Rail Export
+re_train,the_dalles,-98097.48,-50588.99,Rail Export
+re_train,yakima,-94482.96,-55223.76,Rail Export
+re_train,yuma,-88648.59,26325.64,Rail Export
+rp_port,burlingto_ia,20924.18,-11834.04,Rock Port
+rp_port,cape_girarde,29907,9469.91,Rock Port
+rp_port,davenport,23194.73,-15542.57,Rock Port
+rp_port,dubuque,21812.02,-20577.34,Rock Port
+rp_port,little_rock,18322.83,21870.84,Rock Port
+rp_port,pine_bluff,22160.79,24779.07,Rock Port
+rp_port,sioux_city,-1184.29,-18459.7,Rock Port
+rp_port,st_louis,25978.12,4365.35,Rock Port
+rp_port,tulsa,2529.83,13666.95,Rock Port
+sb_whs,artesia,-39715.84,32860.96,Starbridge
+sb_whs,bellingham,-97402.48,-70194.11,Starbridge
+sb_whs,bozeman,-58354.43,-42718.02,Starbridge
+sb_whs,carson_city,-101881.31,-11795.01,Starbridge
+sb_whs,casper,-42881.26,-24876.41,Starbridge
+sb_whs,el_centro,-90902.39,24747.3,Starbridge
+sb_whs,g_canyon_vlg,-73132.01,11480.7,Starbridge
+sb_whs,grand_juncti,-54538.24,-4615,Starbridge
+sb_whs,jackson,-60242.3,-30303.73,Starbridge
+sb_whs,kennewick,-89542.75,-52032.89,Starbridge
+sb_whs,lake_havasu,-82694.62,17635.27,Starbridge
+sb_whs,lakeview,-100592.37,-31468.36,Starbridge
+sb_whs,lamar,-29162.86,3255.58,Starbridge
+sb_whs,logan,-65847.75,-22081.69,Starbridge
+sb_whs,missoula,-68906.62,-51541.3,Starbridge
+sb_whs,mojave,-101481.18,10454.64,Starbridge
+sb_whs,newport,-111048.79,-48910.93,Starbridge
+sb_whs,oxnard,-106879.41,13618.38,Starbridge
+sb_whs,phoenix,-75253,25157.9,Starbridge
+sb_whs,sacramento,-109759.69,-13309.66,Starbridge
+sb_whs,san_jose,-113430.7,-6725.74,Starbridge
+sb_whs,santa_cruz,-115156.5,-4148.45,Starbridge
+sb_whs,wenatchee,-92435.28,-60446.05,Starbridge
+sb_whs,winslow,-66001.25,16707.68,Starbridge
+sc_frm,bozeman,-60646.63,-43085.21,Sunshine Crops
+sc_frm,burlington,-26783.58,-3541.41,Sunshine Crops
+sc_frm,burns,-93004.12,-39110.24,Sunshine Crops
+sc_frm,camp_verde,-72038.75,20042.64,Sunshine Crops
+sc_frm,cedar_city,-73719.94,-2674.81,Sunshine Crops
+sc_frm,colville,-82285.5,-63963.29,Sunshine Crops
+sc_frm,fort_collins,-39447.46,-12846.67,Sunshine Crops
+sc_frm,glasgow_mt,-41319.07,-55678.33,Sunshine Crops
+sc_frm,grangeville,-77288.63,-47925.08,Sunshine Crops
+sc_frm,havre,-49716.77,-59447.26,Sunshine Crops
+sc_frm,huron,-109141.73,3223.38,Sunshine Crops
+sc_frm,indio,-94587.66,21301.66,Sunshine Crops
+sc_frm,jackpot,-77869.71,-25284.25,Sunshine Crops
+sc_frm,kennewick,-89302.04,-55162.2,Sunshine Crops
+sc_frm,lamar,-28609.88,4740.79,Sunshine Crops
+sc_frm,modesto,-109712.12,-6134.83,Sunshine Crops
+sc_frm,nampa,-82351,-36586.09,Sunshine Crops
+sc_frm,omak,-89533.62,-64760.63,Sunshine Crops
+sc_frm,ontario,-85856.18,-37391.03,Sunshine Crops
+sc_frm,oxnard,-105346.06,12359.78,Sunshine Crops
+sc_frm,pocatello,-68078.47,-29568.48,Sunshine Crops
+sc_frm,price,-63367.82,-9366.21,Sunshine Crops
+sc_frm,provo,-66521.41,-12015.21,Sunshine Crops
+sc_frm,riverton,-50990.79,-27946.62,Sunshine Crops
+sc_frm,roswell,-40911.46,29423.79,Sunshine Crops
+sc_frm,sacramento,-112677.27,-17134.53,Sunshine Crops
+sc_frm,salina,-68139.8,-7288.08,Sunshine Crops
+sc_frm,san_simon,-63344.91,34446.59,Sunshine Crops
+sc_frm,santa_cruz,-113471.93,-2621.97,Sunshine Crops
+sc_frm,santa_maria,-110931.43,8487.98,Sunshine Crops
+sc_frm,sterling,-26641.14,-10385.98,Sunshine Crops
+sc_frm,the_dalles,-97715.55,-49493.03,Sunshine Crops
+sc_frm,tucumcari,-35550.66,18950.44,Sunshine Crops
+sc_frm,twin_falls,-76549.26,-27921.61,Sunshine Crops
+sc_frm,winnemucca,-90398.2,-22925.61,Sunshine Crops
+sc_frm,yakima,-96064.95,-56233.87,Sunshine Crops
+sc_frm,yuma,-88280.26,25887.48,Sunshine Crops
+sc_frm_grg,bakersfield,-104831.69,6563.48,Sunshine Crops
+sc_frm_grg,blythe,-87223.79,20262.66,Sunshine Crops
+sc_frm_grg,burlington,-27343.74,-2972.47,Sunshine Crops
+sc_frm_grg,carson_city,-102041.86,-11106.14,Sunshine Crops
+sc_frm_grg,colville,-82262.73,-63995.49,Sunshine Crops
+sc_frm_grg,coos_bay,-114038.89,-41761.49,Sunshine Crops
+sc_frm_grg,glasgow_mt,-39731.39,-54526.05,Sunshine Crops
+sc_frm_grg,glendive,-33745.9,-47442.28,Sunshine Crops
+sc_frm_grg,huron,-107991.78,1769.04,Sunshine Crops
+sc_frm_grg,kalispell,-69390.66,-58305.14,Sunshine Crops
+sc_frm_grg,nogales,-71640.92,36747.18,Sunshine Crops
+sc_frm_grg,oxnard,-106825.7,13837.93,Sunshine Crops
+sc_frm_grg,san_simon,-62909.95,33127.96,Sunshine Crops
+sc_frm_grg,tonopah,-90140.82,-5518.69,Sunshine Crops
+sc_frm_grg,tucumcari,-35814.65,19822.31,Sunshine Crops
+sf_port,san_francisc,-114772.3,-8410.59,Port of SF
+sg_whs,alamogordo,-47071.52,31288.32,SellGoods
+sg_whs,astoria,-107082.24,-57419.06,SellGoods
+sg_whs,barstow,-95662.08,13147.65,SellGoods
+sg_whs,blythe,-87630,20586.92,SellGoods
+sg_whs,burns,-93043.98,-38042.51,SellGoods
+sg_whs,butte,-68337.16,-45580.2,SellGoods
+sg_whs,camp_verde,-72891.08,18997.72,SellGoods
+sg_whs,cheyenne,-37861.48,-13651.79,SellGoods
+sg_whs,cody,-50862.29,-35642.46,SellGoods
+sg_whs,colorado_spr,-37387.19,-1370.13,SellGoods
+sg_whs,coos_bay,-113733.15,-42776.68,SellGoods
+sg_whs,everett,-99476.18,-65739.36,SellGoods
+sg_whs,fort_collins,-39327.31,-10508.2,SellGoods
+sg_whs,glendive,-32248.2,-48452.75,SellGoods
+sg_whs,jackpot,-77965.16,-25015.93,SellGoods
+sg_whs,ketchum,-74141.64,-35227.59,SellGoods
+sg_whs,las_cruces,-51403.29,34248.8,SellGoods
+sg_whs,moab,-58307.15,-2244.57,SellGoods
+sg_whs,nogales,-72199.73,36751.62,SellGoods
+sg_whs,oakland,-112609.7,-9144.71,SellGoods
+sg_whs,olympia,-101705.27,-60657,SellGoods
+sg_whs,page,-69489.33,5507.86,SellGoods
+sg_whs,phoenix,-75640.09,24888.72,SellGoods
+sg_whs,redding,-110135.23,-24586.06,SellGoods
+sg_whs,roswell,-39856.63,29530.11,SellGoods
+sg_whs,sacramento,-109886.81,-13684.98,SellGoods
+sg_whs,salt_lake,-67958.77,-17442.54,SellGoods
+sg_whs,san_jose,-113434.13,-6695.93,SellGoods
+sg_whs,santa_fe,-45954.88,16350.68,SellGoods
+sg_whs,santa_maria,-110840.56,8945.51,SellGoods
+sg_whs,thompson_f,-72615.59,-56311.54,SellGoods
+sg_whs,wenatchee,-92394.3,-59850.06,SellGoods
+sh_shp_mar,aberdeen_wa,-106235.55,-61208.07,Sea Horizon
+sh_shp_mar,coeur_dalene,-79106.67,-57669.05,Sea Horizon
+sh_shp_mar,colville,-81501.58,-61107.59,Sea Horizon
+sh_shp_mar,dubuque,22137.37,-20788.59,Sea Horizon
+sh_shp_mar,galveston,5678.03,55251.49,Sea Horizon
+sh_shp_mar,hot_springs,11523.28,23595.68,Sea Horizon
+sh_shp_mar,jefferson_ci,13982.31,4556.33,Sea Horizon
+sh_shp_mar,olympia,-102812.9,-61161.52,Sea Horizon
+sh_shp_mar,port_angeles,-103406.47,-67296.77,Sea Horizon
+sh_shp_plnt,bellingham,-98581.48,-70043.09,Sea Horizon
+sh_shp_plnt,cape_girarde,29588.65,8448.97,Sea Horizon
+sh_shp_plnt,everett,-99177.75,-65839.24,Sea Horizon
+sh_shp_plnt,lake_havasu,-82682.67,17707.08,Sea Horizon
+sh_shp_plnt,victoria,-994.03,58798.79,Sea Horizon
+sht_mkt,albuquerque,-50212.18,18892.36,Shop Town
+sht_mkt,amarillo,-27740.49,21054.6,Shop Town
+sht_mkt,austin,-7613.38,46806.46,Shop Town
+sht_mkt,bend,-101072.66,-44060.47,Shop Town
+sht_mkt,bozeman,-59526.21,-43357.7,Shop Town
+sht_mkt,cody,-52444.3,-36013.1,Shop Town
+sht_mkt,columbia,15078.96,88.21,Shop Town
+sht_mkt,coos_bay,-113806.08,-41858.12,Shop Town
+sht_mkt,corpus_chris,-9547.37,63859.93,Shop Town
+sht_mkt,del_rio,-23718.84,53629.77,Shop Town
+sht_mkt,denver,-38434.62,-3786.25,Shop Town
+sht_mkt,des_moines,10430.08,-17157.5,Shop Town
+sht_mkt,dodge_city,-17697.45,5806.24,Shop Town
+sht_mkt,durango,-53007.67,6398.77,Shop Town
+sht_mkt,el_paso,-47207.79,39151.7,Shop Town
+sht_mkt,emporia,-378.37,3374.59,Shop Town
+sht_mkt,eureka,-118294.34,-27964.07,Shop Town
+sht_mkt,evanston,-61183.59,-18622.39,Shop Town
+sht_mkt,everett,-98540.83,-65456.23,Shop Town
+sht_mkt,great_falls,-57317.02,-53579.5,Shop Town
+sht_mkt,hot_springs,12692.42,24341.57,Shop Town
+sht_mkt,houston,5943.05,51791.51,Shop Town
+sht_mkt,iowa_city,17428.71,-14428.1,Shop Town
+sht_mkt,kayenta,-64270.69,7742.99,Shop Town
+sht_mkt,kennewick,-90452.02,-52400.32,Shop Town
+sht_mkt,las_vegas,-85867.05,7146.43,Shop Town
+sht_mkt,lufkin,4836.84,42565.23,Shop Town
+sht_mkt,mcallen,-13091.28,71196.16,Shop Town
+sht_mkt,mccook,-20637.37,-7489,Shop Town
+sht_mkt,miles_city,-37909.36,-45318.55,Shop Town
+sht_mkt,modesto,-107888.47,-6481.68,Shop Town
+sht_mkt,monroe,19025.38,35196.57,Shop Town
+sht_mkt,nampa,-82398.84,-35867.8,Shop Town
+sht_mkt,nogales,-72049.61,36693.58,Shop Town
+sht_mkt,oklahoma_cit,-9422.71,19275.26,Shop Town
+sht_mkt,olympia,-103428.54,-60872.57,Shop Town
+sht_mkt,page,-69849.91,5537.83,Shop Town
+sht_mkt,pine_bluff,20478.91,26891.64,Shop Town
+sht_mkt,portland,-101383.9,-52067.14,Shop Town
+sht_mkt,price,-62066.27,-8985.72,Shop Town
+sht_mkt,primm,-87219.38,9919.39,Shop Town
+sht_mkt,pueblo,-38289.9,1600.55,Shop Town
+sht_mkt,rawlins,-46827.98,-19974.14,Shop Town
+sht_mkt,riverton,-50307.11,-27628.95,Shop Town
+sht_mkt,roswell,-39537.53,28914.05,Shop Town
+sht_mkt,salina_ks,-7186.07,1511.96,Shop Town
+sht_mkt,salt_lake,-68220.35,-14805.54,Shop Town
+sht_mkt,san_angelo,-21204.06,41505.75,Shop Town
+sht_mkt,sandpoint,-77090.8,-62420.68,Shop Town
+sht_mkt,santa_maria,-111769.95,9119.38,Shop Town
+sht_mkt,socorro,-50843.73,24220.88,Shop Town
+sht_mkt,springfield,12239.01,10151.86,Shop Town
+sht_mkt,st_george,-79165.65,2806.19,Shop Town
+sht_mkt,steamboat_sp,-45944.92,-10670.37,Shop Town
+sht_mkt,sterling,-32458.49,-10427.59,Shop Town
+sht_mkt,truckee,-105911.87,-16700.24,Shop Town
+sht_mkt,wichita_fall,-12408.66,30028.62,Shop Town
+sil_met_pln,davenport,23590.03,-15684.48,Silverline Corp.
+sil_met_pln,yankton,-5087.61,-22429.84,Silverline Corp.
+spc_whs,houston,4254.8,52715.05,Space Park
+st_met_whs,casper,-43894.89,-24895.75,Steeler
+st_met_whs,el_centro,-91416.36,24535,Steeler
+st_met_whs,enid,-8432.15,13344.52,Steeler
+st_met_whs,eugene,-109651.87,-44288.4,Steeler
+st_met_whs,glendive,-34202.49,-47240.56,Steeler
+st_met_whs,great_falls,-57016.72,-54410.38,Steeler
+st_met_whs,hays,-14716.82,-692.5,Steeler
+st_met_whs,lewiston,-81041.21,-52155.59,Steeler
+st_met_whs,lubbock,-28173.3,28735.09,Steeler
+st_met_whs,maryville,5520.91,-7626.91,Steeler
+st_met_whs,mccook,-19610.77,-7162.43,Steeler
+st_met_whs,missoula,-69338.65,-51867.27,Steeler
+st_met_whs,odessa,-28470.23,39572.4,Steeler
+st_met_whs,olympia,-101932.8,-60676.68,Steeler
+st_met_whs,ontario,-84943.83,-38749.54,Steeler
+st_met_whs,page,-69021.34,5096.73,Steeler
+st_met_whs,pittsburg,6715.7,8062.16,Steeler
+st_met_whs,rock_springs,-55028.82,-17944.92,Steeler
+st_met_whs,san_angelo,-21490.51,41703.05,Steeler
+st_met_whs,spokane,-80164.89,-59920.4,Steeler
+st_met_whs,the_dalles,-98662.04,-51433.78,Steeler
+st_met_whs,vancouver,-102775.45,-54885.93,Steeler
+st_met_whs,victoria,-4211.1,57987.74,Steeler
+st_met_whs,woodward,-16475.21,13354.06,Steeler
+st_met_wrk,alamosa,-45852.5,5196,Steeler
+st_met_wrk,gillette,-38641.78,-33361.45,Steeler
+st_met_wrk,odessa,-31009.88,38450.96,Steeler
+st_met_wrk,pendleton,-90438.89,-49133.3,Steeler
+st_met_wrk,poplar_bluff,24958.54,12671.97,Steeler
+st_met_wrk,san_angelo,-21307.1,41367.82,Steeler
+st_met_wrk,sheridan,-43382.85,-35390.25,Steeler
+st_met_wrk,sterling,-31577.64,-10196.69,Steeler
+st_met_wrk,stockton,-111303.19,-10383.68,Steeler
+st_met_wrk,vancouver,-102646.7,-55010.81,Steeler
+stc_car_pln,mason_city,11716.55,-22857.08,Steelion Customs
+stc_car_pln,quincy,20871.21,-7254.88,Steelion Customs
+stc_car_pln,st_joseph,6158.56,-4564.88,Steelion Customs
+swb_sug_plnt,billings,-48890.92,-42039.66,Sweetbeets
+swb_sug_plnt,scottsbluff,-31997.32,-18436.77,Sweetbeets
+swb_sug_plnt,sidney,-31034.38,-51159.26,Sweetbeets
+syn_che_plne,burlingto_ia,18557.07,-12123.26,Syntetico
+syn_che_plne,fort_dodge,6654.81,-21140.64,Syntetico
+syn_che_plne,mason_city,11437.41,-23236.96,Syntetico
+syn_che_plne,moline,27467.57,-14534.29,Syntetico
+syn_che_plnt,columbus,-5236.05,-13640.72,Syntetico
+syn_che_plnt,el_dorado,14640,32739.4,Syntetico
+syn_che_plnt,houston,5932.96,52346.21,Syntetico
+syn_che_plnt,longview_tx,6655.24,37380.84,Syntetico
+syn_che_plnt,st_joseph,3562.23,-3972.44,Syntetico
+syn_che_plnt,st_louis,25890.52,3428.41,Syntetico
+syn_che_plnt,tulsa,-1420.45,15770.98,Syntetico
+syn_che_str,yankton,-5250.98,-22153.51,Syntetico
+tay_con_grg,amarillo,-25533.18,21223.71,Taylor Construction Group
+tay_con_grg,council_bluf,1868.63,-13976.9,Taylor Construction Group
+tay_con_grg,grand_island,-10554.8,-13009.42,Taylor Construction Group
+tay_con_grg,jefferson_ci,17041.98,1605.91,Taylor Construction Group
+tay_con_grg,junction_cty,-4162.59,-582.96,Taylor Construction Group
+tay_con_grg,kirksville,14651.5,-7437.64,Taylor Construction Group
+tay_con_grg,victoria,-6102.56,57274.68,Taylor Construction Group
+tay_con_grg,woodward,-16352.14,14021.08,Taylor Construction Group
+tay_con_sit,ardmore,-3939.98,23879.5,Taylor Construction Group
+tay_con_sit,austin,-6442.46,46570.12,Taylor Construction Group
+tay_con_sit,brownsville,-4424.25,73331.59,Taylor Construction Group
+tay_con_sit,columbia,14188.93,-177.56,Taylor Construction Group
+tay_con_sit,columbus,-6143.64,-13512.99,Taylor Construction Group
+tay_con_sit,corpus_chris,-6114.07,62882.22,Taylor Construction Group
+tay_con_sit,des_moines,10183.11,-17070.83,Taylor Construction Group
+tay_con_sit,fayetteville,9598.48,16999.38,Taylor Construction Group
+tay_con_sit,huntsville,1938.21,46297.88,Taylor Construction Group
+tay_con_sit,idabel,5328.33,27574.69,Taylor Construction Group
+tay_con_sit,jonesboro,23938.52,16441.58,Taylor Construction Group
+tay_con_sit,mcalester,1294.59,23472.98,Taylor Construction Group
+tay_con_sit,mccook,-19950.23,-7165.02,Taylor Construction Group
+tay_con_sit,salina_ks,-6779.5,640.86,Taylor Construction Group
+tay_con_sit,van_horn,-42968.75,42986.13,Taylor Construction Group
+tay_con_sit1,dallas,-2500.5,32800.37,Taylor Construction Group
+tay_con_sit1,hot_springs,13692.96,23280.45,Taylor Construction Group
+tay_con_sit1,oklahoma_cit,-8083.52,17750.94,Taylor Construction Group
+tay_con_sit1,sioux_falls,-3912,-24850.5,Taylor Construction Group
+tay_con_sit2,fort_dodge,7949.81,-21132.8,Taylor Construction Group
+tay_con_sit2,garden_city,-22099.59,5595.75,Taylor Construction Group
+tay_con_sit2,joplin,6903.07,11289.23,Taylor Construction Group
+tay_con_sit2,longview_tx,6742.43,34738.04,Taylor Construction Group
+tay_con_sit2,lufkin,6383.2,44049.7,Taylor Construction Group
+tay_con_sit2,norfolk,-6966.05,-17750.01,Taylor Construction Group
+tay_con_sit2,texarkana,8828.11,31191.52,Taylor Construction Group
+tay_con_sit3,cedar_rapids,16857.97,-17036.41,Taylor Construction Group
+tay_con_sit3,jefferson_ci,17090.8,1481.86,Taylor Construction Group
+tay_con_sit3,lubbock,-27919.36,28729.71,Taylor Construction Group
+tay_con_whs,ardmore,-5667.32,24794.66,Taylor Construction Group
+tay_con_whs,austin,-6735.07,50374.11,Taylor Construction Group
+tay_con_whs,cedar_rapids,17742.34,-17729.3,Taylor Construction Group
+tay_con_whs,del_rio,-24400.9,54226.12,Taylor Construction Group
+tay_con_whs,guymon,-24661.34,12284.54,Taylor Construction Group
+tay_con_whs,huntsville,2580.15,45613.09,Taylor Construction Group
+tay_con_whs,junction,-17445.28,47748.98,Taylor Construction Group
+tay_con_whs,little_rock,18463.72,21899.87,Taylor Construction Group
+tay_con_whs,omaha,-1483.59,-12281.92,Taylor Construction Group
+tay_con_whs,tyler,2509.6,37762.51,Taylor Construction Group
+tch_el_pln,burlingto_ia,20181.16,-11637.23,Technoma
+tch_el_pln,harrison,14660.5,15472.27,Technoma
+tch_el_pln,kingman,-80909,12763.78,Technoma
+tch_el_pln,oklahoma_cit,-9542.02,19586.33,Technoma
+tch_el_pln,springdale,10391.77,14732.52,Technoma
+tch_el_pln,wichita,-6575.88,5982.14,Technoma
+ter_met_shp,brownsville,-5939.54,72602.32,Tera
+ter_met_shp,corpus_chris,-3398.47,61732.82,Tera
+tid_mkt,butte,-64704.08,-45551.99,Tidbit
+tid_mkt,carlsbad_nm,-38223.71,35698.45,Tidbit
+tid_mkt,clifton,-62532.5,28360.46,Tidbit
+tid_mkt,durango,-53076.58,5742.48,Tidbit
+tid_mkt,g_canyon_vlg,-73463.27,9884.09,Tidbit
+tid_mkt,glasgow_mt,-40629.73,-54897.56,Tidbit
+tid_mkt,grand_coulee,-86451.66,-62656.86,Tidbit
+tid_mkt,helena,-62658.02,-48700.5,Tidbit
+tid_mkt,medford,-109768.88,-36416.48,Tidbit
+tid_mkt,newport,-110710.49,-50182.77,Tidbit
+tid_mkt,ontario,-84944.66,-37933.39,Tidbit
+tid_mkt,port_angeles,-103123.29,-66900.08,Tidbit
+tid_mkt,portland,-102242.24,-53519.02,Tidbit
+tid_mkt,rangely,-54881.74,-10233.76,Tidbit
+tid_mkt,socorro,-50816.11,24360.32,Tidbit
+tid_mkt,vancouver,-102627.32,-55476.07,Tidbit
+tid_mkt,wenatchee,-92550.5,-59336.1,Tidbit
+tid_mkt,winslow,-65078.85,17909.57,Tidbit
+trs_whs,joplin,9397.22,9473.38,Terrastore
+trs_whs,kansas_ci_mo,10608.56,-1720.36,Terrastore
+trs_whs,quincy,20786.99,-5548.9,Terrastore
+trs_whs,springfield,13793.44,9726.34,Terrastore
+trs_whs,st_louis,25738.8,4209.32,Terrastore
+usb_food_pln,abilene,-16463.43,35944.98,US Beverages & Bottling
+usb_food_pln,albuquerque,-49964.36,20349.68,US Beverages & Bottling
+usb_food_pln,denver,-38222.53,-5704.87,US Beverages & Bottling
+usb_food_pln,great_falls,-58901.19,-53848.51,US Beverages & Bottling
+usb_food_pln,harrison,13603.41,14994.07,US Beverages & Bottling
+usb_food_pln,redding,-111860.24,-27321,US Beverages & Bottling
+usb_food_pln,rock_springs,-54279.73,-18233.6,US Beverages & Bottling
+usb_food_pln,san_antonio,-11339.76,54322,US Beverages & Bottling
+usb_food_pln,san_jose,-114099.69,-6522.61,US Beverages & Bottling
+usb_food_pln,st_louis,25674.44,2924.49,US Beverages & Bottling
+usb_food_pln,waco,-6000.98,40801.5,US Beverages & Bottling
+ven_whs,bend,-100709.15,-43202.52,Venture
+ven_whs,billings,-46631.28,-43128.23,Venture
+ven_whs,cedar_city,-74554.97,-566.81,Venture
+ven_whs,cedar_rapids,16786.17,-17115.66,Venture
+ven_whs,columbia,15390.75,-781.94,Venture
+ven_whs,dallas,-4463.66,34258.9,Venture
+ven_whs,denver,-36787.24,-5563.55,Venture
+ven_whs,el_dorado,17704.02,30908.38,Venture
+ven_whs,el_paso,-47469.06,38164.09,Venture
+ven_whs,eugene,-109726.75,-44652.75,Venture
+ven_whs,evanston,-62774.73,-18715.42,Venture
+ven_whs,garden_city,-21284.46,5897.97,Venture
+ven_whs,gillette,-37432.78,-31184.41,Venture
+ven_whs,grand_island,-9632.21,-12239.39,Venture
+ven_whs,grangeville,-77068.59,-48158.63,Venture
+ven_whs,helena,-61756.38,-49216.11,Venture
+ven_whs,jonesboro,24767.6,16601.7,Venture
+ven_whs,junction,-19017.7,48220.17,Venture
+ven_whs,junction_cty,-4477.6,630.89,Venture
+ven_whs,kayenta,-63885.12,7300.27,Venture
+ven_whs,longview_tx,6281.95,35214.96,Venture
+ven_whs,los_angeles,-102952.04,16573.52,Venture
+ven_whs,lubbock,-26486.78,30951.29,Venture
+ven_whs,lufkin,5470.09,41923.56,Venture
+ven_whs,marion,31009.22,6073.34,Venture
+ven_whs,mcallen,-13112.53,72540.18,Venture
+ven_whs,medford,-110407.04,-35462.68,Venture
+ven_whs,modesto,-107509.88,-5607.89,Venture
+ven_whs,ogden,-68108.54,-18601.38,Venture
+ven_whs,oklahoma_cit,-6903.36,20462.91,Venture
+ven_whs,ottumwa,15720.3,-11349.55,Venture
+ven_whs,phoenix,-76358.66,23246.1,Venture
+ven_whs,sacramento,-109998.55,-13185.35,Venture
+ven_whs,san_francisc,-115877.44,-9390.77,Venture
+ven_whs,scottsbluff,-32256.02,-18361.27,Venture
+ven_whs,show_low,-64397.43,23102.61,Venture
+ven_whs,st_joseph,4538.44,-5191.57,Venture
+ven_whs,steamboat_sp,-46583.56,-11167.18,Venture
+ven_whs,tacoma,-100274.51,-60153.71,Venture
+ven_whs,tucumcari,-35052.2,20310.24,Venture
+ven_whs,twin_falls,-76164.09,-28144.62,Venture
+ven_whs,wenatchee,-92379.4,-60607.68,Venture
+ven_whs,winnemucca,-91327.34,-22851.16,Venture
+ven_whs,woodward,-16618.43,13348.56,Venture
+ven_whs,yankton,-5991.47,-22198.84,Venture
+ven_whs,yuma,-88887.87,26515.68,Venture
+vm_car_exp,san_jose,-113178.95,-6822.91,Voltison
+vm_car_pln,san_jose,-112801.25,-6809.97,Voltison
+vor_oil_gst,fort_smith,9246.39,21831.62,Vortex
+vor_oil_gst,lincoln,-5632.7,-9352.12,Vortex
+vor_oil_gst,san_antonio,-10306,52134.46,Vortex
+vor_oil_gst,stockton,-110264.3,-9550.98,Vortex
+vor_oil_gst,victoria,-5893.75,56547.62,Vortex
+vor_oil_gst,woodward,-15944.4,14135.15,Vortex
+vor_oil_ref,ardmore,-3196.05,23813.51,Vortex
+vor_oil_ref,beaumont,10761.65,51261.09,Vortex
+vor_oil_ref,corpus_chris,-7505.66,63513.43,Vortex
+vor_oil_ref,east_st_loui,26644.14,-1487.12,Vortex
+vor_oil_ref,el_dorado,16434.78,31779.81,Vortex
+vor_oil_ref,lincoln,-4562.12,-7740.82,Vortex
+vor_oil_ref,rockford,26292.96,-19339.47,Vortex
+vor_oil_ref,salina_ks,-7644.29,3418.42,Vortex
+vor_oil_ref,shreveport,10446.89,36472.41,Vortex
+vor_oil_sit,amarillo,-27701.57,18252.53,Vortex
+vor_oil_sit,junction,-22754.78,48444.14,Vortex
+vor_oil_sit,laredo,-15344.89,62755.52,Vortex
+vor_oil_sit,longview_tx,9151.16,38080.87,Vortex
+vor_oil_sit,waco,-2391.27,44362.5,Vortex
+vor_oil_str,davenport,23541.15,-15584.58,Vortex
+vor_oil_str,fort_smith,8953.08,20866.74,Vortex
+vor_oil_str,kansas_ci_mo,9106.6,-1608.53,Vortex
+vor_oil_str,oklahoma_cit,-4295.91,16436.55,Vortex
+vor_oil_str,sioux_city,-1556.2,-18089.99,Vortex
+vor_oil_str1,amarillo,-27633,17877.02,Vortex
+vor_oil_str1,council_bluf,2475.85,-14087.69,Vortex
+vor_oil_str1,fort_stockto,-36018.8,42807.32,Vortex
+vor_oil_str1,oklahoma_cit,-7443.7,20423.68,Vortex
+vor_oil_str1,sidney_ne,-29052.55,-14751.56,Vortex
+vor_oil_str1,woodward,-13198.41,15050.36,Vortex
+vp_epw_pln,abilene,-18490.54,36460.51,Vitas Power
+vp_epw_pln,burlingto_ia,19267.8,-9523,Vitas Power
+vp_epw_pln,hutchinson,-8923.57,5190.06,Vitas Power
+vp_epw_pln,pueblo,-38701.48,4073.41,Vitas Power
+vp_epw_pln,sioux_falls,-2957.57,-26880.04,Vitas Power
+vp_epw_sit,abilene,-21862.19,37665.79,Vitas Power
+vp_epw_sit,amarillo,-31387.07,19854.89,Vitas Power
+vp_epw_sit,clinton,-14261.3,16371,Vitas Power
+vp_epw_sit,corpus_chris,-5610.82,59569.65,Vitas Power
+vp_epw_sit,denver,-32454.55,-4404.01,Vitas Power
+vp_epw_sit,dodge_city,-15858.89,6669.71,Vitas Power
+vp_epw_sit,evanston,-58992.73,-17684.17,Vitas Power
+vp_epw_sit,fort_dodge,4949.16,-18110.12,Vitas Power
+vp_epw_sit,fort_stockto,-29622.88,44312.5,Vitas Power
+vp_epw_sit,garden_city,-22096.3,7771.17,Vitas Power
+vp_epw_sit,iowa_city,15795.56,-15260.5,Vitas Power
+vp_epw_sit,laramie,-42319.42,-21381.59,Vitas Power
+vp_epw_sit,marysville,-1677.75,-4452.78,Vitas Power
+vp_epw_sit,maryville,4756.5,-8912.52,Vitas Power
+vp_epw_sit,mojave,-101967.04,10779.33,Vitas Power
+vp_epw_sit,odessa,-25371.76,39319.91,Vitas Power
+vp_epw_sit,pueblo,-35430.99,6571.37,Vitas Power
+vp_epw_sit,san_angelo,-24740.6,43624.3,Vitas Power
+vp_epw_sit,yankton,-9186.75,-23871.29,Vitas Power
+wac_air_svc,g_canyon_vlg,-73700.21,12041.5,Wingman Aviation Center
+wal_mkt,abilene,-16807.72,35771.79,Wallbert
+wal_mkt,alamosa,-44919.12,5770.5,Wallbert
+wal_mkt,astoria,-108438.65,-56999.99,Wallbert
+wal_mkt,bellingham,-98678.57,-71228.78,Wallbert
+wal_mkt,blythe,-87678.2,20799.46,Wallbert
+wal_mkt,brownsville,-7792.86,73047.38,Wallbert
+wal_mkt,casper,-40728.86,-23811.6,Wallbert
+wal_mkt,cedar_city,-75234.75,-407.65,Wallbert
+wal_mkt,chadron,-28856.39,-22842.04,Wallbert
+wal_mkt,coeur_dalene,-77415.68,-57673.5,Wallbert
+wal_mkt,colorado_spr,-39024.32,-793.64,Wallbert
+wal_mkt,dallas,-5059.84,34685.02,Wallbert
+wal_mkt,fayetteville,9146.46,16583.88,Wallbert
+wal_mkt,fort_collins,-38602.09,-11248.42,Wallbert
+wal_mkt,fort_stockto,-33976.9,44713.3,Wallbert
+wal_mkt,fresno,-106093.22,370.5,Wallbert
+wal_mkt,grand_juncti,-53657.95,-3775.89,Wallbert
+wal_mkt,guymon,-25174.7,11754.59,Wallbert
+wal_mkt,havre,-52073.04,-58053.64,Wallbert
+wal_mkt,hays,-14815.19,-199.46,Wallbert
+wal_mkt,helena,-61833.3,-48813.66,Wallbert
+wal_mkt,hobbs,-33791.14,34693.54,Wallbert
+wal_mkt,huntsville,1262.58,45910.94,Wallbert
+wal_mkt,jackson,-58996.29,-30676.49,Wallbert
+wal_mkt,kalispell,-69431.67,-59832.76,Wallbert
+wal_mkt,kirksville,15169.4,-6964.14,Wallbert
+wal_mkt,lamar,-28826.45,4414.31,Wallbert
+wal_mkt,laredo,-17254.34,64575.57,Wallbert
+wal_mkt,las_cruces,-51224.98,34818.54,Wallbert
+wal_mkt,laurel,-50137.42,-40925.11,Wallbert
+wal_mkt,los_angeles,-100127.57,15744.29,Wallbert
+wal_mkt,mcalester,1874.61,22648.26,Wallbert
+wal_mkt,medford,-109561.57,-35844.14,Wallbert
+wal_mkt,ogden,-66563.77,-19606.45,Wallbert
+wal_mkt,ottumwa,14250.39,-11370.74,Wallbert
+wal_mkt,pendleton,-88953.87,-49368.84,Wallbert
+wal_mkt,pine_bluff,21219.96,26356.34,Wallbert
+wal_mkt,provo,-67194.67,-11574.84,Wallbert
+wal_mkt,redding,-109965.83,-25962.82,Wallbert
+wal_mkt,reno,-100659.41,-17091.5,Wallbert
+wal_mkt,rock_springs,-54321.27,-19004.34,Wallbert
+wal_mkt,rolla,18639.97,6575.94,Wallbert
+wal_mkt,salem,-105989.98,-49517.2,Wallbert
+wal_mkt,san_antonio,-14394.99,55581.61,Wallbert
+wal_mkt,santa_fe,-44467.42,15480.06,Wallbert
+wal_mkt,seattle,-98311.24,-61270.99,Wallbert
+wal_mkt,sheridan,-43146.49,-34550.51,Wallbert
+wal_mkt,sierra_vista,-68410.53,36695.11,Wallbert
+wal_mkt,topeka,-563.8,-553.02,Wallbert
+wal_mkt,tucson,-71210.74,32625.59,Wallbert
+wal_mkt,twin_falls,-75384.1,-29251.95,Wallbert
+wal_mkt,ukiah,-117120.51,-19127.75,Wallbert
+wal_mkt,victoria,-4370.2,56144.32,Wallbert
+wal_mkt,waco,-5836.32,42381.54,Wallbert
+wal_mkt,wichita,-7986.66,6792.45,Wallbert
+wal_mkt,yakima,-94226.25,-55200.83,Wallbert
+wan_car_dlr,columbus,-6994.23,-14476.21,Wanderlust
+wan_car_dlr,davenport,20512.96,-15188.83,Wanderlust
+wan_car_dlr,joplin,7364.4,11380.2,Wanderlust
+wan_car_dlr,marion,31534.43,5721.49,Wanderlust
+wan_car_dlr,norfolk,-6156.79,-16929.14,Wanderlust
+wan_car_dlr,omaha,-1538.65,-12188.98,Wanderlust
+wan_car_dlr,sioux_falls,-3104.69,-26480.16,Wanderlust
+wan_car_dlr,springdale,8678.49,14636.75,Wanderlust
+wds_wst_whs,albuquerque,-50322.32,19233.73,WDS
+wds_wst_whs,flagstaff,-72780.78,14391.08,WDS
+wds_wst_whs,oxnard,-106269.06,13983.84,WDS
+wld_frm_str,amarillo,-25359.91,21377.67,Waldens
+wld_frm_str,ardmore,-4905.51,24679.01,Waldens
+wld_frm_str,bozeman,-59822.54,-44172.49,Waldens
+wld_frm_str,lincoln,-3800.45,-10231.63,Waldens
+wld_frm_str,missoula,-69708.01,-50673.93,Waldens
+wld_frm_str,modesto,-109182.73,-3093.8,Waldens
+wld_frm_str,omaha,-415.2,-14548.64,Waldens
+wld_frm_str,quincy,21068.34,-7512.26,Waldens
+wld_frm_str,shreveport,11625.24,36303.13,Waldens
+wld_frm_str,topeka,921.15,-1884.82,Waldens
+wp_oil_gst,bakersfield,-106468.16,7189.52,WP
+wp_oil_gst,barstow,-98528.87,13386.87,WP
+wp_oil_gst,davenport,20909.22,-16731.27,WP
+wp_oil_gst,redding,-110784.78,-24152.49,WP
+ws_trk_dlr,alamosa,-44878.48,6159.69,Western Star
+ws_trk_dlr,corpus_chris,-7983.35,63898.45,Western Star
+ws_trk_dlr,dubuque,21699.55,-21566.11,Western Star
+ws_trk_dlr,el_paso,-47337.75,39493.66,Western Star
+ws_trk_dlr,helena,-61604.58,-49215.48,Western Star
+ws_trk_dlr,lewiston,-79575.75,-52047.16,Western Star
+ws_trk_dlr,salina,-68366.52,-6616.39,Western Star
+ws_trk_dlr,salina_ks,-6944,-473.75,Western Star
+ws_trk_dlr,sidney_ne,-29493.35,-12724.9,Western Star
+ws_trk_dlr,springdale,9897.46,14719.68,Western Star
+ws_trk_dlr,st_louis,23936.87,1896.11,Western Star
+ws_trk_dlr,stockton,-108481.89,-9380.98,Western Star
+ws_trk_pln,portland,-104974.03,-54771.88,Western Star
+xtm_con_svc,amarillo,-25341.87,21211.51,X-Tech Machinery
+xtm_con_svc,burlingto_ia,19754.68,-10847.09,X-Tech Machinery
+xtm_con_svc,colby,-22395.02,-2760.73,X-Tech Machinery
+xtm_con_svc,des_moines,10487.95,-16450.08,X-Tech Machinery
+xtm_con_svc,enid,-9512.82,13974.66,X-Tech Machinery
+xtm_con_svc,fort_stockto,-34210.09,44799.45,X-Tech Machinery
+xtm_con_svc,little_rock,19958.46,21157.35,X-Tech Machinery
+xtm_con_svc,lufkin,7187.27,42987.89,X-Tech Machinery
+xtm_con_svc,mcalester,426.87,23844.62,X-Tech Machinery
+xtm_con_svc,norfolk,-7064.1,-17395.19,X-Tech Machinery
+xtm_con_svc,rolla,20657.11,5184.44,X-Tech Machinery
+xtm_con_svc,scottsbluff,-32711.12,-18466.2,X-Tech Machinery
+xtm_con_svc,shreveport,11420.93,34447.8,X-Tech Machinery
+xtm_con_svc,topeka,903.67,686.28,X-Tech Machinery
+yel_bus_pln,tulsa,1397.25,13881.23,Yelco Busses

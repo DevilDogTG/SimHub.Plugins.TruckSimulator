@@ -26,6 +26,12 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
     /// <summary>How long a car job or bus line is still shown after it ended, as <c>Job.Status</c> holds Completed.</summary>
     public static readonly TimeSpan EndHold = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// How long a <c>Finished</c> flag alone waits for the flag that says how the job ended (<c>Delivered</c>,
+    /// <c>Completed</c> or <c>Cancelled</c>), which may rise an update later, before it counts as completed.
+    /// </summary>
+    public static readonly TimeSpan FinishedGrace = TimeSpan.FromSeconds(0.5);
+
     private JobEnds _previousEnds;
     private Latch? _car;
     private Latch? _bus;
@@ -49,18 +55,19 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
 
         var carKey = CarKey(telemetry.CarJob);
         var busKey = BusKey(telemetry.BusJob);
-        _car = Track(_car, carKey, risen & JobEnds.Car, JobEnds.CarCancelled, now);
-        _bus = Track(_bus, busKey, risen & JobEnds.Bus, JobEnds.BusCancelled, now);
+        _car = Track(_car, carKey, risen & JobEnds.Car, JobEnds.CarDelivered, JobEnds.CarCancelled, now);
+        _bus = Track(_bus, busKey, risen & JobEnds.Bus, JobEnds.BusCompleted, JobEnds.BusCancelled, now);
 
         Current = telemetry.Job.OnJob ? Freight(telemetry)
-            : carKey.Length > 0 && Shown(_car, now) ? Car(telemetry.CarJob, carKey, _car)
-            : busKey.Length > 0 && Shown(_bus, now) ? Bus(telemetry.BusJob, busKey, _bus)
+            : carKey.Length > 0 && Shown(_car, now) ? Car(telemetry.CarJob, carKey, _car, Outcome(_car, now))
+            : busKey.Length > 0 && Shown(_bus, now) ? Bus(telemetry.BusJob, busKey, _bus, Outcome(_bus, now))
             : ActiveJob.None;
         return Current;
     }
 
     /// <summary>
-    /// A car job's identity: its dealers and cities, distance and pay; empty when there is no car job.
+    /// A car job's identity: its dealers and cities, distance, pay and deadline (the deadline tells the same run taken
+    /// again apart); empty when there is no car job.
     /// </summary>
     /// <param name="car">The car job.</param>
     /// <returns>The key.</returns>
@@ -75,10 +82,12 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
                 car.CompanyDestinationId,
                 car.CityDestinationId,
                 car.PlannedKm.ToString(CultureInfo.InvariantCulture),
-                car.Income.ToString(CultureInfo.InvariantCulture));
+                car.Income.ToString(CultureInfo.InvariantCulture),
+                car.DeadlineMinutes.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>
-    /// A bus line's identity: its market, pay, distance, legs and first stop; empty when there is no bus line.
+    /// A bus line's identity: its market, pay, distance, legs, first stop and planned first departure (which tells the
+    /// same line taken again apart); empty when there is no bus line.
     /// </summary>
     /// <param name="bus">The bus line.</param>
     /// <returns>The key.</returns>
@@ -92,15 +101,19 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
                 bus.Income.ToString(CultureInfo.InvariantCulture),
                 bus.PlannedKm.ToString(CultureInfo.InvariantCulture),
                 bus.StageCount.ToString(CultureInfo.InvariantCulture),
-                bus.FirstStopId);
+                bus.FirstStopId,
+                bus.FirstDepartureMinutes.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>
     /// Keeps a job's end latch: another job, or none, forgets it; an end flag rising while the job is shown sets it.
+    /// <c>Cancelled</c> means abandoned and <c>Delivered</c> / <c>Completed</c> completed; <c>Finished</c> alone says
+    /// only that the job ended, so a <c>Cancelled</c> or <c>Delivered</c> rising after it still decides.
     /// </summary>
     private static Latch? Track(
         Latch? latch,
         string key,
         JobEnds risen,
+        JobEnds delivered,
         JobEnds cancelled,
         DateTime now)
     {
@@ -109,17 +122,27 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
             latch = null;
         }
 
-        if (key.Length > 0 && latch is null && risen != JobEnds.None)
+        if (key.Length == 0 || risen == JobEnds.None)
         {
-            latch = new Latch(key, (risen & cancelled) != 0 ? JobOutcome.Abandoned : JobOutcome.Completed, now);
+            return latch;
         }
 
-        return latch;
+        var outcome = (risen & cancelled) != 0 ? JobOutcome.Abandoned : JobOutcome.Completed;
+        var certain = (risen & (cancelled | delivered)) != 0;
+        return latch is null ? new Latch(key, outcome, now, certain)
+            : !latch.Certain && certain ? latch with { Outcome = outcome, Certain = true }
+            : latch;
     }
 
     private static bool Shown(
         Latch? latch,
         DateTime now) => latch is null || now - latch.At <= EndHold;
+
+    /// <summary>How a latched job ended; none yet while a <c>Finished</c> flag alone waits for its outcome.</summary>
+    private static JobOutcome Outcome(
+        Latch? latch,
+        DateTime now) =>
+        latch is null || (!latch.Certain && now - latch.At < FinishedGrace) ? JobOutcome.None : latch.Outcome;
 
     private ActiveJob Freight(TruckTelemetry telemetry)
     {
@@ -140,7 +163,8 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
                 job.CityDestinationId,
                 telemetry.Truck.Position.X,
                 telemetry.Truck.Position.Z,
-                job.CargoLoaded)) ?? SpecialCompanies.Unknown;
+                job.CargoLoaded,
+                telemetry.Navigation.Distance)) ?? SpecialCompanies.Unknown;
             source = WithCompany(source, found.SourceId, found.Source);
             destination = WithCompany(destination, found.DestinationId, found.Destination);
         }
@@ -175,12 +199,13 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
     private static ActiveJob Car(
         CarJobState car,
         string key,
-        Latch? latch) => new()
+        Latch? latch,
+        JobOutcome ended) => new()
         {
             Kind = JobKind.Car,
             Key = key,
             InProgress = latch is null,
-            Ended = latch?.Outcome ?? JobOutcome.None,
+            Ended = ended,
             Source = new JobPlace { CompanyId = car.CompanySourceId, Company = car.CompanySource, CityId = car.CitySourceId, City = car.CitySource },
             Destination = new JobPlace { CompanyId = car.CompanyDestinationId, Company = car.CompanyDestination, CityId = car.CityDestinationId, City = car.CityDestination },
             CargoId = car.CargoId,
@@ -198,12 +223,13 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
     private static ActiveJob Bus(
         BusJobState bus,
         string key,
-        Latch? latch) => new()
+        Latch? latch,
+        JobOutcome ended) => new()
         {
             Kind = JobKind.Bus,
             Key = key,
             InProgress = latch is null,
-            Ended = latch?.Outcome ?? JobOutcome.None,
+            Ended = ended,
             Source = new JobPlace { CompanyId = bus.Stage.SourceStopId, Company = bus.Stage.SourceStopName },
             Destination = new JobPlace { CompanyId = bus.Stage.DestinationStopId, Company = bus.Stage.DestinationStopName },
             Income = bus.Income,
@@ -220,5 +246,6 @@ public sealed class JobTracker(ISpecialJobCompanies? specials = null)
     private sealed record Latch(
         string Key,
         JobOutcome Outcome,
-        DateTime At);
+        DateTime At,
+        bool Certain);
 }

@@ -57,6 +57,20 @@ public class JobStatusSectionDlcTests
     }
 
     [Fact]
+    public void CarJob_GoneForAMomentAndBack_CarriesOnWithoutEvents()
+    {
+        var (host, seen) = Drive(
+            (Car(), 0),
+            (Car(5_000f), 1),
+            (new TruckTelemetry(), 2),
+            (Car(5_000f), 3),
+            (Car(20f, JobEnds.CarDelivered), 60));
+
+        seen.Select(s => s.Status).Should().Equal("Taken", "Ongoing", "None", "Ongoing", "Completed");
+        host.TriggeredEvents.Should().Equal(JobStatusSection.JobTaken, JobStatusSection.JobOngoing, JobStatusSection.JobCompleted);
+    }
+
+    [Fact]
     public void BusLine_Cancelled_Abandoned()
     {
         var bus = new TruckTelemetry { BusJob = JobTrackerTests.Bus, Navigation = new NavigationState { Distance = 900f } };

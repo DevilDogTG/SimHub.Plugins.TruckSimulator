@@ -14,6 +14,7 @@ namespace DevDogs.TruckSimulator.Core.Jobs;
 /// <param name="TruckX">The truck's world X now.</param>
 /// <param name="TruckZ">The truck's world Z now.</param>
 /// <param name="CargoLoaded">The cargo is loaded: the truck is at, or has been at, the source.</param>
+/// <param name="RouteMetres">The route advisor's distance left, in metres; 0 without a route.</param>
 public sealed record SpecialJobQuery(
     TruckGame Game,
     string Key,
@@ -23,7 +24,8 @@ public sealed record SpecialJobQuery(
     string DestinationCityId,
     double TruckX,
     double TruckZ,
-    bool CargoLoaded);
+    bool CargoLoaded,
+    double RouteMetres);
 
 /// <summary>
 /// The companies found for a special transport job so far; a side not found yet is empty.

@@ -13,8 +13,10 @@ namespace DevDogs.TruckSimulator.Core.Jobs;
 ///   destination city's depot nearest it, within <see cref="DepotRadius"/>. ETS2 saves the job the moment it is
 ///   taken, ATS about a minute later, so the newest save of the loaded profile is checked every
 ///   <see cref="SaveCheckInterval"/>, in the background, until it holds this job;</item>
-///   <item>the source: the save names none, so the source city's depot nearest the truck the first time the cargo
-///   is loaded, within <see cref="DepotRadius"/>.</item>
+///   <item>the source: the save names none, so the source city's depot nearest the truck when the cargo is loaded,
+///   within <see cref="DepotRadius"/>: the update the cargo turns loaded, or, for a job seen loaded from its start,
+///   while the route left is still most of the job (<see cref="StartShare"/>). Seen loaded later (SimHub restarted
+///   mid-job), the truck may be anywhere, so the source stays unknown.</item>
 /// </list>
 /// A side not found stays unknown for the rest of the job.
 /// </summary>
@@ -25,6 +27,9 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
 
     /// <summary>How often the newest save is checked while the destination is not known.</summary>
     public static readonly TimeSpan SaveCheckInterval = TimeSpan.FromSeconds(5);
+
+    /// <summary>The share of the planned distance the route must still have for a loaded job to be at its start.</summary>
+    public const double StartShare = 0.95;
 
     private readonly Func<TruckGame, DepotList?> _depots;
     private readonly Func<string?> _profileFolder;
@@ -38,6 +43,8 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     private Depot? _source;
     private Depot? _destination;
     private bool _sourceDone;
+    private bool _seenUnloaded;
+    private bool _failureLogged;
     private bool _destinationDone;
     private bool _checking;
     private DateTime _nextCheck;
@@ -79,18 +86,20 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
             {
                 _key = query.Key;
                 _source = _destination = null;
-                _sourceDone = _destinationDone = false;
+                _sourceDone = _destinationDone = _seenUnloaded = false;
                 _nextCheck = DateTime.MinValue;
                 _lastSave = null; // the save read for the last job may hold this one
             }
 
-            if (!_sourceDone && query.CargoLoaded)
+            _seenUnloaded |= !query.CargoLoaded;
+            var atStart = query.RouteMetres >= StartShare * query.PlannedKm * 1000;
+            if (!_sourceDone && query.CargoLoaded && (_seenUnloaded || atStart))
             {
                 _sourceDone = true;
                 _source = _depots(query.Game)?.Nearest(query.SourceCityId, query.TruckX, query.TruckZ, DepotRadius);
                 _log(_source is null
-                    ? $"Special transport from {query.SourceCityId}: no depot within {DepotRadius:0} m of the truck as the cargo was loaded."
-                    : $"Special transport from {query.SourceCityId}: {_source.Name} ({_source.Company}), the depot nearest the truck as the cargo was loaded.");
+                    ? $"Special transport from {query.SourceCityId}: no depot within {DepotRadius:0} m of the truck with the cargo loaded."
+                    : $"Special transport from {query.SourceCityId}: {_source.Name} ({_source.Company}), the depot nearest the truck with the cargo loaded.");
             }
 
             var now = _utcNow();
@@ -195,7 +204,21 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            // A save being written, or a folder being synced: checked again.
+            // A save being written, or a folder being synced: read again at the next check.
+            lock (_gate)
+            {
+                _lastSave = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Anything else (a save this reader does not understand) is left out, and said once: an exception must not
+            // escape onto the thread pool.
+            if (!_failureLogged)
+            {
+                _failureLogged = true;
+                _log($"Special transport: the save could not be read ({ex.GetType().Name}: {ex.Message}).");
+            }
         }
         finally
         {

@@ -131,6 +131,18 @@ public class JobSectionTests
     }
 
     [Fact]
+    public void Update_LateJob_NegativeTimeLeftAsTheGameReportsIt()
+    {
+        var telemetry = Driving(0f, 0f) with { Job = new JobState { OnJob = true, RemainingDeliveryTime = TimeSpan.FromMinutes(-75) } };
+
+        var host = Run(telemetry);
+
+        host.Properties.Should().Contain(JobSection.RemainingHours, -1);
+        host.Properties.Should().Contain(JobSection.RemainingMinutes, -15);
+        host.Properties.Should().Contain(JobSection.RemainingTotalMinutes, -75);
+    }
+
+    [Fact]
     public void Update_RemainingDeliveryTime_PublishesParts()
     {
         var telemetry = Driving(0f, 0f) with { Job = new JobState { OnJob = true, RemainingDeliveryTime = new TimeSpan(2, 7, 15, 0) } };

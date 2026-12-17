@@ -42,7 +42,8 @@ public sealed class SpecialCompanyResolverTests : IDisposable
         double x = 0,
         double z = 0,
         bool loaded = false,
-        string key = "job-1") => new(TruckGame.Ats, key, "mystery_box", 358, "helsinki", "yakima", x, z, loaded);
+        string key = "job-1",
+        double route = 0) => new(TruckGame.Ats, key, "mystery_box", 358, "helsinki", "yakima", x, z, loaded, route);
 
     private void Save(
         string slot,
@@ -110,9 +111,64 @@ public sealed class SpecialCompanyResolverTests : IDisposable
     public void Find_CargoLoadedFarFromTheSource_StaysUnknown()
     {
         var resolver = Resolver();
+        resolver.Find(Yakima(0, 0));
 
         resolver.Find(Yakima(0, 0, loaded: true)).Source.Should().BeEmpty();
-        resolver.Find(Yakima(46500, -56000, loaded: true)).Source.Should().BeEmpty("only the first loaded update counts");
+        resolver.Find(Yakima(46500, -56000, loaded: true)).Source.Should().BeEmpty("only the update the cargo turns loaded counts");
+        _log.Should().ContainSingle().Which.Should().Contain("no depot within 1000 m");
+    }
+
+    [Fact]
+    public void Find_LoadedFromTheStart_TheDepotNearestTheTruckAtTheStartOfTheRoute()
+    {
+        var resolver = Resolver();
+
+        resolver.Find(Yakima(46500, -56000, loaded: true, route: 357_000)).Source.Should().Be("Container port");
+    }
+
+    [Fact]
+    public void Find_FirstSeenLoadedMidJob_SourceStaysUnknown()
+    {
+        // SimHub started with the cargo already loaded and the route half done: the truck is not at the source.
+        var resolver = Resolver();
+
+        resolver.Find(Yakima(46500, -56000, loaded: true, route: 180_000)).Source.Should().BeEmpty();
+        resolver.Find(Yakima(46500, -56000, loaded: true, route: 179_000)).Source.Should().BeEmpty();
+        _log.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Find_SaveThatDoesNotRead_LoggedOnceAndLeftOut()
+    {
+        Save("autosave_drive");
+        var resolver = new SpecialCompanyResolver(_ => _depots, () => _profile, _log.Add, () => _now, work => work(), _ => throw new ArgumentOutOfRangeException("p"));
+
+        resolver.Find(Yakima()).Destination.Should().BeEmpty();
+        _now += TimeSpan.FromMinutes(1);
+        Save("quicksave");
+        resolver.Find(Yakima()).Destination.Should().BeEmpty();
+
+        _log.Should().ContainSingle().Which.Should().Contain("could not be read (ArgumentOutOfRangeException");
+    }
+
+    [Fact]
+    public void Find_SaveBeingWritten_ReadAgainAtTheNextCheck()
+    {
+        Save("autosave_drive");
+        var reads = 0;
+        var resolver = new SpecialCompanyResolver(
+            _ => _depots,
+            () => _profile,
+            _log.Add,
+            () => _now,
+            work => work(),
+            path => ++reads == 1 ? throw new InvalidDataException("still being written") : SaveJobFile.Read(path));
+
+        resolver.Find(Yakima());
+        _now += SpecialCompanyResolver.SaveCheckInterval;
+
+        FindTwice(resolver, Yakima()).Destination.Should().Be("Sunshine Crops, Yakima");
+        reads.Should().Be(2);
     }
 
     [Fact]

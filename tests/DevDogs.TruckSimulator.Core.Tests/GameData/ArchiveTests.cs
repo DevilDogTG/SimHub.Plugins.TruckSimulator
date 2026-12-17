@@ -1,5 +1,5 @@
 using System.Text;
-using DevDogs.TruckSimulator.GameData.Archives;
+using DevDogs.TruckSimulator.Core.GameFiles;
 using DevDogs.TruckSimulator.GameData.Files;
 
 namespace DevDogs.TruckSimulator.Core.Tests.GameData;

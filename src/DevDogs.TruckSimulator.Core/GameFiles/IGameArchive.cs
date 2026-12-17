@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 
-namespace DevDogs.TruckSimulator.GameData.Archives;
+namespace DevDogs.TruckSimulator.Core.GameFiles;
 
 /// <summary>
 /// One game archive. Paths are as the game writes them, without a leading slash (<c>def/world/sign.sii</c>); the root
-/// is "". Moved from Navigation Dash's <c>GameFiles</c> (b3dac79, docs/adr/ADR-0012) without texture reading: only
-/// HashFS v2 is read so far (base game and DLC); HashFS v1, zip and mod folders come with mods.
+/// is "". Moved from Navigation Dash's <c>GameFiles</c> (b3dac79, docs/adr/ADR-0012) without texture reading, then
+/// from GameData into Core for mods (docs/adr/ADR-0014): HashFS v2 (base game, DLC), HashFS v1, zip and folders
+/// (<see cref="GameArchive"/>).
 /// </summary>
 internal interface IGameArchive : IDisposable
 {

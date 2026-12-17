@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The game file readers (Core/GameFiles) live in Core, which the plugin ships. -->
+    <ProjectReference Include="..\DevDogs.TruckSimulator.Core\DevDogs.TruckSimulator.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="DevDogs.TruckSimulator.Core.Tests" />
   </ItemGroup>
 </Project>

@@ -12,7 +12,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
   `.MinutesToArrival`, `.MinutesToDeparture`, `.PassengersBoarding`, `.PassengersLeaving` and `.Satisfaction`; for a
   car job `Job.Car.PrioritizesTime`, `.PrioritizesAppearance` and `.PrioritizesHandling`.
 - A special transport names its companies: the destination from your game's save (the depot nearest where the job
-  ends), the source from where you load the cargo. Until they are known, they read `Special transport`.
+  ends), the source from where you load the cargo, named as your profile's active mods name them (a mod that renames
+  companies, for example to real brands, as the game shows them). Until they are known, they read `Special transport`.
 - The radar data builder also lists your game's company depots; lists for ETS2 1.62.4.2 and ATS 1.62.3.2 come with the
   plugin.
 

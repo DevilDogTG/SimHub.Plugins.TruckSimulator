@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DevDogs.TruckSimulator.GameData.Archives;
+using DevDogs.TruckSimulator.Core.GameFiles;
 
 namespace DevDogs.TruckSimulator.GameData.Files;
 

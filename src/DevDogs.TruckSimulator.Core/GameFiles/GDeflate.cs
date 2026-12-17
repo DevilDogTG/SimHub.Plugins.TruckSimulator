@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace DevDogs.TruckSimulator.GameData.Compression;
+namespace DevDogs.TruckSimulator.Core.GameFiles;
 
 /// <summary>
 /// GDeflate decompression, as HashFS v2 stores texture data. Written from the GDeflate bitstream specification

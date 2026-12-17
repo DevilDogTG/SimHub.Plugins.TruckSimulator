@@ -160,7 +160,7 @@ an ETS2 Coaches bus line (docs/adr/ADR-0014). Use `Job.Kind` to show a dash laye
 | `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`. A car job or bus line has no `Loading`; it is completed or abandoned when the game ends it. |
 | `Job.InProgress` | bool | A job is under way: a freight job while the game reports one, a car job or bus line until the game ends it. |
 | `Job.Source.Company` / `Job.Source.City` | text | Where the job starts. A bus line: the stop of the current leg (no city). |
-| `Job.Destination.Company` / `Job.Destination.City` | text | Where it goes. A bus line: the next stop. A special transport's companies come from your game's save and map; `Special transport` until they are known. |
+| `Job.Destination.Company` / `Job.Destination.City` | text | Where it goes. A bus line: the next stop. A special transport's companies come from your game's save and map, named as your active mods name them; `Special transport` until they are known. |
 | `Job.Cargo` | text | The cargo's name (its id when the game gives no name); empty for a bus line. |
 | `Job.Income` | number | The job's pay in the game's base currency (euro in ETS2, dollar in ATS), as the game reports it. |
 | `Job.RemainingDeliveryTime.Minutes` | number | The whole time left, in in-game minutes. A bus line: to the next stop's arrival. |
@@ -206,7 +206,8 @@ than the game you last ran). Building needs the [.NET 10 Runtime](https://dotnet
 that is not in your Steam libraries can be picked by its folder. Design:
 [ADR-0012](docs/adr/ADR-0012-build-the-radar-camera-list-on-the-players-pc.md).
 The same build also lists your game's company depots, which name a special transport's companies (`Job.Source.Company`
-and `Job.Destination.Company`); without a build, the depot list that comes with the plugin is used
+and `Job.Destination.Company`); without a build, the depot list that comes with the plugin is used. A mod your profile
+has active that renames companies (for example to real brands) names them, as in the game
 ([ADR-0014](docs/adr/ADR-0014-one-job-model-for-every-job-kind.md)).
 
 | Property | Type | Meaning |

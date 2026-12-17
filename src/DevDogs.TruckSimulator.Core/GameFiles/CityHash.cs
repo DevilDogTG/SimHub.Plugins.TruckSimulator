@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 
-namespace DevDogs.TruckSimulator.GameData.Archives;
+namespace DevDogs.TruckSimulator.Core.GameFiles;
 
 /// <summary>
 /// CityHash64 as the game hashes archive paths: Google's CityHash v1.0.3 (MIT, build/THIRD-PARTY-NOTICES.txt). Up to 64

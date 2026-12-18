@@ -68,8 +68,10 @@ public static class ActiveMods
         RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     /// <summary>
-    /// The active mods of a <c>profile.sii</c>'s text, in the file's order: <c>active_mods[0]</c>, the top of the game's
-    /// list, first.
+    /// The active mods of a <c>profile.sii</c>'s text, in the file's order, which is the game's load order:
+    /// <c>active_mods[0]</c> is mounted first, the bottom of Mod Manager's list (lowest priority); the last one is the
+    /// top of the list and wins over the others. <c>game.log.txt</c>'s <c>[mods] Active</c> lines and the mounts after
+    /// them run in the same order.
     /// </summary>
     /// <param name="profileSii">The text.</param>
     /// <returns>The mods.</returns>
@@ -282,7 +284,8 @@ public static class ModLocator
 /// The company names a profile's active mods give (docs/adr/ADR-0014). Each mod's
 /// <c>company_permanent</c> units (<c>def/company*.sii</c>, <c>def/company/*.sui</c>) name companies; a
 /// <c>@@key@@</c> name is looked up in the same mod's English texts, and left out when it is not there. The mods are
-/// read lowest priority first, so <c>active_mods[0]</c> (the top of the game's list) wins.
+/// read in the game's load order, lowest priority (<c>active_mods[0]</c>) first, so the last active mod (the top of
+/// Mod Manager's list) wins, as in the game.
 /// </summary>
 public sealed class ModCompanyNameSource : IModCompanyNames
 {
@@ -430,9 +433,10 @@ public sealed class ModCompanyNameSource : IModCompanyNames
     }
 
     /// <summary>
-    /// Reads the located mods' names, lowest priority (the last active mod) first.
+    /// Reads the located mods' names in the game's load order: <c>active_mods[0]</c>, the lowest priority, first, so a
+    /// later mod's name replaces an earlier one's and the last active mod wins.
     /// </summary>
-    /// <param name="located">The active mods, <c>active_mods[0]</c> first, with their paths or why there is none.</param>
+    /// <param name="located">The active mods in <c>profile.sii</c>'s order, with their paths or why there is none.</param>
     /// <returns>The names, and the log line.</returns>
     internal static (IReadOnlyDictionary<string, string> Names, string Report) Read(
         IReadOnlyList<(ActiveMod Mod, (string? Path, string? Problem) Found)> located)
@@ -440,9 +444,8 @@ public sealed class ModCompanyNameSource : IModCompanyNames
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         var naming = new List<string>();
         var problems = new List<string>();
-        for (var i = located.Count - 1; i >= 0; i--)
+        foreach (var (mod, (path, problem)) in located)
         {
-            var (mod, (path, problem)) = located[i];
             if (path is null)
             {
                 problems.Add($"{mod.Label} ({problem})");

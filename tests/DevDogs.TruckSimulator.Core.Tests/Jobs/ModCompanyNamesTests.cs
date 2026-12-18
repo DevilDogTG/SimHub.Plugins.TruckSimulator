@@ -165,11 +165,13 @@ public sealed class ModCompanyNamesTests : IDisposable
     }
 
     [Fact]
-    public void Refresh_TwoModsNameOneCompany_TheTopOfTheListWins()
+    public void Refresh_TwoModsNameOneCompany_TheLastActiveModWins()
     {
+        // profile.sii lists the mods in load order: active_mods[0] is the bottom of Mod Manager's list, the last one
+        // the top (the owner's profile, game.log.txt's [mods] Active lines and the mounts all agree).
         Zip(Path.Combine(ModFolder, "top.scs"), ("def/company/tree_et.sui", Company("tree_et", "Top")));
         Zip(Path.Combine(ModFolder, "below.zip"), ("def/company.below.sii", Company("tree_et", "Below") + Company("posped", "Posped Below")));
-        Profile("top|Top mod", "below|Below mod");
+        Profile("below|Below mod", "top|Top mod");
         var source = Source();
 
         source.Refresh(TruckGame.Ets2);

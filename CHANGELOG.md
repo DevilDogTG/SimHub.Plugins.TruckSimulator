@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.15.0] - 2026-12-18
 
 ### Added
 - One job model for every job kind: a freight job, a special transport, an **ATS Road Trip car job** and an **ETS2

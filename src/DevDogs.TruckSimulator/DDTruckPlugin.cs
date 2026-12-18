@@ -74,14 +74,28 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line));
 
     /// <summary>
+    /// Gets the company sets built on this PC (docs/adr/ADR-0015), shared by the profile's data and the simulator's.
+    /// </summary>
+    internal static CompanyStore CompanySets { get; } = new(CompanyStore.DefaultRoot);
+
+    /// <summary>
     /// Gets the company data built from the loaded profile's active mods (docs/adr/ADR-0015), shared like
     /// <see cref="RadarLists"/>: SimHub makes a new plugin instance on a game switch, and the page and Navigation Dash's
     /// slot read the same data.
     /// </summary>
     internal static CompanyData Companies { get; } = new(
-        new CompanyStore(CompanyStore.DefaultRoot),
+        CompanySets,
         "DevDogs.TruckSimulator " + InformationalVersion,
         line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line));
+
+    /// <summary>
+    /// Gets the company data Navigation Dash's simulator builds from the mods its player picks (docs/adr/ADR-0015): its
+    /// own instance, so the data that follows the game's profile does not change; the same store.
+    /// </summary>
+    internal static CompanyData SimulatorCompanies { get; } = new(
+        CompanySets,
+        "DevDogs.TruckSimulator " + InformationalVersion,
+        line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: simulator " + line));
 
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
@@ -187,7 +201,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
 
         // Company data follows the running game's profile: checked every 5 s off SimHub's threads; a check with nothing
         // changed reads profile.sii and the mods' file times only. Navigation Dash reads it through its slot.
-        _companySlot = CompanySlot.Create(InformationalVersion, Companies);
+        _companySlot = CompanySlot.Create(
+            InformationalVersion,
+            Companies,
+            SimulatorCompanies,
+            game => RadarEnvironment.GameFolder(Settings, game),
+            RadarEnvironment.GameVersion);
         CompanySlot.Register(_companySlot);
         _companyTimer = new Timer(_ => CheckCompanies(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5));
 

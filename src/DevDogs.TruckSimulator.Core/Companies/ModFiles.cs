@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -12,6 +15,77 @@ namespace DevDogs.TruckSimulator.Core.Companies;
 /// </summary>
 internal static class ModFiles
 {
+    private static readonly Regex ActiveWorkshopMod = new(
+        @"Active workshop mod ID (?<id>\d+) \(name: (?<name>.*?), version: (?<version>.*?), author:",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>
+    /// The mods installed for a game, as <see cref="Resolve"/> takes them: the <c>.scs</c> / <c>.zip</c> files of the
+    /// game's <c>mod</c> folder, then the Workshop items (folders) of the game's Steam library, each by name.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="documents">The user's Documents folder.</param>
+    /// <param name="workshopFolder">The game's Workshop items' folder, or <see langword="null"/>.</param>
+    /// <returns>The mods' paths.</returns>
+    public static IReadOnlyList<string> Installed(
+        TruckGame game,
+        string documents,
+        string? workshopFolder)
+    {
+        var mods = new List<string>();
+        if (ModLocator.LocalFolder(game, documents) is { } local && Directory.Exists(local))
+        {
+            mods.AddRange(Directory.GetFiles(local)
+                .Where(f => f.EndsWith(".scs", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
+        }
+
+        if (workshopFolder is not null && Directory.Exists(workshopFolder))
+        {
+            mods.AddRange(Directory.GetDirectories(workshopFolder)
+                .Where(d => WorkshopId(d) is not null)
+                .OrderBy(d => d, StringComparer.OrdinalIgnoreCase));
+        }
+
+        return mods;
+    }
+
+    /// <summary>
+    /// The names and versions the game logged for the Workshop mods active in its last run
+    /// (<c>[mods] Active workshop mod ID &lt;id&gt; (name: ..., version: ..., author: ...)</c>): many Workshop items'
+    /// manifests have no name of their own.
+    /// </summary>
+    /// <param name="gameLog">The game's <c>game.log.txt</c>.</param>
+    /// <returns>Name and version by item id; empty when there is no log.</returns>
+    public static Dictionary<ulong, (string Name, string Version)> WorkshopNames(string gameLog)
+    {
+        var names = new Dictionary<ulong, (string, string)>();
+        try
+        {
+            if (!File.Exists(gameLog))
+            {
+                return names;
+            }
+
+            using var reader = new StreamReader(new FileStream(gameLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            while (reader.ReadLine() is { } line)
+            {
+                if (line.IndexOf("Active workshop mod ID", StringComparison.Ordinal) >= 0
+                    && ActiveWorkshopMod.Match(line) is { Success: true } match
+                    && ulong.TryParse(match.Groups["id"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+                {
+                    names[id] = (match.Groups["name"].Value.Trim(), match.Groups["version"].Value.Trim());
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // no names
+        }
+
+        return names;
+    }
+
     /// <summary>
     /// Finds a mod.
     /// </summary>

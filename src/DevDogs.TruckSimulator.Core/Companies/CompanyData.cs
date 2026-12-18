@@ -84,6 +84,21 @@ public sealed record CompanySetEntry(
     long Bytes);
 
 /// <summary>
+/// An installed mod that can change companies, as a picker offers it (Navigation Dash's Simulator tab).
+/// </summary>
+/// <param name="Mod">What to give <see cref="CompanyData.RefreshMods"/>: the mod's file, or its Workshop item's folder.</param>
+/// <param name="Package">The package, as <c>profile.sii</c> names it.</param>
+/// <param name="Name">The name to show: the manifest's, else the game log's for a Workshop item, else the package's.</param>
+/// <param name="Version">The version, or <see langword="null"/>.</param>
+/// <param name="Workshop">Whether it is a Workshop item.</param>
+public sealed record InstalledMod(
+    string Mod,
+    string Package,
+    string Name,
+    string? Version,
+    bool Workshop);
+
+/// <summary>
 /// A game's company data: the active mods' sets merged in load order.
 /// </summary>
 public sealed class CompanyView
@@ -241,6 +256,7 @@ public sealed class CompanyData
     private readonly Dictionary<string, (string Stamp, DateTime RetryAt, string Problem)> _failed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TruckGame, int> _generation = [];
     private readonly Dictionary<string, (string Stamp, bool Changes)> _content = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (string Stamp, string? Name, string? Version)> _manifests = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TruckGame, string> _failures = [];
     private readonly HashSet<TruckGame> _refreshing = [];
 
@@ -368,6 +384,118 @@ public sealed class CompanyData
 
         return Run(game, "mods", gameFolder, gameVersion, (folder, version) =>
             mods.Select(mod => ModFiles.Resolve(game, mod, _documents, folder, version)).ToList());
+    }
+
+    /// <summary>
+    /// The installed mods that can change companies (company definitions or logos), for a picker: the game's
+    /// <c>mod</c> folder and its Workshop items, by name. Opens each mod not seen before (about 10 ms each; kept by its
+    /// file stamp), so call it off a UI thread. Never throws; a mod that cannot be read is left out.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="gameFolder">Finds the game's folder (its Steam library holds the Workshop items).</param>
+    /// <param name="gameVersion">Finds the game's version (a Workshop item's package for it).</param>
+    /// <returns>The mods.</returns>
+    public IReadOnlyList<InstalledMod> InstalledMods(
+        TruckGame game,
+        Func<string?> gameFolder,
+        Func<string?> gameVersion)
+    {
+        if (CompanyStore.GameId(game) is null)
+        {
+            return [];
+        }
+
+        try
+        {
+            string? folder = null;
+            var asked = false;
+            string? Folder()
+            {
+                if (!asked)
+                {
+                    asked = true;
+                    folder = gameFolder?.Invoke();
+                }
+
+                return folder;
+            }
+
+            var logged = DevDogs.TruckSimulator.Core.GameConfig.GameFolders.For(game, _documents, null) is { } folders
+                ? ModFiles.WorkshopNames(folders.GameLog)
+                : [];
+            var found = new List<InstalledMod>();
+            foreach (var mod in ModFiles.Installed(game, _documents, ModLocator.WorkshopFolder(game, Folder())))
+            {
+                var (active, path, _) = ModFiles.Resolve(game, mod, _documents, Folder, gameVersion ?? (() => null));
+                if (path is null || !CompanyStore.IsStorable(active.Package))
+                {
+                    continue;
+                }
+
+                var stamp = CompanyFiles.Stamp(path);
+                try
+                {
+                    if (!ChangesCompanies(path, stamp))
+                    {
+                        continue;
+                    }
+                }
+                catch (Exception)
+                {
+                    continue; // damaged or protected: nothing to offer
+                }
+
+                var (name, version) = Manifest(path, stamp);
+                if (active.WorkshopId is { } id && logged.TryGetValue(id, out var log))
+                {
+                    name ??= log.Name.Length > 0 ? log.Name : null;
+                    version ??= log.Version.Length > 0 ? log.Version : null;
+                }
+
+                found.Add(new InstalledMod(mod, active.Package, name ?? active.Label, version, active.WorkshopId is not null));
+            }
+
+            return found
+                .OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(m => m.Version, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Fail(game, $"Company data ({CompanyStore.GameId(game)}): installed mods not listed ({ex.GetType().Name}: {ex.Message}).");
+            return [];
+        }
+    }
+
+    private (string? Name, string? Version) Manifest(
+        string path,
+        string stamp)
+    {
+        lock (_gate)
+        {
+            if (_manifests.TryGetValue(path, out var known) && known.Stamp == stamp)
+            {
+                return (known.Name, known.Version);
+            }
+        }
+
+        string? name = null, version = null;
+        try
+        {
+            using var archive = GameArchive.Open(path);
+            (name, version, _) = ModManifest.Read(archive);
+        }
+        catch (Exception)
+        {
+            // no manifest name
+        }
+
+        lock (_gate)
+        {
+            _manifests[path] = (stamp, name, version);
+        }
+
+        return (name, version);
     }
 
     private bool Run(

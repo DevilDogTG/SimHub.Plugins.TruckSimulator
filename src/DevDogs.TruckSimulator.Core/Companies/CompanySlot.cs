@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -16,7 +17,9 @@ public static class CompanySlot
 {
     /// <summary>
     /// The AppDomain data slot: a read-only <see cref="IDictionary{TKey, TValue}"/> of string to object with
-    /// <c>version</c> (string), <c>describe</c>, <c>companies</c> and <c>logo</c> (see <see cref="Create"/>). A breaking
+    /// <c>version</c> (string), <c>describe</c>, <c>companies</c> and <c>logo</c> (see <see cref="Create(string, CompanyData)"/>),
+    /// and from 1.16.0-dev.3 <c>mods</c> and <c>simulate</c> for Navigation Dash's simulator (see
+    /// <see cref="Create(string, CompanyData, CompanyData, Func{TruckGame, string}, Func{TruckGame, string})"/>). A breaking
     /// change needs a new name (<c>...Companies.v2</c>).
     /// </summary>
     public const string SlotName = "DevDogs.TruckSimulator.Companies.v1";
@@ -58,21 +61,141 @@ public static class CompanySlot
             throw new ArgumentNullException(nameof(data));
         }
 
-        return new ReadOnlyDictionary<string, object>(new Dictionary<string, object>(StringComparer.Ordinal)
-        {
-            ["version"] = version,
-            ["describe"] = new Func<string, IDictionary<string, object>>(game => Describe(data, RadarSlot.Game(game, nameof(game)))),
-            ["companies"] = new Func<string, IReadOnlyList<IDictionary<string, object>>>(game => Companies(data, RadarSlot.Game(game, nameof(game)))),
-            ["logo"] = new Func<string, string, byte[]?>((game, token) => (byte[]?)data.Logo(
-                RadarSlot.Game(game, nameof(game)),
-                token ?? throw new ArgumentNullException(nameof(token)))?.Clone()),
-        });
+        var keys = Keys(data);
+        keys["version"] = version;
+        return new ReadOnlyDictionary<string, object>(keys);
     }
+
+    /// <summary>
+    /// Creates the slot's entry with the simulator's keys too (docs/adr/ADR-0015, "Navigation Dash's simulator"): the
+    /// keys of <see cref="Create(string, CompanyData)"/>, plus:
+    /// <list type="bullet">
+    /// <item><c>mods</c>: <c>Func&lt;string, IReadOnlyList&lt;IDictionary&lt;string, object&gt;&gt;&gt;</c> (game): the
+    /// installed mods that can change companies, by name: <c>mod</c> (string, what to give <c>simulate</c>),
+    /// <c>package</c> (string), <c>name</c> (string), <c>version</c> (string, absent when unknown) and <c>workshop</c>
+    /// (bool). It opens each mod not seen before (about 10 ms each), so call it off a UI thread.</item>
+    /// <item><c>simulate</c>: <c>Func&lt;string, IReadOnlyList&lt;string&gt;, IDictionary&lt;string, object&gt;&gt;</c>
+    /// (game, mods in load order, LOWEST priority first, each a <c>mod</c> from <c>mods</c> or anything
+    /// <see cref="CompanyData.RefreshMods"/> takes): builds the simulator's company data from those mods (a mod not built
+    /// yet takes about a second; call it off a UI thread; it waits for a build already running) and returns the
+    /// simulator's entry: <c>describe</c>, <c>companies</c> and <c>logo</c> as above, for that data only. The real
+    /// data, which follows the game's profile, does not change. An empty list gives the game's own companies. The sets
+    /// built are kept in the same store as the profile's, so the Company data card lists them.</item>
+    /// </list>
+    /// </summary>
+    /// <param name="version">This plugin's version.</param>
+    /// <param name="data">The company data that follows the game's profile.</param>
+    /// <param name="simulator">The simulator's company data (its own instance, the same store).</param>
+    /// <param name="gameFolder">Finds a game's folder.</param>
+    /// <param name="gameVersion">Finds a game's version.</param>
+    /// <returns>The entry.</returns>
+    public static IDictionary<string, object> Create(
+        string version,
+        CompanyData data,
+        CompanyData simulator,
+        Func<TruckGame, string?> gameFolder,
+        Func<TruckGame, string?> gameVersion)
+    {
+        if (version is null)
+        {
+            throw new ArgumentNullException(nameof(version));
+        }
+
+        if (data is null)
+        {
+            throw new ArgumentNullException(nameof(data));
+        }
+
+        if (simulator is null)
+        {
+            throw new ArgumentNullException(nameof(simulator));
+        }
+
+        if (gameFolder is null)
+        {
+            throw new ArgumentNullException(nameof(gameFolder));
+        }
+
+        if (gameVersion is null)
+        {
+            throw new ArgumentNullException(nameof(gameVersion));
+        }
+
+        IDictionary<string, object> simulated = new ReadOnlyDictionary<string, object>(Keys(simulator));
+        var keys = Keys(data);
+        keys["version"] = version;
+        keys["mods"] = new Func<string, IReadOnlyList<IDictionary<string, object>>>(id =>
+        {
+            var game = RadarSlot.Game(id, nameof(id));
+            return Mods(simulator.InstalledMods(game, () => gameFolder(game), () => gameVersion(game)));
+        });
+        keys["simulate"] = new Func<string, IReadOnlyList<string>, IDictionary<string, object>>((id, mods) =>
+        {
+            var game = RadarSlot.Game(id, nameof(id));
+            Simulate(simulator, game, mods ?? throw new ArgumentNullException(nameof(mods)), () => gameFolder(game), () => gameVersion(game));
+            return simulated;
+        });
+        return new ReadOnlyDictionary<string, object>(keys);
+    }
+
+    /// <summary>
+    /// <c>mods</c>' answer.
+    /// </summary>
+    /// <param name="mods">The installed mods.</param>
+    /// <returns>The entries.</returns>
+    internal static IReadOnlyList<IDictionary<string, object>> Mods(IReadOnlyList<InstalledMod> mods) =>
+        mods.Select(mod =>
+        {
+            IDictionary<string, object> entry = new Dictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["mod"] = mod.Mod,
+                ["package"] = mod.Package,
+                ["name"] = mod.Name,
+                ["workshop"] = mod.Workshop,
+            };
+            if (mod.Version is { } version)
+            {
+                entry["version"] = version;
+            }
+
+            return entry;
+        }).ToList();
+
+    /// <summary>
+    /// Builds the simulator's data from mods, waiting (up to a minute) for a build of the same game already running.
+    /// </summary>
+    private static void Simulate(
+        CompanyData simulator,
+        TruckGame game,
+        IReadOnlyList<string> mods,
+        Func<string?> gameFolder,
+        Func<string?> gameVersion)
+    {
+        if (CompanyStore.GameId(game) is null)
+        {
+            return;
+        }
+
+        var until = DateTime.UtcNow + TimeSpan.FromMinutes(1);
+        while (!simulator.RefreshMods(game, mods, gameFolder, gameVersion) && DateTime.UtcNow < until)
+        {
+            Thread.Sleep(100);
+        }
+    }
+
+    private static Dictionary<string, object> Keys(CompanyData data) => new(StringComparer.Ordinal)
+    {
+        ["describe"] = new Func<string, IDictionary<string, object>>(game => Describe(data, RadarSlot.Game(game, nameof(game)))),
+        ["companies"] = new Func<string, IReadOnlyList<IDictionary<string, object>>>(game => Companies(data, RadarSlot.Game(game, nameof(game)))),
+        ["logo"] = new Func<string, string, byte[]?>((game, token) => (byte[]?)data.Logo(
+            RadarSlot.Game(game, nameof(game)),
+            token ?? throw new ArgumentNullException(nameof(token)))?.Clone()),
+    };
 
     /// <summary>
     /// Puts an entry in the slot, in place of any other.
     /// </summary>
-    /// <param name="entry">The entry, from <see cref="Create"/>.</param>
+    /// <param name="entry">The entry, from <see cref="Create(string, CompanyData)"/>.</param>
     public static void Register(IDictionary<string, object> entry)
     {
         lock (Gate)

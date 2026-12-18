@@ -157,7 +157,7 @@ an ETS2 Coaches bus line (docs/adr/ADR-0014). Use `Job.Kind` to show a dash laye
 | Property | Type | Meaning |
 |---|---|---|
 | `Job.Kind` | text | `None`, `Freight`, `Special` (special transport), `Car` (Road Trip) or `Bus` (Coaches). |
-| `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`. A car job or bus line has no `Loading`; it is completed or abandoned when the game ends it. |
+| `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`, from the game's own signals. A freight job or special transport is `Taken` until its cargo is on the truck (your own trailer loaded, or a company trailer attached at the pickup), `Loading` at the pickup, then `Ongoing`; it is `Completed` or `Abandoned` when the game delivers or cancels it, which SimHub sees once you leave the results screen. A car job or bus line has no `Loading`; it is `Ongoing` once it has a route, and completed or abandoned when the game ends it. `Completed` and `Abandoned` show for 2 seconds. |
 | `Job.InProgress` | bool | A job is under way: a freight job while the game reports one, a car job or bus line until the game ends it. |
 | `Job.Source.Company` / `Job.Source.City` | text | Where the job starts. A bus line: the stop of the current leg (no city). |
 | `Job.Destination.Company` / `Job.Destination.City` | text | Where it goes. A bus line: the next stop. A special transport's companies come from your game's save and map, named as your active mods name them; `Special transport` until they are known. |

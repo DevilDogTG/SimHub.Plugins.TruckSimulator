@@ -20,9 +20,15 @@ All notable changes to this project. Versions follow [semantic versioning](https
 ### Changed
 - `Job.InProgress`, `Job.Status` (and the job events), `Job.RemainingDeliveryTime.Time.*` and the `L.Job.*` city names
   now follow car jobs and bus lines too. A car job or bus line ends when the game ends it, although the game keeps its
-  values for minutes afterwards. Freight jobs are unchanged. Without a job, the time left and the city names are empty.
-  A dashboard that shows its job panel on `Job.InProgress` alone now shows it during car jobs and bus lines; use
-  `Job.Kind` to tell them apart.
+  values for minutes afterwards. Without a job, the time left and the city names are empty. A dashboard that shows its
+  job panel on `Job.InProgress` alone now shows it during car jobs and bus lines; use `Job.Kind` to tell them apart.
+- `Job.Status` and the job events follow the game's own signals for a freight job or special transport, no longer the
+  route distance alone: `Taken` while you drive to the cargo (it used to turn `Ongoing` at once), `Loading` at the
+  pickup, `Ongoing` once the cargo is on the truck (your own trailer loaded, or a company trailer attached), and
+  `Completed` or `Abandoned` when the game delivers or cancels the job. A delivery used to go from `Ongoing` to `None`
+  with no `JobCompleted`, and a pickup close to the trailer could read as a delivery. The job keeps its kind and values
+  for the 2 seconds `Completed` or `Abandoned` shows, as car jobs and bus lines do. On a SimHub without trailer values
+  the start follows the route as before.
 
 ## [1.14.0] - 2026-12-10
 

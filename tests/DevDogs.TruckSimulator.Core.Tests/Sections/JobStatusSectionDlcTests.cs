@@ -42,9 +42,9 @@ public class JobStatusSectionDlcTests
             (Car(), 0),
             (Car(5_000f), 1),
             (Car(20f, JobEnds.CarDelivered), 60),
-            (Car(20f), 61),
-            (Car(20f), 63),
-            (Car(20f), 300));
+            (Car(20f, JobEnds.CarDelivered), 61),
+            (Car(20f, JobEnds.CarDelivered), 63),
+            (Car(20f, JobEnds.CarDelivered), 300));
 
         seen.Should().Equal(
             ("Taken", true),
@@ -82,12 +82,27 @@ public class JobStatusSectionDlcTests
     }
 
     [Fact]
-    public void CarJob_EndedBeforeItWasSeen_NoEvents()
+    public void CarJob_EndFlagAlreadySetWhenSimHubStarts_NotEnded()
     {
-        var (host, seen) = Drive((Car(20f, JobEnds.CarDelivered), 0), (Car(20f), 5));
+        var (host, seen) = Drive((Car(20f, JobEnds.CarDelivered), 0), (Car(20f, JobEnds.CarDelivered), 5));
 
-        seen.Should().Equal(("None", false), ("None", false));
-        host.TriggeredEvents.Should().BeEmpty();
+        seen.Should().Equal(("Taken", true), ("Ongoing", true));
+        host.TriggeredEvents.Should().Equal(JobStatusSection.JobTaken, JobStatusSection.JobOngoing);
+    }
+
+    [Fact]
+    public void CarJobs_TwoInOneGameSession_BothCompleted()
+    {
+        var second = JobTrackerTests.Car with { DeadlineMinutes = 9_000 };
+        var (host, _) = Drive(
+            (Car(5_000f), 0),
+            (Car(20f, JobEnds.CarDelivered | JobEnds.CarFinished), 60),
+            (Car(20f, JobEnds.CarDelivered | JobEnds.CarFinished), 120),
+            (new TruckTelemetry { CarJob = second, Navigation = new NavigationState { Distance = 4_000f }, JobEnds = JobEnds.CarDelivered | JobEnds.CarFinished }, 300),
+            (new TruckTelemetry { CarJob = second, Navigation = new NavigationState { Distance = 4_000f }, JobEnds = JobEnds.CarDelivered | JobEnds.CarFinished }, 301),
+            (new TruckTelemetry { CarJob = second, Navigation = new NavigationState { Distance = 20f } }, 900));
+
+        host.TriggeredEvents.Count(e => e == JobStatusSection.JobCompleted).Should().Be(2, "the flags flip back as the second car job ends");
     }
 
     [Fact]
@@ -105,7 +120,7 @@ public class JobStatusSectionDlcTests
     }
 
     [Fact]
-    public void FreightJob_AfterACarJob_FollowsTheFreightHeuristic()
+    public void FreightJob_AfterACarJob_Taken()
     {
         var (host, seen) = Drive(
             (Car(5_000f), 0),

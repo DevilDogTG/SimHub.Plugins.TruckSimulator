@@ -127,11 +127,13 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             game => RadarEnvironment.GameFolder(Settings, game),
             RadarEnvironment.GameVersion,
             jobLog);
-        _jobs = new JobTracker(new SpecialCompanyResolver(
-            depots.For,
-            () => _profileConfig.ProfileFolder,
-            jobLog,
-            modNames: modNames));
+        _jobs = new JobTracker(
+            new SpecialCompanyResolver(
+                depots.For,
+                () => _profileConfig.ProfileFolder,
+                jobLog,
+                modNames: modNames),
+            jobLog);
 
         // SimHub returns its storage path relative to its install folder; resolve it so the log and the
         // settings page show where recordings really are.

@@ -64,6 +64,7 @@ public partial class SettingsControl : UserControl
     private readonly AddOnNotices _addOnNotices;
     private readonly DashboardUpdates _dashboardUpdates;
     private readonly RadarDataCard _radarData;
+    private readonly CompanyDataCard _companyData;
     private int _addOnCountdown;
     /// <summary>
     /// After Restart SimHub: <see langword="true"/> when SimHub is restarting, <see langword="false"/> when it cannot be
@@ -96,6 +97,7 @@ public partial class SettingsControl : UserControl
         _addOnNotices = new AddOnNotices(AddOnNoticesPanel, (Style)FindResource("UpdateNoticeFrame"));
         _dashboardUpdates = new DashboardUpdates(DashboardUpdatesPanel, DashboardNoticePanel, (Style)FindResource("UpdateNoticeFrame"), model);
         _radarData = new RadarDataCard(RadarDataPanel, model);
+        _companyData = new CompanyDataCard(RadarDataPanel, model);
         _timer.Tick += (_, _) => OnTimer();
     }
 
@@ -113,6 +115,7 @@ public partial class SettingsControl : UserControl
         _dashboardUpdates.Attach();
         SyncAddOns();
         _radarData.Attach();
+        _companyData.Attach();
         _timer.Start();
 
         if (_model.Updater is { } updater)
@@ -144,6 +147,7 @@ public partial class SettingsControl : UserControl
         _addOnUpdates.Detach();
         _dashboardUpdates.Detach();
         _radarData.Detach();
+        _companyData.Detach();
 
         // The updater lives for the whole SimHub session; this page does not.
         if (_model.Updater is { } updater)
@@ -366,6 +370,7 @@ public partial class SettingsControl : UserControl
         }
 
         _radarData.Tick();
+        _companyData.Tick();
     }
 
     /// <summary>

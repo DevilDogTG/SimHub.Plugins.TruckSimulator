@@ -78,6 +78,48 @@ internal sealed class MountStack : IDisposable
         return files?.ToList();
     }
 
+    /// <summary>
+    /// The archive that wins for a texture.
+    /// </summary>
+    /// <param name="tobjPath">The <c>.tobj</c>'s path.</param>
+    /// <returns>The archive, or <see langword="null"/>.</returns>
+    public IGameArchive? TextureOwner(string tobjPath)
+    {
+        for (var i = _archives.Count - 1; i >= 0; i--)
+        {
+            if (_archives[i].TextureExists(tobjPath))
+            {
+                return _archives[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Reads a texture from the archive that wins for it.
+    /// </summary>
+    /// <param name="tobjPath">The <c>.tobj</c>'s path.</param>
+    /// <returns>Mip 0, or <see langword="null"/> when no archive has it.</returns>
+    public Texture? ReadTexture(string tobjPath) => TextureOwner(tobjPath)?.ReadTexture(tobjPath);
+
+    /// <summary>
+    /// Takes the top archive off the stack without disposing it.
+    /// </summary>
+    /// <returns>The archive.</returns>
+    /// <exception cref="InvalidOperationException">The stack is empty.</exception>
+    public IGameArchive Unmount()
+    {
+        if (_archives.Count == 0)
+        {
+            throw new InvalidOperationException("No archive is mounted.");
+        }
+
+        var top = _archives[_archives.Count - 1];
+        _archives.RemoveAt(_archives.Count - 1);
+        return top;
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

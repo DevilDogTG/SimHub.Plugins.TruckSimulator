@@ -170,6 +170,12 @@ internal sealed class HashFsV1Archive : IGameArchive
     }
 
     /// <inheritdoc />
+    public bool TextureExists(string tobjPath) => FileExists(tobjPath);
+
+    /// <inheritdoc />
+    public Texture? ReadTexture(string tobjPath) => TobjFile.Read(this, tobjPath);
+
+    /// <inheritdoc />
     public void Dispose() => _file.Dispose();
 
     /// <summary>
@@ -321,6 +327,12 @@ internal sealed class ZipGameArchive : IGameArchive
         _folders.TryGetValue(GamePath.Normalize(path), out var names) ? names.ToList() : null;
 
     /// <inheritdoc />
+    public bool TextureExists(string tobjPath) => FileExists(tobjPath);
+
+    /// <inheritdoc />
+    public Texture? ReadTexture(string tobjPath) => TobjFile.Read(this, tobjPath);
+
+    /// <inheritdoc />
     public void Dispose() => _zip.Dispose();
 }
 
@@ -364,6 +376,12 @@ internal sealed class FolderGameArchive : IGameArchive
             ? Directory.GetFiles(full).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToList()
             : null;
     }
+
+    /// <inheritdoc />
+    public bool TextureExists(string tobjPath) => FileExists(tobjPath);
+
+    /// <inheritdoc />
+    public Texture? ReadTexture(string tobjPath) => TobjFile.Read(this, tobjPath);
 
     /// <inheritdoc />
     public void Dispose()

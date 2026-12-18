@@ -12,7 +12,6 @@ public sealed class ModCompanyNamesTests : IDisposable
     private const string RenameTreeEt = "company_permanent: company.permanent.tree_et\n{\n\tname: \"Binderholz\"\n\tsort_name: \"binderholz\"\n}\n";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "ddts-mods-" + Guid.NewGuid().ToString("N"));
-    private readonly List<string> _log = [];
 
     public ModCompanyNamesTests()
     {
@@ -38,10 +37,6 @@ public sealed class ModCompanyNamesTests : IDisposable
             Directory.Delete(_root, true);
         }
     }
-
-    private static string Company(
-        string token,
-        string name) => $"company_permanent: company.permanent.{token}\n{{\n\tname: \"{name}\"\n}}\n";
 
     private void Profile(params string[] mods)
     {
@@ -69,9 +64,6 @@ public sealed class ModCompanyNamesTests : IDisposable
             stream.Write(bytes, 0, bytes.Length);
         }
     }
-
-    private ModCompanyNameSource Source(string? version = "1.62.4.2") =>
-        new(() => ProfileFolder, _ => GameFolder, _ => version, _log.Add, Documents);
 
     [Fact]
     public void ActiveMods_Parse_InIndexOrder_PackageAndName()
@@ -150,174 +142,6 @@ public sealed class ModCompanyNamesTests : IDisposable
     }
 
     [Fact]
-    public void Refresh_ModRenamesACompany_ItsName()
-    {
-        Zip(Path.Combine(ModFolder, "world.scs"), ("def/company/tree_et.sui", RenameTreeEt), ("manifest.sii", "SiiNunit\n{\n}\n"));
-        Profile("world|World");
-        var source = Source();
-
-        source.Names(TruckGame.Ets2).Should().BeEmpty("nothing is read before the first refresh");
-        source.Refresh(TruckGame.Ets2);
-
-        source.Names(TruckGame.Ets2).Should().Equal(new Dictionary<string, string> { ["tree_et"] = "Binderholz" });
-        source.Names(TruckGame.Ats).Should().BeEmpty();
-        _log.Should().ContainSingle().Which.Should().Be("Company names from the profile's mods: 1 active; World 1.");
-    }
-
-    [Fact]
-    public void Refresh_TwoModsNameOneCompany_TheLastActiveModWins()
-    {
-        // profile.sii lists the mods in load order: active_mods[0] is the bottom of Mod Manager's list, the last one
-        // the top (the owner's profile, game.log.txt's [mods] Active lines and the mounts all agree).
-        Zip(Path.Combine(ModFolder, "top.scs"), ("def/company/tree_et.sui", Company("tree_et", "Top")));
-        Zip(Path.Combine(ModFolder, "below.zip"), ("def/company.below.sii", Company("tree_et", "Below") + Company("posped", "Posped Below")));
-        Profile("below|Below mod", "top|Top mod");
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2);
-
-        source.Names(TruckGame.Ets2).Should().Equal(new Dictionary<string, string> { ["tree_et"] = "Top", ["posped"] = "Posped Below" });
-        _log.Should().ContainSingle().Which.Should().Be("Company names from the profile's mods: 2 active; Below mod 2, Top mod 1.");
-    }
-
-    [Fact]
-    public void Refresh_LocalisedName_FromTheModsTexts_UnknownKeyLeftOut()
-    {
-        Zip(
-            Path.Combine(ModFolder, "real.scs"),
-            ("def/company/tree_et.sui", Company("tree_et", "@@cn_tree_et@@")),
-            ("def/company/posped.sui", Company("posped", "@@cn_missing@@")),
-            ("locale/en_us/local_module.sii", "SiiNunit\n{\nlocalization_db : .localization\n{\n\tkey[]: \"cn_tree_et\"\n\tval[]: \"Binderholz\"\n}\n}\n"));
-        Profile("real|Real");
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2);
-
-        source.Names(TruckGame.Ets2).Should().Equal(new Dictionary<string, string> { ["tree_et"] = "Binderholz" });
-    }
-
-    [Fact]
-    public void Refresh_WorkshopItem_FromItsPackage()
-    {
-        var item = Path.Combine(WorkshopFolder, "3386903879");
-        Directory.CreateDirectory(item);
-        File.WriteAllText(Path.Combine(item, "versions.sii"), "SiiNunit\n{\npackage_version_info : .universal\n{\n\tpackage_name: \"universal\"\n}\n}\n");
-        Zip(Path.Combine(item, "universal.zip"), ("def/company/tree_et.sui", RenameTreeEt));
-        Profile("mod_workshop_package.00000000C9E00D47|Steam Workshop item 3386903879");
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2);
-
-        source.Names(TruckGame.Ets2)["tree_et"].Should().Be("Binderholz");
-    }
-
-    [Fact]
-    public void Refresh_NothingChanged_NotReadAgain_AModChanged_ReadAgain()
-    {
-        var mod = Path.Combine(ModFolder, "world.scs");
-        Zip(mod, ("def/company/tree_et.sui", RenameTreeEt));
-        Profile("world|World", "gone|Gone");
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2);
-        source.Refresh(TruckGame.Ets2);
-        _log.Should().ContainSingle().Which.Should().EndWith($"; World 1; not read: Gone (not in {ModFolder}).");
-
-        File.Delete(mod);
-        Zip(mod, ("def/company/tree_et.sui", Company("tree_et", "Tree renamed")));
-        File.SetLastWriteTimeUtc(mod, DateTime.UtcNow.AddMinutes(1));
-        source.Refresh(TruckGame.Ets2);
-
-        _log.Should().HaveCount(2);
-        source.Names(TruckGame.Ets2)["tree_et"].Should().Be("Tree renamed");
-    }
-
-    [Fact]
-    public void Refresh_ModNotAnArchive_Said_OthersStillRead()
-    {
-        File.WriteAllText(Path.Combine(ModFolder, "broken.scs"), "not an archive");
-        Zip(Path.Combine(ModFolder, "world.scs"), ("def/company/tree_et.sui", RenameTreeEt));
-        Profile("broken|Broken", "world|World");
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2);
-
-        source.Names(TruckGame.Ets2).Should().ContainKey("tree_et");
-        _log.Should().ContainSingle().Which.Should().Contain("not read: Broken (").And.Contain("neither HashFS nor zip");
-    }
-
-    [Fact]
-    public void Refresh_NoProfile_NotRead_NoProfileSii_NoMods()
-    {
-        new ModCompanyNameSource(() => null, _ => null, _ => null, _log.Add, Documents).Refresh(TruckGame.Ets2).Should().BeFalse();
-        _log.Should().BeEmpty();
-
-        var source = Source();
-        source.Refresh(TruckGame.Ets2).Should().BeTrue();
-        source.Names(TruckGame.Ets2).Should().BeEmpty();
-        _log.Should().ContainSingle().Which.Should().Be("Company names from the profile's mods: 0 active, none names a company.");
-    }
-
-    [Fact]
-    public void Refresh_BinaryProfile_SaidOnceNotThrown_NotCurrent()
-    {
-        File.WriteAllBytes(Path.Combine(ProfileFolder, "profile.sii"), Encoding.ASCII.GetBytes("BSII\u0002\0\0\0"));
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2).Should().BeFalse();
-        source.Refresh(TruckGame.Ets2).Should().BeFalse();
-
-        _log.Should().ContainSingle().Which.Should().Contain("not read (InvalidDataException: profile.sii is binary SII.)");
-    }
-
-    [Fact]
-    public void Refresh_ProfileSavedAgain_SameMods_NotReadAgain()
-    {
-        Zip(Path.Combine(ModFolder, "world.scs"), ("def/company/tree_et.sui", RenameTreeEt));
-        Profile("world|World");
-        var source = Source();
-        source.Refresh(TruckGame.Ets2);
-
-        Profile("world|World");
-        File.SetLastWriteTimeUtc(Path.Combine(ProfileFolder, "profile.sii"), DateTime.UtcNow.AddMinutes(5));
-        source.Refresh(TruckGame.Ets2).Should().BeTrue();
-
-        _log.Should().ContainSingle("the game writes profile.sii with every save; the mods did not change");
-    }
-
-    [Fact]
-    public void Refresh_ProfileBeingWritten_StillRead()
-    {
-        Zip(Path.Combine(ModFolder, "world.scs"), ("def/company/tree_et.sui", RenameTreeEt));
-        Profile("world|World");
-        using var writer = new FileStream(Path.Combine(ProfileFolder, "profile.sii"), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2).Should().BeTrue();
-
-        source.Names(TruckGame.Ets2).Should().ContainKey("tree_et");
-    }
-
-    [Fact]
-    public void Refresh_DamagedHashFs_OnlyThatModLeftOut()
-    {
-        var damaged = new byte[20];
-        Encoding.ASCII.GetBytes("SCS#").CopyTo(damaged, 0);
-        BitConverter.GetBytes((ushort)1).CopyTo(damaged, 4);
-        Encoding.ASCII.GetBytes("CITY").CopyTo(damaged, 8);
-        BitConverter.GetBytes(0x0FFFFFFFu).CopyTo(damaged, 12); // an entry table larger than any array
-        File.WriteAllBytes(Path.Combine(ModFolder, "damaged.scs"), damaged);
-        Zip(Path.Combine(ModFolder, "world.scs"), ("def/company/tree_et.sui", RenameTreeEt));
-        Profile("damaged|Damaged", "world|World");
-        var source = Source();
-
-        source.Refresh(TruckGame.Ets2).Should().BeTrue();
-
-        source.Names(TruckGame.Ets2).Should().ContainKey("tree_et");
-        _log.Should().ContainSingle().Which.Should().Contain("not read: Damaged (");
-    }
-
-    [Fact]
     public void ActiveMods_EscapedName_Decoded()
     {
         var mods = ActiveMods.Parse("active_mods[0]: \"caf\\xc3\\xa9_mod|Caf\\xc3\\xa9 \\\"best\\\"\"\n");
@@ -355,7 +179,9 @@ public sealed class ModCompanyNamesTests : IDisposable
             using var archive = GameArchive.Open(path);
             archive.Should().BeOfType(kind);
             archive.ListFiles("def/company").Should().Equal(new[] { "tree_et.sui" }, path);
-            ModCompanyNameSource.FromArchive(archive).Should().Equal(new Dictionary<string, string> { ["tree_et"] = "Binderholz" });
+            CompanyUnits.Files(archive.ListFiles)
+                .SelectMany(file => CompanyUnits.Parse(SiiText.Read(archive.ReadFile(file)!)!))
+                .Should().Equal(("tree_et", "Binderholz"));
             archive.ReadFileStart("def/company/tree_et.sui", 17).Should().Equal(Encoding.UTF8.GetBytes("company_permanent"));
             archive.FileExists("def/company/none.sui").Should().BeFalse();
         }

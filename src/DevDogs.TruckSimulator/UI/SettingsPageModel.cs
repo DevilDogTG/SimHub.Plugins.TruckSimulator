@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using DevDogs.TruckSimulator.Core;
 using DevDogs.TruckSimulator.Core.AddOns;
+using DevDogs.TruckSimulator.Core.Companies;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Sections;
@@ -26,6 +27,7 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="RadarLists">The camera list each game uses (docs/adr/ADR-0012).</param>
 /// <param name="RadarBuilder">Runs the radar data builder.</param>
 /// <param name="DashboardUpdater">Installs and updates the Trucker Information dashboard; <see langword="null"/> when it cannot be offered.</param>
+/// <param name="Companies">The company data from the loaded profile's active mods (docs/adr/ADR-0015).</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -39,7 +41,8 @@ internal sealed record SettingsPageModel(
     NavigationDashInstaller? NavigationDashInstaller,
     CameraLists RadarLists,
     RadarBuildRunner RadarBuilder,
-    DashboardUpdater? DashboardUpdater);
+    DashboardUpdater? DashboardUpdater,
+    CompanyData Companies);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

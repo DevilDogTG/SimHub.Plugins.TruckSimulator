@@ -77,7 +77,7 @@ internal sealed class GameCompanies : IDisposable
             }
 
             var game = new GameCompanies(stack);
-            var written = CompanyReader.Units(stack, CompanyUnits.Files(stack.ListFiles));
+            var written = CompanyReader.Included(stack);
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var unit in written)
             {
@@ -147,6 +147,14 @@ internal static class CompanyReader
     /// <summary>The folder of company logos.</summary>
     public const string LogoFolder = "material/ui/company/small";
 
+    private static readonly Regex DefinitionFile = new(
+        @"^company(\..+)?\.sii$",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex IncludePattern = new(
+        "^\\s*@include\\s+\"(?<path>[^\"]+)\"",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline | RegexOptions.Compiled);
+
     private static readonly Regex TexturePattern = new(
         @"(?:source|texture)\s*:\s*""(?<path>[^""]+\.tobj)""",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -176,51 +184,64 @@ internal static class CompanyReader
     }
 
     /// <summary>
-    /// The company units of definition files, read in the game's order: the files of a lower archive first, so a
-    /// higher archive's unit of the same company wins.
+    /// The companies the game loads from the mounted archives, as the game finds them: every <c>def/company.sii</c> and
+    /// <c>def/company.&lt;suffix&gt;.sii</c> (one per map DLC or mod), their own <c>company_permanent</c> units and the
+    /// files they <c>@include</c> (relative to the including file, or absolute), each read from the archive that wins
+    /// for it, the base <c>def/company.sii</c> first. A <c>.sui</c> no definition file includes is not loaded by the game
+    /// and is left out (a mod's file for a company or a DLC file name the game no longer has). A later unit of the same
+    /// company wins.
     /// </summary>
     /// <param name="stack">The archives.</param>
-    /// <param name="files">The files (<see cref="CompanyUnits.Files"/>).</param>
     /// <returns>The name as written by token.</returns>
-    public static Dictionary<string, string> Units(
-        MountStack stack,
-        IEnumerable<string> files)
+    public static Dictionary<string, string> Included(MountStack stack)
     {
-        var archives = stack.Archives;
-        var ordered = files
-            .Select((path, order) => (Path: path, Order: order, Owner: stack.Owner(path)))
-            .Where(f => f.Owner is not null)
-            .OrderBy(f => IndexOf(archives, f.Owner!))
-            .ThenBy(f => f.Order);
         var units = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (path, _, owner) in ordered)
+        var read = new HashSet<string>(StringComparer.Ordinal);
+        // The base def/company.sii first, then the suffixed ones (DLC, mods) by name.
+        foreach (var name in (stack.ListFiles("def") ?? [])
+            .Where(n => DefinitionFile.IsMatch(n))
+            .OrderBy(n => n == "company.sii" ? 0 : 1)
+            .ThenBy(n => n, StringComparer.Ordinal))
         {
-            if (owner!.ReadFile(path) is { } bytes && SiiText.Read(bytes) is { } text)
-            {
-                foreach (var (token, name) in CompanyUnits.Parse(text))
-                {
-                    units[token] = name;
-                }
-            }
+            Read(stack, "def/" + name, units, read, 0);
         }
 
         return units;
     }
 
-    private static int IndexOf(
-        IReadOnlyList<IGameArchive> archives,
-        IGameArchive archive)
+    private static void Read(
+        MountStack stack,
+        string path,
+        Dictionary<string, string> units,
+        HashSet<string> read,
+        int depth)
     {
-        for (var i = 0; i < archives.Count; i++)
+        if (depth > 8 || !read.Add(path) || stack.ReadFile(path) is not { } bytes || SiiText.Read(bytes) is not { } text)
         {
-            if (ReferenceEquals(archives[i], archive))
+            return;
+        }
+
+        void Parse(string part)
+        {
+            foreach (var (token, name) in CompanyUnits.Parse(part))
             {
-                return i;
+                units[token] = name;
             }
         }
 
-        return -1;
+        var folder = path.Substring(0, path.LastIndexOf('/') + 1);
+        var at = 0;
+        foreach (Match include in IncludePattern.Matches(text))
+        {
+            Parse(text.Substring(at, include.Index - at));
+            var target = include.Groups["path"].Value;
+            Read(stack, GamePath.Normalize(target.StartsWith("/", StringComparison.Ordinal) ? target : folder + target), units, read, depth + 1);
+            at = include.Index + include.Length;
+        }
+
+        Parse(text.Substring(at));
     }
+
 }
 
 /// <summary>
@@ -317,9 +338,10 @@ internal static class CompanySetBuilder
         game.Stack.Mount(mod);
         try
         {
-            // Names: the units in the mod's own files win over the game's (the mod's file hides the game's of the same
-            // path; a file of its own is read after the game's). A @@key@@ is looked up in the mod's texts, then the game's.
-            var written = CompanyReader.Units(game.Stack, CompanyUnits.Files(mod.ListFiles));
+            // Names: the companies the game loads with the mod mounted (a mod's file hides the game's of the same path; a
+            // definition file of its own adds its units and includes). A @@key@@ is looked up in the mod's texts, then
+            // the game's.
+            var written = CompanyReader.Included(game.Stack);
             Dictionary<string, string>? texts = null;
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var unit in written)

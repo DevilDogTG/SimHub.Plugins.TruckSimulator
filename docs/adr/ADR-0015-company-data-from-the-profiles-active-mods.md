@@ -91,6 +91,14 @@ European Companies Reloaded 1.50 gives 167 renamed and 216 logos, as Navigation 
     logo), `added` (bool: the game has no such company), `logo` (bool).
   - `logo`: `Func<string, string, byte[]?>` (game, token): the PNG (8-bit RGBA, the game's size), a copy, or null.
   - Only what the mods change: Navigation Dash keeps the game's own names and logos from its map data.
+- **Mods given one by one** (for tools; owner 2026-12-18, Navigation Dash's simulator): `CompanyData.RefreshMods(game,
+  mods, gameFolder, gameVersion)` takes the mods in load order, lowest first, instead of `profile.sii`, each a
+  `.scs` / `.zip` file, a mod folder, a Workshop item's folder (or a file or package folder in one, which keeps the
+  item's package name so two items' `universal.zip` stay apart), a Workshop item's id, or a package name found as the
+  game finds it. A mod never used in the game is built from its file like any other, with the same rules and the same
+  data afterwards (`View`, `Logo`, the slot). A tool uses its own store, so its builds do not appear on the player's
+  Company data card. Navigation Dash's dev host loads `DevDogs.TruckSimulator.Core.dll` from the SimHub folder,
+  builds with it and registers the real `Companies.v1` slot.
 - **Special transport** (ADR-0014): names from the merged data in place of 1.15.0's per-mod read (`ModCompanyNameSource`
   removed).
 - **Packaging:** everything is in `DevDogs.TruckSimulator.Core.dll`; the update's allowed files do not change.

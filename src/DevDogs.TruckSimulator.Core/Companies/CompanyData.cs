@@ -320,7 +320,64 @@ public sealed class CompanyData
         Func<string?> gameFolder,
         Func<string?> gameVersion)
     {
-        if (CompanyStore.GameId(game) is not { } gameId || profileFolder is null)
+        if (profileFolder is null)
+        {
+            return false;
+        }
+
+        return Run(game, "profile:" + profileFolder, gameFolder, gameVersion, (folder, version) =>
+        {
+            var mods = ActiveMods.Read(profileFolder);
+            var local = ModLocator.LocalFolder(game, _documents);
+            var workshop = mods.Any(m => m.WorkshopId is not null) ? ModLocator.WorkshopFolder(game, folder()) : null;
+            return mods
+                .Select(mod =>
+                {
+                    var (path, problem) = Locate(mod, local, workshop, mod.WorkshopId is not null ? version() : null);
+                    return (mod, path, problem);
+                })
+                .ToList();
+        });
+    }
+
+    /// <summary>
+    /// Builds and merges the company data of mods given one by one instead of a profile's active mods, for tools such
+    /// as Navigation Dash's simulator: a mod never used in the game is built from its file like any other. The same
+    /// rules as <see cref="Refresh(TruckGame, string?, Func{string?}, Func{string?})"/>, and the same data afterwards
+    /// (<see cref="View"/>, <see cref="Logo"/>, <see cref="CompanySlot"/>). Never throws.
+    /// </summary>
+    /// <param name="game">The game the mods are for.</param>
+    /// <param name="mods">The mods in load order, lowest priority first (the bottom of Mod Manager first), each a
+    /// <c>.scs</c> / <c>.zip</c> file, a mod folder, a Workshop item's folder, a Workshop item's id, or a package name
+    /// as <c>profile.sii</c> writes it (found in the game's <c>mod</c> folder or the Workshop, as the game finds
+    /// it).</param>
+    /// <param name="gameFolder">Finds the game's folder (to build sets and find Workshop items); asked when needed.</param>
+    /// <param name="gameVersion">Finds the game's version (Workshop packages, out-of-date sets); asked when needed.</param>
+    /// <returns><see langword="true"/> when the data follows the mods; <see langword="false"/> when another check runs
+    /// or the game is not ETS2 or ATS.</returns>
+    public bool RefreshMods(
+        TruckGame game,
+        IReadOnlyList<string> mods,
+        Func<string?> gameFolder,
+        Func<string?> gameVersion)
+    {
+        if (mods is null)
+        {
+            throw new ArgumentNullException(nameof(mods));
+        }
+
+        return Run(game, "mods", gameFolder, gameVersion, (folder, version) =>
+            mods.Select(mod => ModFiles.Resolve(game, mod, _documents, folder, version)).ToList());
+    }
+
+    private bool Run(
+        TruckGame game,
+        string source,
+        Func<string?> gameFolder,
+        Func<string?> gameVersion,
+        Func<Func<string?>, Func<string?>, IReadOnlyList<(ActiveMod Mod, string? Path, string? Problem)>> locate)
+    {
+        if (CompanyStore.GameId(game) is not { } gameId)
         {
             return false;
         }
@@ -335,7 +392,7 @@ public sealed class CompanyData
 
         try
         {
-            return Check(game, gameId, profileFolder, gameFolder ?? (() => null), gameVersion ?? (() => null));
+            return Check(game, gameId, source, locate, gameFolder ?? (() => null), gameVersion ?? (() => null));
         }
         catch (Exception ex)
         {
@@ -474,7 +531,8 @@ public sealed class CompanyData
     private bool Check(
         TruckGame game,
         string gameId,
-        string profileFolder,
+        string source,
+        Func<Func<string?>, Func<string?>, IReadOnlyList<(ActiveMod Mod, string? Path, string? Problem)>> locate,
         Func<string?> gameFolder,
         Func<string?> gameVersion)
     {
@@ -484,8 +542,6 @@ public sealed class CompanyData
             generation = _generation.TryGetValue(game, out var g) ? g : 0;
         }
 
-        var mods = ActiveMods.Read(profileFolder);
-        var local = ModLocator.LocalFolder(game, _documents);
         string? folder = null, version = null;
         var folderAsked = false;
         var versionAsked = false;
@@ -511,15 +567,10 @@ public sealed class CompanyData
             return version;
         }
 
-        var workshop = mods.Any(m => m.WorkshopId is not null) ? ModLocator.WorkshopFolder(game, Folder()) : null;
-        var located = mods
-            .Select(mod =>
-            {
-                var (path, problem) = Locate(mod, local, workshop, mod.WorkshopId is not null ? Version() : null);
-                return (Mod: mod, Path: path, Problem: problem, Stamp: path is null ? "" : CompanyFiles.Stamp(path));
-            })
+        var located = locate(Folder, Version)
+            .Select(m => (m.Mod, m.Path, m.Problem, Stamp: m.Path is null ? "" : CompanyFiles.Stamp(m.Path)))
             .ToList();
-        var inputs = profileFolder + "\n" + Version() + "\n" + string.Join("\n", located.Select(m => $"{m.Mod.Package}>{m.Path}:{m.Stamp}"));
+        var inputs = source + "\n" + Version() + "\n" + string.Join("\n", located.Select(m => $"{m.Mod.Package}>{m.Path}:{m.Stamp}"));
         var now = _clock();
         lock (_gate)
         {
@@ -534,7 +585,7 @@ public sealed class CompanyData
         var building = false;
         try
         {
-            return CheckMods(game, gameId, mods.Count, located, inputs, generation, now, Folder, Version, ref building);
+            return CheckMods(game, gameId, located.Count, located, inputs, generation, now, Folder, Version, ref building);
         }
         catch
         {

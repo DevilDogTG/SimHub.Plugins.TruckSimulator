@@ -488,6 +488,74 @@ public sealed class CompanyDataTests : IDisposable
     }
 
     [Fact]
+    public void RefreshMods_AModNeverUsedInAProfile_BuiltFromItsFile_LastGivenWins()
+    {
+        // No profile.sii at all: the mods are given one by one, lowest priority first.
+        var elsewhere = Path.Combine(_root, "Downloads");
+        Zip(Path.Combine(elsewhere, "world.scs"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")), ("manifest.sii", Manifest("DriveDogs: World", "2.0.2")));
+        Zip(Path.Combine(elsewhere, "real.zip"), ("def/company/tree_et.sui", Company("tree_et", "Stora Enso")), ("def/company/posped.sui", Company("posped", "UPS")));
+        var data = Data();
+
+        data.RefreshMods(TruckGame.Ets2, [Path.Combine(elsewhere, "real.zip"), Path.Combine(elsewhere, "world.scs")], () => GameFolder, () => Version).Should().BeTrue();
+
+        var view = data.View(TruckGame.Ets2);
+        view.Names.Should().Equal(new Dictionary<string, string> { ["tree_et"] = "Binderholz", ["posped"] = "UPS" });
+        view.Mods.Should().Equal("real", "DriveDogs: World 2.0.2");
+        data.List(TruckGame.Ets2).Select(e => (e.Package, e.Status)).Should().BeEquivalentTo(new[] { ("real", CompanySetStatus.InUse), ("world", CompanySetStatus.InUse) });
+
+        data.RefreshMods(TruckGame.Ets2, [Path.Combine(elsewhere, "world.scs"), Path.Combine(elsewhere, "real.zip")], () => GameFolder, () => Version);
+        data.View(TruckGame.Ets2).Names["tree_et"].Should().Be("Stora Enso");
+        _log.Count(l => l.Contains("built")).Should().Be(1, "both were built once");
+        ((Action)(() => data.RefreshMods(TruckGame.Ets2, null!, () => GameFolder, () => Version))).Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void RefreshMods_EveryWayToNameAMod()
+    {
+        Zip(Mod("local_world"), ("def/company/tree_et.sui", Company("tree_et", "Local")));
+        var item = Path.Combine(WorkshopFolder, "2111056511");
+        Directory.CreateDirectory(item);
+        File.WriteAllText(Path.Combine(item, "versions.sii"), "SiiNunit\n{\npackage_version_info : .universal\n{\n\tpackage_name: \"universal\"\n}\n}\n");
+        Zip(Path.Combine(item, "universal.zip"), ("def/company/posped.sui", Company("posped", "From Workshop")));
+        var resolve = (string mod) => ModFiles.Resolve(TruckGame.Ets2, mod, Documents, () => GameFolder, () => Version);
+
+        resolve("local_world").Should().Be((new ActiveMod("local_world", ""), Mod("local_world"), (string?)null));
+        resolve(Mod("local_world")).Path.Should().Be(Mod("local_world"));
+        var workshop = new ActiveMod("mod_workshop_package.000000007DD42A7F", "Workshop item 2111056511");
+        resolve("2111056511").Should().Be((workshop, Path.Combine(item, "universal.zip"), (string?)null));
+        resolve(item).Should().Be((workshop, Path.Combine(item, "universal.zip"), (string?)null));
+        resolve(Path.Combine(item, "universal.zip")).Mod.Should().Be(workshop, "a file in a Workshop item is that item, not a package named universal");
+        resolve("mod_workshop_package.000000007DD42A7F").Path.Should().Be(Path.Combine(item, "universal.zip"));
+        resolve(Path.Combine(_root, "none", "x.scs")).Problem.Should().EndWith("no such file or folder");
+        resolve("gone.scs").Problem.Should().EndWith("no such file or folder");
+        resolve("gone").Problem.Should().StartWith("not in ");
+        resolve("  ").Problem.Should().Be("no mod given");
+
+        var data = Data();
+        data.RefreshMods(TruckGame.Ets2, ["local_world", "2111056511", "gone"], () => GameFolder, () => Version);
+        data.View(TruckGame.Ets2).Names.Should().Equal(new Dictionary<string, string> { ["tree_et"] = "Local", ["posped"] = "From Workshop" });
+        data.View(TruckGame.Ets2).Problem.Should().Contain("gone (not in ");
+    }
+
+    [Fact]
+    public void RefreshMods_TwoWorkshopItemsBothUniversalZip_StoredApart()
+    {
+        foreach (var (id, name) in new[] { ("111", "First"), ("222", "Second") })
+        {
+            var item = Path.Combine(WorkshopFolder, id);
+            Directory.CreateDirectory(item);
+            File.WriteAllText(Path.Combine(item, "versions.sii"), "SiiNunit\n{\n}\n");
+            Zip(Path.Combine(item, "universal.zip"), ("def/company/tree_et.sui", Company("tree_et", name)));
+        }
+
+        var data = Data();
+        data.RefreshMods(TruckGame.Ets2, [Path.Combine(WorkshopFolder, "111", "universal.zip"), Path.Combine(WorkshopFolder, "222", "universal.zip")], () => GameFolder, () => Version);
+
+        data.View(TruckGame.Ets2).Names["tree_et"].Should().Be("Second");
+        data.List(TruckGame.Ets2).Select(e => e.Package).Should().BeEquivalentTo("mod_workshop_package.000000000000006F", "mod_workshop_package.00000000000000DE");
+    }
+
+    [Fact]
     public void ProfileCompanyNames_ReadsTheProfileItIsGiven()
     {
         Zip(Mod("world"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")));

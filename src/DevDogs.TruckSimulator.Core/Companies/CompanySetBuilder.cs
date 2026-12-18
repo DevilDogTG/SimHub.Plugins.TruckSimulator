@@ -38,9 +38,14 @@ public static class CompanyFiles
 internal sealed class GameCompanies : IDisposable
 {
     private readonly Dictionary<string, string?> _logoTextures = new(StringComparer.Ordinal);
+    private readonly IReadOnlyList<IGameArchive> _gameArchives;
     private Dictionary<string, string>? _texts;
 
-    private GameCompanies(MountStack stack) => Stack = stack;
+    private GameCompanies(MountStack stack)
+    {
+        Stack = stack;
+        _gameArchives = stack.Archives.ToList(); // the game's own, before any mod is mounted on the stack
+    }
 
     /// <summary>Gets the game's archives.</summary>
     public MountStack Stack { get; }
@@ -81,7 +86,8 @@ internal sealed class GameCompanies : IDisposable
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var unit in written)
             {
-                names[unit.Key] = (unit.Value.Contains("@@") ? CompanyUnits.Resolve(unit.Value, game.Texts()) : unit.Value) is { Length: > 0 } name
+                var raw = unit.Value.Name;
+                names[unit.Key] = (raw.Contains("@@") ? CompanyUnits.Resolve(raw, game.Texts()) : raw) is { Length: > 0 } name
                     ? name
                     : unit.Key;
             }
@@ -97,7 +103,8 @@ internal sealed class GameCompanies : IDisposable
     }
 
     /// <summary>
-    /// The game's English texts (<c>@@key@@</c>), read when first needed.
+    /// The game's English texts (<c>@@key@@</c>), read when first needed: from the game's own archives only, also when a
+    /// mod is mounted on the stack at the time.
     /// </summary>
     /// <returns>Text by key.</returns>
     public IReadOnlyDictionary<string, string> Texts()
@@ -105,7 +112,7 @@ internal sealed class GameCompanies : IDisposable
         if (_texts is null)
         {
             _texts = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var archive in Stack.Archives)
+            foreach (var archive in _gameArchives)
             {
                 foreach (var text in CompanyUnits.Locale(archive))
                 {
@@ -192,10 +199,10 @@ internal static class CompanyReader
     /// company wins.
     /// </summary>
     /// <param name="stack">The archives.</param>
-    /// <returns>The name as written by token.</returns>
-    public static Dictionary<string, string> Included(MountStack stack)
+    /// <returns>The name as written and the archive of the file that defines it, by token.</returns>
+    public static Dictionary<string, (string Name, IGameArchive? Owner)> Included(MountStack stack)
     {
-        var units = new Dictionary<string, string>(StringComparer.Ordinal);
+        var units = new Dictionary<string, (string, IGameArchive?)>(StringComparer.Ordinal);
         var read = new HashSet<string>(StringComparer.Ordinal);
         // The base def/company.sii first, then the suffixed ones (DLC, mods) by name.
         foreach (var name in (stack.ListFiles("def") ?? [])
@@ -212,11 +219,12 @@ internal static class CompanyReader
     private static void Read(
         MountStack stack,
         string path,
-        Dictionary<string, string> units,
+        Dictionary<string, (string, IGameArchive?)> units,
         HashSet<string> read,
         int depth)
     {
-        if (depth > 8 || !read.Add(path) || stack.ReadFile(path) is not { } bytes || SiiText.Read(bytes) is not { } text)
+        var owner = stack.Owner(path);
+        if (depth > 8 || !read.Add(path) || owner?.ReadFile(path) is not { } bytes || SiiText.Read(bytes) is not { } text)
         {
             return;
         }
@@ -225,7 +233,7 @@ internal static class CompanyReader
         {
             foreach (var (token, name) in CompanyUnits.Parse(part))
             {
-                units[token] = name;
+                units[token] = (name, owner);
             }
         }
 
@@ -292,8 +300,9 @@ internal static class ModManifest
 
 /// <summary>
 /// Builds a mod's company set (docs/adr/ADR-0015): the mod mounted over the game alone; the set holds what the mod
-/// changes. A company's name is the mod's when the mod's own definition files name it differently from the game; its
-/// logo is the mod's when the mod has the logo's <c>.mat</c> or the texture the winning <c>.mat</c> names.
+/// defines or changes. A company's name is the mod's when the file that defines it, as the game loads it, is the mod's
+/// (kept even when it is the game's name, to hide a lower mod's rename) or the game has no such company; its logo is the
+/// mod's when the mod has the logo's <c>.mat</c> or the texture the winning <c>.mat</c> names.
 /// </summary>
 internal static class CompanySetBuilder
 {
@@ -346,7 +355,7 @@ internal static class CompanySetBuilder
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var unit in written)
             {
-                var name = unit.Value;
+                var name = unit.Value.Name;
                 if (name.Contains("@@"))
                 {
                     if (texts is null)
@@ -371,11 +380,14 @@ internal static class CompanySetBuilder
             var tokens = new SortedSet<string>(game.Names.Keys.Concat(written.Keys), StringComparer.Ordinal);
             foreach (var token in tokens)
             {
+                // The mod's own file defines it: its name counts even when it is the game's, so a higher mod that
+                // keeps a company's name hides a lower mod's rename, as the game shows it.
                 var added = !game.Names.ContainsKey(token);
-                var renamed = names.TryGetValue(token, out var name)
-                    && (added || !string.Equals(name, game.Names[token], StringComparison.Ordinal));
+                var defined = written.TryGetValue(token, out var unit) && ReferenceEquals(unit.Owner, mod) && names.ContainsKey(token);
+                var hasName = names.TryGetValue(token, out var name) && (defined || added);
+                var renamed = hasName && (added || !string.Equals(name, game.Names[token], StringComparison.Ordinal));
                 var png = logoFiles is { Count: > 0 } ? Logo(game, mod, token, warnings) : null;
-                if (!renamed && !added && png is null)
+                if (!hasName && !added && png is null)
                 {
                     continue;
                 }
@@ -388,7 +400,8 @@ internal static class CompanySetBuilder
                 set.Companies.Add(new CompanySetCompany
                 {
                     Token = token,
-                    Name = renamed ? name : added ? token : null,
+                    Name = hasName ? name : added ? token : null,
+                    Renamed = renamed || added,
                     Added = added,
                     Logo = png is not null,
                 });

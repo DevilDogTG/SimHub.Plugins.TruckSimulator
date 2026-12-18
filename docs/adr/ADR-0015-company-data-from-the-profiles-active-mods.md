@@ -4,6 +4,9 @@
 **Status:** accepted
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0014 (special transport's company names come from this data)
+**Reviewed:** 2026-12-18 (independent review: any failure of one mod stays that mod's, a minute before a failed mod is
+tried again, the game's version is part of a check, texts never leak from one mod to another, a higher mod's definition
+with the game's name wins)
 
 ## Context
 Company mods (DriveDogs: World, Real European Companies Reloaded, Real Companies for ATS) rename the game's companies
@@ -56,16 +59,20 @@ European Companies Reloaded 1.50 gives 167 renamed and 216 logos, as Navigation 
   `company_permanent` units and the files they `@include` (relative or absolute), each from the archive that wins for
   it. A `.sui` no definition file includes is left out, as the game leaves it (Real European Companies Reloaded 1.50
   ships 38 such files, for DLC file names the game no longer uses and for removed companies). A `@@key@@` comes from
-  the mod's English texts, then the game's; a name equal to the game's is no change. A logo
+  the mod's English texts, then the game's own texts (never another mod's). A company the mod's own file defines keeps
+  that file's name even when it is the game's, so a higher mod that keeps a name hides a lower mod's rename, as the
+  game shows it; such a company is not counted as renamed. A logo
   is the mod's when it has the logo's `.mat` (`material/ui/company/small/<token>.mat`) or the texture the game's `.mat`
   names. Textures: HashFS v2 image entries, `.tobj` -> `.dds` elsewhere; BC1-BC3, BC7, BGRA/RGBA, R8/R8G8; PNG
   written by our own code (copied from Navigation Dash's GameFiles; BC7 tables as in DirectXTex, MIT).
 - **When:** the plugin checks the running game's profile every 5 s off SimHub's threads (and when a special transport
-  starts). A check reads `profile.sii` and the active mods' file stamps (size and time; a folder package its own
-  time); when nothing changed since the last check and nothing failed then, it stops there. Otherwise each active mod
+  starts). A check reads `profile.sii`, the active mods' file stamps (size and time; a folder package its own
+  time) and the game's version from `game.log.txt`; when none changed since the last check, it stops there. Otherwise each active mod
   with company files (or company logos) uses its stored set when fresh, else gets one built: missing, the file stamp
   changed, the Workshop package changed (another path), the game's minor version changed, or an older format. One check
-  at a time per game; a mod that cannot be read is left out and tried again on the next check.
+  at a time per game. A mod that cannot be read or built, for any reason, is that mod's problem only: it is left out
+  (its last stored set kept, if any) and tried again after a minute, or at once when its file changes; a check never
+  leaves the data marked as building.
 - **Merge (`CompanyData`):** the active mods' sets in load order, lowest first: for each company the name of the
   highest mod that names it and the logo of the highest mod that brings one. A stamp (16 hex digits from the sets and
   the merged content; `game` when the mods change nothing) changes whenever the merged data changes.
@@ -80,8 +87,9 @@ European Companies Reloaded 1.50 gives 167 renamed and 216 logos, as Navigation 
     (string), `mods` (`string[]`, the mods that change companies, lowest priority first) and `problem` (string, only
     when there is one).
   - `companies`: `Func<string, IReadOnlyList<IDictionary<string, object>>>`: per company the mods change: `token`,
-    `name` (absent when the mods only bring its logo), `added` (bool: the game has no such company), `logo` (bool).
-  - `logo`: `Func<string, string, byte[]?>` (game, token): the PNG (8-bit RGBA, the game's size), or null.
+    `name` (the name to show: the top defining mod's, which can be the game's; absent when the mods only bring its
+    logo), `added` (bool: the game has no such company), `logo` (bool).
+  - `logo`: `Func<string, string, byte[]?>` (game, token): the PNG (8-bit RGBA, the game's size), a copy, or null.
   - Only what the mods change: Navigation Dash keeps the game's own names and logos from its map data.
 - **Special transport** (ADR-0014): names from the merged data in place of 1.15.0's per-mod read (`ModCompanyNameSource`
   removed).
@@ -96,6 +104,8 @@ both repositories until a shared library exists); the data exists only after thi
 this SimHub session (state `none` before), so Navigation Dash shows the game's names until then; a mod rebuilt while
 the game runs is read before the game loads it.
 **Not covered:** one mod pointing into another (above); names in languages other than English; a folder package's
-inner changes (its stamp is the folder's own time); map mods' depots.
+inner changes (its stamp is the folder's own time); map mods' depots. A game this plugin cannot find (not in a Steam
+library and no folder chosen on the Speed-camera lists card) gets no company data, since every set is built over the
+game's own files; 1.15.0 named special transport's companies from local mods without it.
 **To check:** in SimHub with the game: the card, a build when a mod is activated, Delete of a set in use, Delete
 unused; two company mods active together in both orders (World and Real European Companies Reloaded); ATS.

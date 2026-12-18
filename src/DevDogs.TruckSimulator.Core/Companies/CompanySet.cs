@@ -123,9 +123,15 @@ public sealed class CompanySetCompany
     [JsonProperty("token")]
     public string Token { get; set; } = "";
 
-    /// <summary>Gets or sets the name the mod gives it, or <see langword="null"/> when the mod only brings its logo.</summary>
+    /// <summary>Gets or sets the name the mod gives it (its own file defines it, maybe with the game's name), or
+    /// <see langword="null"/> when the mod only brings its logo.</summary>
     [JsonProperty("name")]
     public string? Name { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the name differs from the game's (or the game has no such
+    /// company).</summary>
+    [JsonProperty("renamed")]
+    public bool Renamed { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the game itself has no such company (the mod adds it).</summary>
     [JsonProperty("added")]
@@ -201,7 +207,7 @@ public static class CompanyLogos
             for (var i = 0; i < count; i++)
             {
                 var token = Encoding.UTF8.GetString(Exactly(reader, reader.ReadUInt16()));
-                logos[token] = Exactly(reader, (int)reader.ReadUInt32());
+                logos[token] = Exactly(reader, reader.ReadUInt32());
             }
 
             return logos;
@@ -214,9 +220,14 @@ public static class CompanyLogos
 
     private static byte[] Exactly(
         BinaryReader reader,
-        int count)
+        long count)
     {
-        var bytes = reader.ReadBytes(count);
-        return bytes.Length == count ? bytes : throw new EndOfStreamException();
+        // A length past the file's end is damage, not a request for that many bytes.
+        if (count > reader.BaseStream.Length - reader.BaseStream.Position)
+        {
+            throw new EndOfStreamException();
+        }
+
+        return reader.ReadBytes((int)count);
     }
 }

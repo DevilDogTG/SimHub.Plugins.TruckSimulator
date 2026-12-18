@@ -161,8 +161,108 @@ public sealed class CompanyDataTests : IDisposable
         var data = Data();
         Refresh(data);
 
-        data.View(TruckGame.Ets2).Companies.Should().Equal(new MergedCompany("sislcustom", "SiSL Custom", true, false));
+        // posped is defined by the mod's own file with the game's name: kept (a higher mod's definition wins in the
+        // game), not counted as renamed.
+        data.View(TruckGame.Ets2).Companies.Should().Equal(
+            new MergedCompany("posped", "Posped", false, false),
+            new MergedCompany("sislcustom", "SiSL Custom", true, false));
         data.List(TruckGame.Ets2).Single().Should().BeEquivalentTo(new { Renamed = 0, Added = 1 });
+    }
+
+    [Fact]
+    public void Refresh_AHigherModKeepsTheGamesName_ItHidesALowerModsRename()
+    {
+        Zip(Mod("world"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")));
+        Zip(Mod("trailers"), ("def/company/tree_et.sui", Company("tree_et", "Tree-ET")));
+        Profile("world|World", "trailers|Trailers");
+        var data = Data();
+        Refresh(data);
+
+        data.View(TruckGame.Ets2).Names["tree_et"].Should().Be("Tree-ET", "the top mod's file hides World's, as in the game");
+        data.List(TruckGame.Ets2).Single(e => e.Package == "trailers").Renamed.Should().Be(0);
+
+        Profile("trailers|Trailers", "world|World");
+        Refresh(data);
+        data.View(TruckGame.Ets2).Names["tree_et"].Should().Be("Binderholz");
+    }
+
+    [Fact]
+    public void Refresh_TwoModsBuiltInOneCheck_OneModsTextsDoNotNameTheOthers()
+    {
+        // The lower mod's texts must not become the game's: the higher mod's key stays unknown and names nothing.
+        Zip(
+            Mod("a"),
+            ("def/company/tree_et.sui", Company("tree_et", "@@company_a@@")),
+            ("locale/en_us/local.a.sii", "SiiNunit\n{\nlocalization_db : .localization {\n key[]: \"company_a\"\n val[]: \"From A\"\n key[]: \"company_b\"\n val[]: \"From A for B\"\n}\n}\n"));
+        Zip(Mod("b"), ("def/company/posped.sui", Company("posped", "@@company_b@@")));
+        Profile("a|A", "b|B");
+        var data = Data();
+        Refresh(data);
+
+        data.View(TruckGame.Ets2).Names.Should().Equal(new Dictionary<string, string> { ["tree_et"] = "From A" });
+    }
+
+    [Fact]
+    public void Refresh_DamagedHashFs_OnlyThatModLeftOut()
+    {
+        // An entry table larger than any array: not an IOException, still only that mod's problem.
+        var damaged = new byte[20];
+        Encoding.ASCII.GetBytes("SCS#").CopyTo(damaged, 0);
+        BitConverter.GetBytes((ushort)1).CopyTo(damaged, 4);
+        Encoding.ASCII.GetBytes("CITY").CopyTo(damaged, 8);
+        BitConverter.GetBytes(0x0FFFFFFFu).CopyTo(damaged, 12);
+        File.WriteAllBytes(Mod("damaged"), damaged);
+        Zip(Mod("world"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")));
+        Profile("damaged|Damaged", "world|World");
+        var data = Data();
+
+        Refresh(data).Should().BeTrue();
+
+        data.View(TruckGame.Ets2).State.Should().Be(CompanyDataState.Ready);
+        data.View(TruckGame.Ets2).Names.Should().ContainKey("tree_et");
+        data.View(TruckGame.Ets2).Problem.Should().Contain("Damaged (not readable:");
+    }
+
+    [Fact]
+    public void Refresh_AFailedModIsTriedAgainAfterAMinute_OrWhenItsFileChanges()
+    {
+        var now = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+        var data = new CompanyData(new CompanyStore(StoreRoot), "tests", _log.Add, Documents, () => now);
+        var good = Path.Combine(_root, "good.zip");
+        Zip(good, ("def/company/posped.sui", Company("posped", "Posped Fixed")));
+        var size = new FileInfo(good).Length;
+        var time = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        File.WriteAllBytes(Mod("broken"), Enumerable.Repeat((byte)'x', (int)size).ToArray());
+        File.SetLastWriteTimeUtc(Mod("broken"), time);
+        Profile("broken|Broken");
+
+        Refresh(data);
+        data.View(TruckGame.Ets2).Problem.Should().Contain("Broken (not readable:");
+
+        // Mended with the same size and time: not opened again before the minute is up.
+        File.Copy(good, Mod("broken"), overwrite: true);
+        File.SetLastWriteTimeUtc(Mod("broken"), time);
+        now = now.AddSeconds(10);
+        Refresh(data);
+        data.View(TruckGame.Ets2).Names.Should().BeEmpty();
+
+        now = now.AddSeconds(51);
+        Refresh(data);
+        data.View(TruckGame.Ets2).Names.Should().ContainKey("posped");
+        data.View(TruckGame.Ets2).Problem.Should().BeNull();
+    }
+
+    [Fact]
+    public void Refresh_GameUpdatedWhileSimHubRuns_SetBuiltAgain()
+    {
+        Zip(Mod("world"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")));
+        Profile("world|World");
+        var data = Data();
+        Refresh(data, "1.62.4.2");
+        Refresh(data, "1.63.0.1");
+
+        _log.Count(l => l.Contains("built World")).Should().Be(2);
+        new CompanyStore(StoreRoot).Read(TruckGame.Ets2, "world")!.GameVersion.Should().Be("1.63.0.1");
     }
 
     [Fact]
@@ -371,6 +471,8 @@ public sealed class CompanyDataTests : IDisposable
         var tree = companies("ets2").Should().ContainSingle().Subject;
         tree.Should().BeEquivalentTo(new Dictionary<string, object> { ["token"] = "tree_et", ["name"] = "Binderholz", ["added"] = false, ["logo"] = true });
         Pixels(logo("ets2", "tree_et")!).Should().Equal(3, 2, 1, 255);
+        logo("ets2", "tree_et")![0] = 0;
+        logo("ets2", "tree_et")![0].Should().Be(0x89, "each call hands out a copy");
         logo("ets2", "posped").Should().BeNull();
         describe("other")["state"].Should().Be("none");
         companies("other").Should().BeEmpty();
@@ -407,6 +509,9 @@ public sealed class CompanyDataTests : IDisposable
         CompanyLogos.Read(CompanyLogos.Write(logos)).Should().BeEquivalentTo(logos);
         ((Action)(() => CompanyLogos.Read([1, 2, 3]))).Should().Throw<InvalidDataException>();
         ((Action)(() => CompanyLogos.Read(CompanyLogos.Write(logos).Take(20).ToArray()))).Should().Throw<InvalidDataException>();
+        var huge = CompanyLogos.Write(new Dictionary<string, byte[]> { ["a"] = [1] });
+        BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(huge, 15); // the PNG's length
+        ((Action)(() => CompanyLogos.Read(huge))).Should().Throw<InvalidDataException>();
 
         var set = new CompanySet { Game = "ets2", BuiltAt = "2026-12-18T10:00:00Z", Mod = new() { Package = "p", Path = "x", FileStamp = "1:2" } };
         set.Companies.Add(new CompanySetCompany { Token = "t", Logo = true });

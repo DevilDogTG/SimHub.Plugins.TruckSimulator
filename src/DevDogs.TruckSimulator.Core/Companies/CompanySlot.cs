@@ -32,11 +32,11 @@ public static class CompanySlot
     /// <c>game</c> when the mods change nothing), <c>mods</c> (<c>string[]</c>, the mods that change companies, load
     /// order, lowest priority first) and, when there is one, <c>problem</c> (string).</item>
     /// <item><c>companies</c>: <c>Func&lt;string, IReadOnlyList&lt;IDictionary&lt;string, object&gt;&gt;&gt;</c>: one
-    /// entry per company the active mods rename, add or bring a logo for: <c>token</c> (string), <c>name</c> (string;
-    /// absent when the mods only bring its logo), <c>added</c> (bool: the game has no such company) and <c>logo</c>
-    /// (bool).</item>
+    /// entry per company the active mods define, add or bring a logo for: <c>token</c> (string), <c>name</c> (string,
+    /// the name to show, which may be the game's when the top mod that defines the company keeps it; absent when the
+    /// mods only bring its logo), <c>added</c> (bool: the game has no such company) and <c>logo</c> (bool).</item>
     /// <item><c>logo</c>: <c>Func&lt;string, string, byte[]?&gt;</c> (game, token): the logo the mods bring, as a PNG
-    /// (8-bit RGBA, the game's size, usually 128 x 32), or null.</item>
+    /// (8-bit RGBA, the game's size, usually 128 x 32; a copy the caller may keep), or null.</item>
     /// </list>
     /// Only what the mods change: the game's own names and logos are not in it. Null arguments throw
     /// <see cref="ArgumentNullException"/>.
@@ -63,9 +63,9 @@ public static class CompanySlot
             ["version"] = version,
             ["describe"] = new Func<string, IDictionary<string, object>>(game => Describe(data, RadarSlot.Game(game, nameof(game)))),
             ["companies"] = new Func<string, IReadOnlyList<IDictionary<string, object>>>(game => Companies(data, RadarSlot.Game(game, nameof(game)))),
-            ["logo"] = new Func<string, string, byte[]?>((game, token) => data.Logo(
+            ["logo"] = new Func<string, string, byte[]?>((game, token) => (byte[]?)data.Logo(
                 RadarSlot.Game(game, nameof(game)),
-                token ?? throw new ArgumentNullException(nameof(token)))),
+                token ?? throw new ArgumentNullException(nameof(token)))?.Clone()),
         });
     }
 

@@ -25,7 +25,8 @@ Facts it rests on (checked 2026-12-18): `profile.sii`'s `active_mods` is the gam
 mounted first (the bottom of Mod Manager), and a later mount hides the same path in an earlier one (fixed in 1.15.0).
 Navigation Dash builds World 1.8.1 in 0.58 s inside SimHub's process (270 companies, 262 logos; 40-60 MB managed
 while building). On the owner's ETS2 this plugin builds DriveDogs: World 2.0.2 in 0.4 s with names identical to
-Navigation Dash's set and all 262 logos pixel-identical.
+Navigation Dash's set and all 262 logos pixel-identical; ATS World 2.0.0 the same (172 names, 209 logos); Real
+European Companies Reloaded 1.50 gives 167 renamed and 216 logos, as Navigation Dash's builder counted it.
 
 ## Options Considered
 ### What is stored: one set per mod, or one per combination of mods
@@ -50,8 +51,12 @@ Navigation Dash's set and all 262 logos pixel-identical.
   The logos are written first, the set last.
 - **Build (Core `Companies/CompanySetBuilder`):** the game's HashFS v2 archives (every `*.scs` of the game folder, by
   name) are mounted once per check and read for the game's names; each mod is mounted on top, read, and taken off.
-  Names come from the units in the mod's own company files (`def/company*.sii`, `def/company/*.sui|sii`), read after
-  the game's; a `@@key@@` from the mod's English texts, then the game's; a name equal to the game's is no change. A logo
+  Names are the companies the game loads, read as the game reads them, once for the game alone and once with the mod
+  on top: `def/company.sii` first, then the suffixed `def/company.<suffix>.sii` (DLC, mods) by name, their own
+  `company_permanent` units and the files they `@include` (relative or absolute), each from the archive that wins for
+  it. A `.sui` no definition file includes is left out, as the game leaves it (Real European Companies Reloaded 1.50
+  ships 38 such files, for DLC file names the game no longer uses and for removed companies). A `@@key@@` comes from
+  the mod's English texts, then the game's; a name equal to the game's is no change. A logo
   is the mod's when it has the logo's `.mat` (`material/ui/company/small/<token>.mat`) or the texture the game's `.mat`
   names. Textures: HashFS v2 image entries, `.tobj` -> `.dds` elsewhere; BC1-BC3, BC7, BGRA/RGBA, R8/R8G8; PNG
   written by our own code (copied from Navigation Dash's GameFiles; BC7 tables as in DirectXTex, MIT).

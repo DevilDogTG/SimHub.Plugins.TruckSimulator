@@ -4,7 +4,8 @@
 **Status:** accepted
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0012 (the radar data builder also builds the company depot list)
-**Amended:** 2026-12-18 (every job's status from the game's signals; the end flags flip and stay set)
+**Amended:** 2026-12-18 (every job's status from the game's signals; the end flags flip and stay set); 1.16.0 by ADR-0015
+(special transport's company names from the company data)
 
 ## Context
 The plugin's job properties came from SimHub's `JobValues` only: `Job.InProgress` was `SpecialEventsValues.OnJob`,
@@ -124,6 +125,9 @@ library is the place for it later.
   being written), and read again only when the mod list or a mod's file changed (a profile with 11 mods: 72 ms).
   Files are opened without blocking the game's or Steam's writes; a damaged mod leaves out only its own names. The
   archive readers live in Core, as the updater installs only the files it knows.
+  **Amended 1.16.0 (ADR-0015):** the names come from the company data built from the active mods (one set per mod,
+  merged in load order, checked every 5 s while a game runs and when a special transport starts); the per-mod read
+  above (`ModCompanyNameSource`) is gone. The rule is the same: the mod highest in Mod Manager wins.
 - **Depot list:** company items (map item type 6) of the sectors' `.base` files, found by company token and checked
   against the item header, at their node; names from the `company_permanent` units of `def/company*`. The radar data
   builder writes `depots.csv` (`company,city,x,z,name`) beside `camera_db.csv` in the same build folder, so a build

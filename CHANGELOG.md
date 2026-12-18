@@ -2,6 +2,21 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Company data from the mods active in your loaded profile (docs/adr/ADR-0015): the company names and logos mods such
+  as DriveDogs: World or Real Companies give, as the game shows them (the mod higher in Mod Manager wins). Read
+  automatically while the game runs, about a second for a mod not seen before, and kept per mod in
+  `%LOCALAPPDATA%\DevDogs\TruckSimulator\companies`.
+- A **Company data** card in the Settings tab's Data builder section: per game, the mods read on this PC, whether each
+  is in use, not in use or no longer found, with **Delete** and **Delete unused**. No build button.
+- Navigation Dash can read the company data, names and logos, through the slot `DevDogs.TruckSimulator.Companies.v1`.
+
+### Changed
+- Special transport's company names come from the company data (same rule as 1.15.0: the mod higher in Mod Manager
+  wins).
+
 ## [1.15.0] - 2026-12-18
 
 ### Added

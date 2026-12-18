@@ -27,7 +27,8 @@ public sealed class CompanyDataTests : IDisposable
             Path.Combine(GameFolder, "base.scs"),
             new Dictionary<string, (byte[] Data, bool Zlib)>
             {
-                ["def/company.sii"] = (Bytes("SiiNunit\n{\n@include \"company/tree_et.sui\"\n}\n"), true),
+                ["def/company.sii"] = (Bytes("SiiNunit\n{\n@include \"company/tree_et.sui\"\n@include \"company/posped.sui\"\n}\n"), true),
+                ["def/company.dlc_it.sii"] = (Bytes("SiiNunit\n{\n@include \"/def/company/aport.sui\"\n}\n"), true),
                 ["def/company/tree_et.sui"] = (Bytes(Company("tree_et", "Tree-ET")), true),
                 ["def/company/posped.sui"] = (Bytes(Company("posped", "Posped")), true),
                 ["def/company/aport.sui"] = (Bytes(Company("aport", "Airport")), true),
@@ -130,6 +131,26 @@ public sealed class CompanyDataTests : IDisposable
         Pixels(data.Logo(TruckGame.Ets2, "tree_et")!).Should().Equal(200, 1, 1, 255);
         Pixels(data.Logo(TruckGame.Ets2, "aport")!).Should().Equal(70, 60, 50, 128);
         data.Logo(TruckGame.Ets2, "posped").Should().BeNull("the game's own logos are not in the data");
+    }
+
+    [Fact]
+    public void Refresh_OnlyIncludedFilesCount_AsTheGameLoadsThem()
+    {
+        // A .sui no definition file includes is not loaded by the game (a mod's file for a DLC file name the game no
+        // longer uses); a mod's own definition file brings its includes.
+        Zip(
+            Mod("real"),
+            ("def/company/posped.dlc_north.sui", Company("posped", "Not loaded")),
+            ("def/company/gone_ru.sui", Company("gone_ru", "Not loaded either")),
+            ("def/company.real.sii", "SiiNunit\n{\n@include \"company/real_new.sui\"\n}\n"),
+            ("def/company/real_new.sui", Company("real_new", "Real New")),
+            ("def/company/aport.sui", Company("aport", "Chicago Airport")));
+        Profile("real|Real");
+        var data = Data();
+        Refresh(data);
+
+        data.View(TruckGame.Ets2).Names.Should().Equal(new Dictionary<string, string> { ["aport"] = "Chicago Airport", ["real_new"] = "Real New" });
+        data.View(TruckGame.Ets2).Companies.Single(c => c.Token == "real_new").Added.Should().BeTrue();
     }
 
     [Fact]

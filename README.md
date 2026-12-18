@@ -74,7 +74,8 @@ Open **Truck Simulator** in SimHub's left menu:
     automatic high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA, also metric
     or imperial dashboard units), and the speed-camera radar's alert distance, cone angle and "only cameras facing my
     direction" filter.
-  - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)).
+  - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)) and
+    the company data from your active mods (see [Company data from your mods](#company-data-from-your-mods)).
   - **Updates:** the update check and channel, for this plugin and for each add-on, and the Trucker Information
     dashboard's install and updates (see [Updates](#updates)).
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
@@ -208,7 +209,23 @@ that is not in your Steam libraries can be picked by its folder. Design:
 The same build also lists your game's company depots, which name a special transport's companies (`Job.Source.Company`
 and `Job.Destination.Company`); without a build, the depot list that comes with the plugin is used. A mod your profile
 has active that renames companies (for example to real brands) names them, as in the game
-([ADR-0014](docs/adr/ADR-0014-one-job-model-for-every-job-kind.md)).
+([ADR-0014](docs/adr/ADR-0014-one-job-model-for-every-job-kind.md)), from the
+[company data](#company-data-from-your-mods).
+
+#### Company data from your mods
+
+Mods such as DriveDogs: World or Real Companies rename the game's companies and bring their logos. The plugin reads
+the mods active in your loaded profile and keeps what each one changes, as the game shows it: when two mods change the
+same company, the one higher in Mod Manager wins. Nothing to set up and no button to press: while the game runs, the
+plugin checks the profile every few seconds, and a mod it has not seen (or a new version of it) takes about a second
+to read. Special transport jobs name their companies with it, and Navigation Dash shows these names and logos on its
+map from its version that no longer builds company data itself.
+
+The **Company data** card in the **Data builder** section lists what was built on this PC, per game: each mod with the
+companies it renames or adds, its logos, and whether it is **In use** in the loaded profile, **Not in use**, or **Mod
+not found** (an older version you removed). **Delete** one, or **Delete unused** for all that are not in use; a mod
+still active is simply read again. The data is in `%LOCALAPPDATA%\DevDogs\TruckSimulator\companies`. Design:
+[ADR-0015](docs/adr/ADR-0015-company-data-from-the-profiles-active-mods.md).
 
 | Property | Type | Meaning |
 |---|---|---|

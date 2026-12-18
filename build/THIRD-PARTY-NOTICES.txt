@@ -1,8 +1,10 @@
 Third-party notices for reading the game files
-(the radar data builder and tools/DevDogs.TruckSimulator.DataTools, through src/DevDogs.TruckSimulator.GameData).
+(the plugin's company data, the radar data builder and tools/DevDogs.TruckSimulator.DataTools, through
+src/DevDogs.TruckSimulator.Core and src/DevDogs.TruckSimulator.GameData).
 
-The radar camera list is read from the game's own files by this project's own C# code (docs/adr/ADR-0012). No game
-data is shipped apart from the embedded camera lists. The works below were used as follows:
+The radar camera list and the company data are read from the game's and the player's mods' own files by this
+project's own C# code (docs/adr/ADR-0012, docs/adr/ADR-0015). No game data is shipped apart from the embedded camera
+and depot lists. The works below were used as follows:
 
 ts-map             Format notes for SCS archives and map sectors. No code copied.
                    MIT License, Copyright (c) 2017 Dario Wouters. https://github.com/dariowouters/ts-map
@@ -14,6 +16,11 @@ GDeflate           The decoder for HashFS v2 GDeflate data was written from the 
                    draft-uralsky-gdeflate-00) and the documented behaviour of the reference decoders: NVIDIA's
                    libdeflate fork (MIT / Apache-2.0) and Microsoft DirectStorage (Apache-2.0). No code copied.
                    https://datatracker.ietf.org/doc/draft-uralsky-gdeflate/  https://github.com/microsoft/DirectStorage
+
+BC7                The BC7 texture decoder (company logos) was written from Microsoft's "BC7 Format" and "BC7 Format
+                   Mode Reference" (Microsoft Learn); its partition and anchor tables are the format's fixed data, as
+                   in Microsoft's DirectXTex. MIT License, Copyright (c) Microsoft Corporation.
+                   https://github.com/microsoft/DirectXTex
 
 .NET app host     DevDogs.TruckSimulator.DataBuilder.exe is the .NET app host (apphost) with the builder bundled in
                    it, as the .NET SDK publishes a single-file, framework-dependent program.

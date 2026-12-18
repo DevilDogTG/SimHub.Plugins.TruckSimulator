@@ -1,0 +1,96 @@
+# ADR-0015: Company data from the profile's active mods, shared with Navigation Dash
+
+**Date:** 2026-12-18
+**Status:** accepted
+**Deciders:** DevilDogTG (maintainer)
+**Amends:** ADR-0014 (special transport's company names come from this data)
+
+## Context
+Company mods (DriveDogs: World, Real European Companies Reloaded, Real Companies for ATS) rename the game's companies
+and bring real logos. Two places showed company names:
+
+- **Navigation Dash** (from 1.9.0) built a *company set* from **one mod the player picked** on its settings page:
+  the mod mounted over the game, keeping what it changes (`company-set.json` + `logos.bin` under
+  `%LOCALAPPDATA%\DevDogs\NavigationDash\companies`), with a Build / Delete button per mod, a picker per game, and
+  warnings when the picked mod was not the one active in the game.
+- **This plugin** (1.15.0) read the loaded profile's **active mods** automatically for special transport's names
+  (`profile.sii` `active_mods`, local and Workshop), names only, no logos, no store.
+
+Navigation Dash always requires this plugin. The owner decided (2026-12-17/18) that company data moves here, follows
+the active mods with no picker and no Build button, stays as a list the player can clean, and is shared with Navigation
+Dash; no backward compatibility is kept for Navigation Dash's own sets. Map data stays in Navigation Dash. Trucker
+Information shows text only.
+
+Facts it rests on (checked 2026-12-18): `profile.sii`'s `active_mods` is the game's load order, `active_mods[0]`
+mounted first (the bottom of Mod Manager), and a later mount hides the same path in an earlier one (fixed in 1.15.0).
+Navigation Dash builds World 1.8.1 in 0.58 s inside SimHub's process (270 companies, 262 logos; 40-60 MB managed
+while building). On the owner's ETS2 this plugin builds DriveDogs: World 2.0.2 in 0.4 s with names identical to
+Navigation Dash's set and all 262 logos pixel-identical.
+
+## Options Considered
+### What is stored: one set per mod, or one per combination of mods
+- **Per mod** (chosen): each mod built over the game alone; the active mods' sets merged in load order. The player
+  sees and deletes one row per mod; a mod's set is not rebuilt when another mod changes. It differs from the game only
+  when one mod points into another (a `@@key@@` only another mod's texts define, a `.mat` naming another mod's
+  texture).
+- **Per combination:** exact in every case, but an entry is a set of mods (hard to read in a list) and is rebuilt
+  whenever any company mod changes.
+
+### How Navigation Dash gets it
+- **AppDomain slot** (chosen), like `DevDogs.TruckSimulator.Radar.v1` (ADR-0012): BCL types only, no assembly
+  reference either way, a breaking change gets a new name.
+- **Files in this plugin's store:** the format becomes a contract and Navigation Dash would merge the sets itself.
+- **SimHub properties:** cannot carry logos.
+- **A shared library:** none exists (ADR-0014's option C).
+
+## Decision
+- **Store:** `%LOCALAPPDATA%\DevDogs\TruckSimulator\companies\<ets2|ats>\<package>\` with `company-set.json` (format
+  1: game, game version, built at / with; the mod: package, display name, version, author, Workshop id, path, file
+  stamp; companies: token, name when the mod renames or adds it, added, logo) and `logos.bin` (`DDCL`, PNG by token).
+  The logos are written first, the set last.
+- **Build (Core `Companies/CompanySetBuilder`):** the game's HashFS v2 archives (every `*.scs` of the game folder, by
+  name) are mounted once per check and read for the game's names; each mod is mounted on top, read, and taken off.
+  Names come from the units in the mod's own company files (`def/company*.sii`, `def/company/*.sui|sii`), read after
+  the game's; a `@@key@@` from the mod's English texts, then the game's; a name equal to the game's is no change. A logo
+  is the mod's when it has the logo's `.mat` (`material/ui/company/small/<token>.mat`) or the texture the game's `.mat`
+  names. Textures: HashFS v2 image entries, `.tobj` -> `.dds` elsewhere; BC1-BC3, BC7, BGRA/RGBA, R8/R8G8; PNG
+  written by our own code (copied from Navigation Dash's GameFiles; BC7 tables as in DirectXTex, MIT).
+- **When:** the plugin checks the running game's profile every 5 s off SimHub's threads (and when a special transport
+  starts). A check reads `profile.sii` and the active mods' file stamps (size and time; a folder package its own
+  time); when nothing changed since the last check and nothing failed then, it stops there. Otherwise each active mod
+  with company files (or company logos) uses its stored set when fresh, else gets one built: missing, the file stamp
+  changed, the Workshop package changed (another path), the game's minor version changed, or an older format. One check
+  at a time per game; a mod that cannot be read is left out and tried again on the next check.
+- **Merge (`CompanyData`):** the active mods' sets in load order, lowest first: for each company the name of the
+  highest mod that names it and the logo of the highest mod that brings one. A stamp (16 hex digits from the sets and
+  the merged content; `game` when the mods change nothing) changes whenever the merged data changes.
+- **List (Settings tab, Data builder section, "Company data"):** per game, the stored sets with **In use**, **Not in
+  use**, **Mod not found** (its file is gone) or **Not checked yet** (no profile of that game seen this session);
+  **Delete** per set and **Delete unused** (Not in use and Mod not found only). No Build button. A deleted set the
+  profile still uses is built again on the next check.
+- **Slot `DevDogs.TruckSimulator.Companies.v1`** (Core `Companies/CompanySlot`), set in `Init` and cleared in `End`
+  only while it holds this instance's entry. Game ids `ets2` / `ats` in any case; another id is no game.
+  - `version`: string, this plugin's version.
+  - `describe`: `Func<string, IDictionary<string, object>>`: `state` (`ready`, `building` or `none`), `stamp`
+    (string), `mods` (`string[]`, the mods that change companies, lowest priority first) and `problem` (string, only
+    when there is one).
+  - `companies`: `Func<string, IReadOnlyList<IDictionary<string, object>>>`: per company the mods change: `token`,
+    `name` (absent when the mods only bring its logo), `added` (bool: the game has no such company), `logo` (bool).
+  - `logo`: `Func<string, string, byte[]?>` (game, token): the PNG (8-bit RGBA, the game's size), or null.
+  - Only what the mods change: Navigation Dash keeps the game's own names and logos from its map data.
+- **Special transport** (ADR-0014): names from the merged data in place of 1.15.0's per-mod read (`ModCompanyNameSource`
+  removed).
+- **Packaging:** everything is in `DevDogs.TruckSimulator.Core.dll`; the update's allowed files do not change.
+
+## Consequences
+**Easier:** one source of company names for every dashboard and Navigation Dash, as the game shows them, with no
+picker, no Build button and no mismatch warnings; profiles with different mods follow by themselves; logos for
+Navigation Dash without its own builder.
+**Harder:** the archive and texture readers are copies of Navigation Dash's, which keeps its own for map data (noted in
+both repositories until a shared library exists); the data exists only after this plugin saw the game's profile in
+this SimHub session (state `none` before), so Navigation Dash shows the game's names until then; a mod rebuilt while
+the game runs is read before the game loads it.
+**Not covered:** one mod pointing into another (above); names in languages other than English; a folder package's
+inner changes (its stamp is the folder's own time); map mods' depots.
+**To check:** in SimHub with the game: the card, a build when a mod is activated, Delete of a set in use, Delete
+unused; two company mods active together in both orders (World and Real European Companies Reloaded); ATS.

@@ -236,7 +236,9 @@ public sealed class CompanyData
     private readonly string _documents;
     private readonly object _gate = new();
     private readonly Dictionary<TruckGame, CompanyView> _views = [];
-    private readonly Dictionary<TruckGame, (string Inputs, bool Retry, int Generation)> _checked = [];
+    private readonly Func<DateTime> _clock;
+    private readonly Dictionary<TruckGame, (string Inputs, DateTime? RetryAt, int Generation)> _checked = [];
+    private readonly Dictionary<string, (string Stamp, DateTime RetryAt, string Problem)> _failed = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TruckGame, int> _generation = [];
     private readonly Dictionary<string, (string Stamp, bool Changes)> _content = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<TruckGame, string> _failures = [];
@@ -249,17 +251,24 @@ public sealed class CompanyData
     /// <param name="builtWith">What builds the sets (<c>DevDogs.TruckSimulator 1.16.0</c>).</param>
     /// <param name="log">Writes a line to SimHub's log: what changed, what was built, what failed.</param>
     /// <param name="documents">The user's Documents folder; the system's when <see langword="null"/>.</param>
+    /// <param name="clock">The time (UTC), for trying a failed mod again; the system's when <see langword="null"/>.</param>
     public CompanyData(
         CompanyStore store,
         string builtWith,
         Action<string> log,
-        string? documents = null)
+        string? documents = null,
+        Func<DateTime>? clock = null)
     {
+        _clock = clock ?? (() => DateTime.UtcNow);
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _builtWith = builtWith ?? "";
         _log = log ?? (_ => { });
         _documents = documents ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
     }
+
+    /// <summary>Gets how long a mod that could not be read or built waits before it is tried again, unless its file
+    /// changes first.</summary>
+    public static TimeSpan RetryAfter { get; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
     /// Raised when a game's data or its stored sets change (on the thread that changed them).
@@ -294,7 +303,9 @@ public sealed class CompanyData
 
     /// <summary>
     /// Follows the loaded profile: reads its active mods, builds the sets that are missing or out of date, and merges
-    /// them. Does nothing when nothing changed since the last check (and nothing failed then). Never throws.
+    /// them. Does nothing when nothing changed since the last check (the profile's mods, their files, the game's
+    /// version), except trying again, after <see cref="RetryAfter"/>, a mod that could not be read or built. Never
+    /// throws.
     /// </summary>
     /// <param name="game">The game the profile belongs to.</param>
     /// <param name="profileFolder">The loaded profile's folder, or <see langword="null"/> when none is known.</param>
@@ -355,14 +366,14 @@ public sealed class CompanyData
                 var (set, bytes) = stored;
                 var status = inUse.Contains(set.Mod.Package) ? CompanySetStatus.InUse
                     : !File.Exists(set.Mod.Path) && !Directory.Exists(set.Mod.Path) ? CompanySetStatus.ModNotFound
-                    : view.State == CompanyDataState.None ? CompanySetStatus.Unknown
+                    : view.State != CompanyDataState.Ready ? CompanySetStatus.Unknown // a set built now may be in use
                     : CompanySetStatus.NotInUse;
                 return new CompanySetEntry(
                     set.Mod.Package,
                     set.Mod.DisplayName is { Length: > 0 } name ? name : set.Mod.Package,
                     set.Mod.Version,
                     set.Mod.WorkshopId is not null,
-                    set.Companies.Count(c => c.Name is not null && !c.Added),
+                    set.Companies.Count(c => c.Renamed && !c.Added),
                     set.Companies.Count(c => c.Added),
                     set.Companies.Count(c => c.Logo),
                     DateTime.TryParse(set.BuiltAt, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var built) ? built : null,
@@ -508,17 +519,63 @@ public sealed class CompanyData
                 return (Mod: mod, Path: path, Problem: problem, Stamp: path is null ? "" : CompanyFiles.Stamp(path));
             })
             .ToList();
-        var inputs = profileFolder + "\n" + string.Join("\n", located.Select(m => $"{m.Mod.Package}>{m.Path}:{m.Stamp}"));
+        var inputs = profileFolder + "\n" + Version() + "\n" + string.Join("\n", located.Select(m => $"{m.Mod.Package}>{m.Path}:{m.Stamp}"));
+        var now = _clock();
         lock (_gate)
         {
-            if (_checked.TryGetValue(game, out var last) && last.Inputs == inputs && !last.Retry && last.Generation == generation)
+            if (_checked.TryGetValue(game, out var last) && last.Inputs == inputs && last.Generation == generation
+                && (last.RetryAt is null || now < last.RetryAt))
             {
                 return true;
             }
         }
 
+        var before = View(game);
+        var building = false;
+        try
+        {
+            return CheckMods(game, gameId, mods.Count, located, inputs, generation, now, Folder, Version, ref building);
+        }
+        catch
+        {
+            // Never leave the data marked as building.
+            if (building)
+            {
+                Publish(game, before, raise: true);
+            }
+
+            throw;
+        }
+    }
+
+    private bool CheckMods(
+        TruckGame game,
+        string gameId,
+        int modCount,
+        List<(ActiveMod Mod, string? Path, string? Problem, string Stamp)> located,
+        string inputs,
+        int generation,
+        DateTime now,
+        Func<string?> gameFolder,
+        Func<string?> gameVersion,
+        ref bool building)
+    {
         var problems = new List<string>();
-        var retry = false;
+        DateTime? retryAt = null;
+        void Failed(
+            string path,
+            string stamp,
+            string problem)
+        {
+            problems.Add(problem);
+            var at = now + RetryAfter;
+            retryAt = retryAt is { } earlier && earlier < at ? earlier : at;
+            lock (_gate)
+            {
+                _failed[path] = (stamp, at, problem);
+            }
+        }
+
         var used = new List<(string Label, CompanySet Set, Func<IReadOnlyDictionary<string, byte[]>> Logos)>();
         var built = new List<string>();
         GameCompanies? gameFiles = null;
@@ -537,15 +594,35 @@ public sealed class CompanyData
                     continue;
                 }
 
+                var package = mod.Package;
+                (string Stamp, DateTime RetryAt, string Problem) failed;
+                lock (_gate)
+                {
+                    _failed.TryGetValue(path, out failed);
+                }
+
+                if (failed.Problem is not null && failed.Stamp == stamp && now < failed.RetryAt)
+                {
+                    // Failed lately and unchanged: not opened again until it is due.
+                    problems.Add(failed.Problem);
+                    retryAt = retryAt is { } earlier && earlier < failed.RetryAt ? earlier : failed.RetryAt;
+                    if (_store.Read(game, package) is { } kept)
+                    {
+                        used.Add((Label(kept, mod), kept, () => _store.ReadLogos(game, package)));
+                    }
+
+                    continue;
+                }
+
                 bool changes;
                 try
                 {
                     changes = ChangesCompanies(path, stamp);
                 }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException)
+                catch (Exception ex)
                 {
-                    problems.Add($"{mod.Label} (not readable: {ex.Message})");
-                    retry = true;
+                    // Any failure of a damaged or protected archive is that mod's only.
+                    Failed(path, stamp, $"{mod.Label} (not readable: {ex.Message})");
                     continue;
                 }
 
@@ -554,18 +631,17 @@ public sealed class CompanyData
                     continue;
                 }
 
-                var package = mod.Package;
                 var stored = _store.Read(game, package);
-                if (stored is not null && Fresh(stored, path, stamp, Version()))
+                if (stored is not null && Fresh(stored, path, stamp, gameVersion()))
                 {
                     used.Add((Label(stored, mod), stored, () => _store.ReadLogos(game, package)));
                     continue;
                 }
 
-                if (Folder() is not { } gameFolderPath)
+                if (gameFolder() is not { } gameFolderPath)
                 {
-                    problems.Add($"{mod.Label} (not built: the game's folder is not known)");
-                    retry = true;
+                    problems.Add($"{mod.Label} (not built: the game's folder is not known; choose it on the Speed-camera lists card)");
+                    retryAt = now + RetryAfter;
                     if (stored is not null)
                     {
                         used.Add((Label(stored, mod), stored, () => _store.ReadLogos(game, package)));
@@ -574,6 +650,7 @@ public sealed class CompanyData
                     continue;
                 }
 
+                building = true;
                 Publish(game, View(game).AsBuilding(mod.Label), raise: true);
                 try
                 {
@@ -592,16 +669,19 @@ public sealed class CompanyData
                         FileStamp = stamp,
                     };
                     var warnings = new List<string>();
-                    var (set, logos) = CompanySetBuilder.Build(gameFiles, archive, description, gameId, Version(), _builtWith, warnings);
+                    var (set, logos) = CompanySetBuilder.Build(gameFiles, archive, description, gameId, gameVersion(), _builtWith, warnings);
                     _store.Write(game, set, logos);
                     used.Add((Label(set, mod), set, () => logos));
-                    built.Add($"{Label(set, mod)} in {clock.Elapsed.TotalSeconds:0.0} s ({set.Companies.Count(c => c.Name is not null && !c.Added)} renamed, {set.Companies.Count(c => c.Added)} added, {logos.Count} logos"
+                    built.Add($"{Label(set, mod)} in {clock.Elapsed.TotalSeconds:0.0} s ({set.Companies.Count(c => c.Renamed && !c.Added)} renamed, {set.Companies.Count(c => c.Added)} added, {logos.Count} logos"
                         + (warnings.Count > 0 ? $"; {warnings.Count} logos not read: {string.Join("; ", warnings.Take(3))}" : "") + ")");
+                    lock (_gate)
+                    {
+                        _failed.Remove(path);
+                    }
                 }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or EndOfStreamException)
+                catch (Exception ex)
                 {
-                    problems.Add($"{mod.Label} (not built: {ex.Message})");
-                    retry = true;
+                    Failed(path, stamp, $"{mod.Label} (not built: {ex.Message})");
                     if (stored is not null)
                     {
                         used.Add((Label(stored, mod), stored, () => _store.ReadLogos(game, package)));
@@ -620,18 +700,19 @@ public sealed class CompanyData
         {
             changed = !_views.TryGetValue(game, out var old) || old.Stamp != view.Stamp || old.Problem != view.Problem
                 || old.State != CompanyDataState.Ready || !old.Packages.SequenceEqual(view.Packages);
-            if (!_generation.TryGetValue(game, out var now) || now == generation)
+            if (!_generation.TryGetValue(game, out var current) || current == generation)
             {
-                _checked[game] = (inputs, retry, generation);
+                _checked[game] = (inputs, retryAt, generation);
             }
 
             _failures.Remove(game);
         }
 
+        building = false;
         Publish(game, view, raise: changed);
         if (changed || built.Count > 0)
         {
-            var line = new StringBuilder($"Company data ({gameId}): {mods.Count} active mods; ");
+            var line = new StringBuilder($"Company data ({gameId}): {modCount} active mods; ");
             line.Append(view.Mods.Count == 0
                 ? "none changes companies"
                 : string.Join(", ", used.Where(u => u.Set.Companies.Count > 0).Select(u => $"{u.Label} {u.Set.Companies.Count}")));

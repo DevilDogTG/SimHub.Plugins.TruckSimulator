@@ -133,6 +133,7 @@ internal sealed class CompanyDataCard
         private readonly Grid _rows = new() { Margin = new Thickness(0, 6, 0, 0) };
         private readonly SHButtonSecondary _deleteUnused = new() { Content = "Delete unused", MinWidth = 90, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
         private string _shown = "";
+        private string? _deleteProblem;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="GameBlock"/> class.
@@ -174,8 +175,9 @@ internal sealed class CompanyDataCard
                 _ when view.Mods.Count == 0 => "No active mod changes companies: the game's own names and logos show.",
                 _ => $"In use: {string.Join(", ", view.Mods)} ({view.Companies.Count} companies, {view.Companies.Count(c => c.Logo)} logos).",
             };
-            _notice.Text = view.Problem ?? "";
-            _notice.Visibility = view.Problem is null ? Visibility.Collapsed : Visibility.Visible;
+            var problem = string.Join(" ", new[] { _deleteProblem, view.Problem }.Where(p => p is not null));
+            _notice.Text = problem;
+            _notice.Visibility = problem.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
             IReadOnlyList<CompanySetEntry> entries;
             try
@@ -265,13 +267,12 @@ internal sealed class CompanyDataCard
             try
             {
                 delete();
-                _notice.Visibility = Visibility.Collapsed;
+                _deleteProblem = null;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                _notice.Text = $"Not deleted: {ex.Message}";
-                _notice.Visibility = Visibility.Visible;
-                return;
+                // Kept until the next Delete, so the page's refresh does not wipe it.
+                _deleteProblem = $"Not deleted: {ex.Message}";
             }
 
             _shown = "";

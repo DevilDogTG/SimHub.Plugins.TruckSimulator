@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.16.0] - 2026-12-18
 
 ### Added
 - Company data from the mods active in your loaded profile (docs/adr/ADR-0015): the company names and logos mods such
@@ -17,7 +17,8 @@ All notable changes to this project. Versions follow [semantic versioning](https
 
 ### Changed
 - Special transport's company names come from the company data (same rule as 1.15.0: the mod higher in Mod Manager
-  wins).
+  wins). It needs the game's folder: a game outside your Steam libraries needs its folder chosen on the Speed-camera
+  lists card.
 
 ## [1.15.0] - 2026-12-18
 

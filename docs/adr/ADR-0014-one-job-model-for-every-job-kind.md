@@ -117,7 +117,9 @@ library is the place for it later.
   `active_mods`; a local mod is `Documents\<game>\mod\<package>.scs|.zip`, a Workshop item the package its
   `versions.sii` names for the game's version; HashFS v1 or v2, zip or folder. Each mod's `company_permanent` units
   (`def/company*.sii`, `def/company/*.sui`) name companies; a `@@key@@` name comes from the same mod's English texts,
-  else it is left out. `active_mods[0]`, the top of the game's list, is read last, so it wins. The names are read in
+  else it is left out. `active_mods` is the game's load order: `active_mods[0]` is mounted first (the bottom of Mod
+  Manager's list) and each later mod over it, so the names are read in that order and the last active mod (the top
+  of the list) wins, as in the game (1.15.0-dev.2 and dev.3 had it reversed). The names are read in
   the background when a special transport job starts, every 5 s until a read succeeds (no profile known yet, a file
   being written), and read again only when the mod list or a mod's file changed (a profile with 11 mods: 72 ms).
   Files are opened without blocking the game's or Steam's writes; a damaged mod leaves out only its own names. The

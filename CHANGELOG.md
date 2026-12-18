@@ -11,7 +11,9 @@ All notable changes to this project. Versions follow [semantic versioning](https
   `%LOCALAPPDATA%\DevDogs\TruckSimulator\companies`.
 - A **Company data** card in the Settings tab's Data builder section: per game, the mods read on this PC, whether each
   is in use, not in use or no longer found, with **Delete** and **Delete unused**. No build button.
-- Navigation Dash can read the company data, names and logos, through the slot `DevDogs.TruckSimulator.Companies.v1`.
+- Navigation Dash can read the company data, names and logos, through the slot `DevDogs.TruckSimulator.Companies.v1`;
+  its Simulator tab can also pick company mods (any installed one, used in the game or not) without changing what the
+  real dash shows.
 
 ### Changed
 - Special transport's company names come from the company data (same rule as 1.15.0: the mod higher in Mod Manager

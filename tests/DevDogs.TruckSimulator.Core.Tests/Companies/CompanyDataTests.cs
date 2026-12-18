@@ -556,6 +556,72 @@ public sealed class CompanyDataTests : IDisposable
     }
 
     [Fact]
+    public void InstalledMods_OnlyCompanyMods_NamedByManifestOrGameLog()
+    {
+        Zip(Mod("drivedog_world_v2.0.2"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")), ("manifest.sii", Manifest("DriveDogs: World", "2.0.2")));
+        Zip(Mod("sounds"), ("sound/engine.bank", "x"));
+        Zip(Path.Combine(ModFolder, "logos_only.zip"), ("material/ui/company/small/tree_et.mat", Material("x.tobj")));
+        File.WriteAllText(Mod("broken"), "not an archive");
+        var item = Path.Combine(WorkshopFolder, "2111056511");
+        Directory.CreateDirectory(item);
+        File.WriteAllText(Path.Combine(item, "versions.sii"), "SiiNunit\n{\npackage_version_info : .universal\n{\n\tpackage_name: \"universal\"\n}\n}\n");
+        Zip(Path.Combine(item, "universal.zip"), ("def/company/posped.sui", Company("posped", "UPS")));
+        File.WriteAllText(
+            Path.Combine(Documents, "Euro Truck Simulator 2", "game.log.txt"),
+            "00:01:13.662 : [mods] Active workshop mod ID 2111056511 (name: Real European Companies Reloaded, version: 1.50, author: Someone)\n");
+        var data = Data();
+
+        var mods = data.InstalledMods(TruckGame.Ets2, () => GameFolder, () => Version);
+
+        mods.Should().Equal(
+            new InstalledMod(Mod("drivedog_world_v2.0.2"), "drivedog_world_v2.0.2", "DriveDogs: World", "2.0.2", false),
+            new InstalledMod(Path.Combine(ModFolder, "logos_only.zip"), "logos_only", "logos_only", null, false),
+            new InstalledMod(item, "mod_workshop_package.000000007DD42A7F", "Real European Companies Reloaded", "1.50", true));
+        data.InstalledMods(TruckGame.Unknown, () => GameFolder, () => Version).Should().BeEmpty();
+        data.List(TruckGame.Ets2).Should().BeEmpty("listing builds nothing");
+    }
+
+    [Fact]
+    public void Slot_Simulate_BuildsTheSimulatorsDataOnly_FromThePickedMods()
+    {
+        Zip(Mod("world"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")), ("manifest.sii", Manifest("DriveDogs: World", "2.0.2")));
+        Zip(Mod("real"), ("def/company/tree_et.sui", Company("tree_et", "Stora Enso")), ("def/company/posped.sui", Company("posped", "UPS")));
+        var profile = Data();
+        var simulator = Data();
+        var entry = CompanySlot.Create("1.16.0-dev.3", profile, simulator, _ => GameFolder, _ => Version);
+        var modsOf = (Func<string, IReadOnlyList<IDictionary<string, object>>>)entry["mods"];
+        var simulate = (Func<string, IReadOnlyList<string>, IDictionary<string, object>>)entry["simulate"];
+
+        var offered = modsOf("ETS2");
+        offered.Select(m => m["name"]).Should().Equal("DriveDogs: World", "real");
+        offered[0]["version"].Should().Be("2.0.2");
+        offered[1].Should().NotContainKey("version");
+        offered[0]["workshop"].Should().Be(false);
+
+        // Mod Manager shows the top mod first; simulate takes the lowest first.
+        var simulated = simulate("ets2", [(string)offered[1]["mod"], (string)offered[0]["mod"]]);
+        var describe = (Func<string, IDictionary<string, object>>)simulated["describe"];
+        var companies = (Func<string, IReadOnlyList<IDictionary<string, object>>>)simulated["companies"];
+        describe("ets2")["state"].Should().Be("ready");
+        companies("ets2").Single(c => (string)c["token"] == "tree_et")["name"].Should().Be("Binderholz");
+        companies("ets2").Single(c => (string)c["token"] == "posped")["name"].Should().Be("UPS");
+        simulated.Should().NotContainKey("simulate").And.NotContainKey("version");
+
+        ((Func<string, IDictionary<string, object>>)entry["describe"])("ets2")["state"].Should().Be("none", "the profile's data does not change");
+        profile.List(TruckGame.Ets2).Select(e => (e.Package, e.Status)).Should().BeEquivalentTo(new[]
+        {
+            ("real", CompanySetStatus.Unknown),
+            ("world", CompanySetStatus.Unknown),
+        }, "the simulator's sets are kept in the same store");
+
+        simulate("ets2", []).Should().BeSameAs(simulated);
+        describe("ets2")["stamp"].Should().Be("game", "no mods picked: the game's own companies");
+        simulate("other", ["world"]).Should().BeSameAs(simulated);
+        ((Action)(() => simulate("ets2", null!))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => CompanySlot.Create("x", profile, null!, _ => null, _ => null))).Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void ProfileCompanyNames_ReadsTheProfileItIsGiven()
     {
         Zip(Mod("world"), ("def/company/tree_et.sui", Company("tree_et", "Binderholz")));

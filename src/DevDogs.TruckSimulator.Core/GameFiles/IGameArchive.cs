@@ -44,6 +44,24 @@ internal interface IGameArchive : IDisposable
     /// <param name="path">The folder's path.</param>
     /// <returns>The file names, or <see langword="null"/> when the archive has no listing for that folder.</returns>
     IReadOnlyList<string>? ListFiles(string path);
+
+    /// <summary>
+    /// Whether the archive has a texture (<c>.tobj</c>). HashFS v2 stores a texture as an image entry, not as a file;
+    /// other archives hold a <c>.tobj</c> file (docs/adr/ADR-0015).
+    /// </summary>
+    /// <param name="tobjPath">The <c>.tobj</c>'s path.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    bool TextureExists(string tobjPath);
+
+    /// <summary>
+    /// Reads the texture a <c>.tobj</c> names: from its image entry (HashFS v2) or from the <c>.dds</c> the
+    /// <c>.tobj</c> file names, in the same archive.
+    /// </summary>
+    /// <param name="tobjPath">The <c>.tobj</c>'s path.</param>
+    /// <returns>Mip 0, or <see langword="null"/> when the archive has no such texture.</returns>
+    /// <exception cref="System.IO.InvalidDataException">The texture is damaged.</exception>
+    /// <exception cref="NotSupportedException">A <c>.dds</c> format the reader does not know.</exception>
+    Texture? ReadTexture(string tobjPath);
 }
 
 /// <summary>

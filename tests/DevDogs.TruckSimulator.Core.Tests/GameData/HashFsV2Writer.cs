@@ -16,11 +16,18 @@ internal static class HashFsV2Writer
     /// <param name="path">The <c>.scs</c> file to write.</param>
     /// <param name="files">Each file's path, bytes and whether to zlib it.</param>
     /// <param name="salt">The salt written in front of each hashed path, 0 for none.</param>
-    public static void Write(string path, IReadOnlyDictionary<string, (byte[] Data, bool Zlib)> files, ushort salt = 0)
+    /// <param name="textures">Textures (<c>.tobj</c> entries): an image item (size, format) and mip 0 as the mip tail,
+    /// stored, rows packed (pitch alignment 1).</param>
+    public static void Write(
+        string path,
+        IReadOnlyDictionary<string, (byte[] Data, bool Zlib)> files,
+        ushort salt = 0,
+        IReadOnlyDictionary<string, (int Width, int Height, DxgiFormat Format, byte[] Pixels)>? textures = null)
     {
+        textures ??= new Dictionary<string, (int, int, DxgiFormat, byte[])>();
         // Folder listings: u32 count, a length byte per name, then the names; a sub-folder's name starts with '/'.
         var folders = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal) { [""] = new(StringComparer.Ordinal) };
-        foreach (var file in files.Keys)
+        foreach (var file in files.Keys.Concat(textures.Keys))
         {
             var parts = file.Split('/');
             var parent = "";
@@ -65,6 +72,29 @@ internal static class HashFsV2Writer
             entryTable.Write(BitConverter.GetBytes((ushort)0));
         }
 
+        foreach (var (texturePath, (width, height, format, pixels)) in textures)
+        {
+            Align(stream);
+            var offset = stream.Position;
+            stream.Write(pixels);
+
+            // Two item words (image, mip tail), then the image's two data words and the chunk's four.
+            var item = metadata.Count;
+            metadata.Add(((uint)HashFsV2Archive.TypeImage << 24) | (uint)(item + 2));
+            metadata.Add(((uint)HashFsV2Archive.TypeMipTail << 24) | (uint)(item + 4));
+            metadata.Add((uint)(((height - 1) << 16) | (width - 1)));
+            metadata.Add((uint)format << 4);
+            metadata.Add((uint)pixels.Length);
+            metadata.Add((uint)pixels.Length);
+            metadata.Add(0);
+            metadata.Add((uint)(offset / 16));
+
+            entryTable.Write(BitConverter.GetBytes(CityHash.Hash64(salt == 0 ? texturePath : salt + texturePath)));
+            entryTable.Write(BitConverter.GetBytes((uint)item));
+            entryTable.Write(BitConverter.GetBytes((ushort)2));
+            entryTable.Write(BitConverter.GetBytes((ushort)0));
+        }
+
         var entryBytes = Zlib(entryTable.ToArray());
         var entryOffset = stream.Position;
         stream.Write(entryBytes);
@@ -77,7 +107,7 @@ internal static class HashFsV2Writer
         header.Write(BitConverter.GetBytes((ushort)2));
         header.Write(BitConverter.GetBytes(salt));
         header.Write(Encoding.ASCII.GetBytes("CITY"));
-        header.Write(BitConverter.GetBytes((uint)entries.Count));
+        header.Write(BitConverter.GetBytes((uint)(entries.Count + textures.Count)));
         header.Write(BitConverter.GetBytes((uint)entryBytes.Length));
         header.Write(BitConverter.GetBytes((uint)metadata.Count));
         header.Write(BitConverter.GetBytes((uint)metadataBytes.Length));

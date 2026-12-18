@@ -151,8 +151,9 @@
 
               <styles:SHSection Title="DATA BUILDER" ShowSeparator="True" Expandable="True"
                                 IsExpanded="{Binding Settings.DataBuilderSectionExpanded, Mode=TwoWay}">
-                <!-- Radar data (docs/adr/ADR-0012): the camera list each game uses and building it from the game;
-                     filled by UI/RadarDataCard. -->
+                <!-- Radar data (docs/adr/ADR-0012): the camera list each game uses and building it from the game,
+                     filled by UI/RadarDataCard; company data from the active mods (docs/adr/ADR-0015), filled by
+                     UI/CompanyDataCard. -->
                 <StackPanel x:Name="RadarDataPanel" />
               </styles:SHSection>
 

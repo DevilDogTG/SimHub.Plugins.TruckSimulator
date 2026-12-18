@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DevDogs.TruckSimulator.Core;
 using DevDogs.TruckSimulator.Core.AddOns;
+using DevDogs.TruckSimulator.Core.Companies;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Jobs;
@@ -71,6 +73,16 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         RadarLists,
         line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line));
 
+    /// <summary>
+    /// Gets the company data built from the loaded profile's active mods (docs/adr/ADR-0015), shared like
+    /// <see cref="RadarLists"/>: SimHub makes a new plugin instance on a game switch, and the page and Navigation Dash's
+    /// slot read the same data.
+    /// </summary>
+    internal static CompanyData Companies { get; } = new(
+        new CompanyStore(CompanyStore.DefaultRoot),
+        "DevDogs.TruckSimulator " + InformationalVersion,
+        line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line));
+
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
     private readonly ProfileConfigWatcher _profileConfig = new();
@@ -83,7 +95,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private JobTracker _jobs = new(); // replaced in Init
     private bool _jobsFailed;
     private IDictionary<string, object>? _radarSlot;
-
+    private IDictionary<string, object>? _companySlot;
+    private ProfileCompanyNames? _companyNames;
+    private Timer? _companyTimer;
+    private volatile int _runningGame; // the TruckGame SimHub reports running, for the company check
     /// <summary>
     /// Gets or sets the SimHub plugin manager; assigned by SimHub before <see cref="Init"/> is called.
     /// </summary>
@@ -119,20 +134,20 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
 
         // Special transport's companies: the save's target and the truck at loading, matched to the depot list built
         // beside the radar's camera list, else the one that comes with the plugin, named as the profile's active mods
-        // name them (docs/adr/ADR-0014).
+        // name them (docs/adr/ADR-0014), from the company data (docs/adr/ADR-0015).
         var depots = new DepotLists(RadarLists.GameFolder, DepotList.LoadEmbedded);
         Action<string> jobLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
-        var modNames = new ModCompanyNameSource(
+        _companyNames = new ProfileCompanyNames(
+            Companies,
             () => _profileConfig.ProfileFolder,
             game => RadarEnvironment.GameFolder(Settings, game),
-            RadarEnvironment.GameVersion,
-            jobLog);
+            RadarEnvironment.GameVersion);
         _jobs = new JobTracker(
             new SpecialCompanyResolver(
                 depots.For,
                 () => _profileConfig.ProfileFolder,
                 jobLog,
-                modNames: modNames),
+                modNames: _companyNames),
             jobLog);
 
         // SimHub returns its storage path relative to its install folder; resolve it so the log and the
@@ -170,6 +185,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         _radarSlot = RadarSlot.Create(InformationalVersion, RadarLists, RadarBuilder, () => RadarEnvironment.Runtime() is not null);
         RadarSlot.Register(_radarSlot);
 
+        // Company data follows the running game's profile: checked every 5 s off SimHub's threads; a check with nothing
+        // changed reads profile.sii and the mods' file times only. Navigation Dash reads it through its slot.
+        _companySlot = CompanySlot.Create(InformationalVersion, Companies);
+        CompanySlot.Register(_companySlot);
+        _companyTimer = new Timer(_ => CheckCompanies(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5));
+
         SimHub.Logging.Current.Info($"DevDogs.TruckSimulator {InformationalVersion} loaded; recordings go to {_recordingsFolder}");
     }
 
@@ -184,7 +205,9 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         ref GameData data)
     {
         // The game first: the dashboard section reads the loaded profile's units.
-        _profileConfig.SetGame(data.GameRunning ? TruckGames.FromSimHubName(data.GameName) : TruckGame.Unknown);
+        var running = data.GameRunning ? TruckGames.FromSimHubName(data.GameName) : TruckGame.Unknown;
+        _profileConfig.SetGame(running);
+        _runningGame = (int)running;
         _dashboard.Update(_bridge);
 
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
@@ -240,9 +263,31 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     public void End(PluginManager pluginManager)
     {
         RadarSlot.Unregister(_radarSlot);
+        CompanySlot.Unregister(_companySlot);
+        _companyTimer?.Dispose();
         _recording.Recorder.Dispose();
         _profileConfig.Dispose();
         this.SaveCommonSettings(SettingsKey, Settings);
+    }
+
+    /// <summary>
+    /// Brings the running game's company data up to date (the timer's callback, on a pool thread). The data's own
+    /// guard skips a check while one runs; nothing may escape onto the pool.
+    /// </summary>
+    private void CheckCompanies()
+    {
+        try
+        {
+            var game = (TruckGame)_runningGame;
+            if (game is TruckGame.Ets2 or TruckGame.Ats)
+            {
+                _companyNames?.Refresh(game);
+            }
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: company data check failed: " + ex.Message);
+        }
     }
 
     /// <summary>
@@ -264,7 +309,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             SharedNavigationDashInstaller.Value,
             RadarLists,
             RadarBuilder,
-            SharedDashboardUpdater.Value));
+            SharedDashboardUpdater.Value,
+            Companies));
 
     /// <summary>
     /// Creates the shared Trucker Information updater and logs what it does.

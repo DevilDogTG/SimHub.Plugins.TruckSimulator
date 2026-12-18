@@ -9,7 +9,8 @@ namespace DevDogs.TruckSimulator.Core.GameFiles;
 
 /// <summary>
 /// A HashFS v2 archive: every <c>*.scs</c> of the base game and its DLC (ETS2 1.62, ATS 1.62). Moved from Navigation
-/// Dash's <c>GameFiles</c> (b3dac79, docs/adr/ADR-0012) without its texture reading; <see cref="ReadFileStart"/> added.
+/// Dash's <c>GameFiles</c> (b3dac79, docs/adr/ADR-0012) without its texture reading; <see cref="ReadFileStart"/> added;
+/// the texture reading copied in later for company logos (docs/adr/ADR-0015).
 /// Layout as read from the game's own archives (format notes: ts-map, build/THIRD-PARTY-NOTICES.txt):
 /// <list type="bullet">
 /// <item>Header: <c>"SCS#"</c>, version u16 = 2, salt u16, <c>"CITY"</c>, entry count u32, entry table size u32,
@@ -17,7 +18,8 @@ namespace DevDogs.TruckSimulator.Core.GameFiles;
 /// <item>Entry table (zlib): 16 bytes per entry: CityHash64 of the path u64, first metadata item u32, item count u16,
 /// flags u16.</item>
 /// <item>Metadata table (zlib): u32 words. An item word is <c>type &lt;&lt; 24 | index</c> of its data words. Chunk
-/// data (plain file 128, folder 129): <c>compression &lt;&lt; 28 | stored size</c>, size, a reserved word, offset / 16.</item>
+/// data (plain file 128, folder 129, texture mips 130-132): <c>compression &lt;&lt; 28 | stored size</c>, size, a
+/// reserved word, offset / 16. Texture image (1): two words, size and format.</item>
 /// </list>
 /// Compression 0 = stored, 1 = zlib, 3 = GDeflate tile stream.
 /// </summary>
@@ -28,6 +30,15 @@ internal sealed class HashFsV2Archive : IGameArchive
 
     /// <summary>The item type of a folder listing.</summary>
     internal const int TypeDirectory = 129;
+
+    /// <summary>The item type of a texture's image description (two words: size, format).</summary>
+    internal const int TypeImage = 1;
+
+    /// <summary>The item type of a texture's mip 0 chunk (large textures).</summary>
+    internal const int TypeMip0 = 130;
+
+    /// <summary>The item type of a texture's mip tail chunk (mip 0 first on small textures).</summary>
+    internal const int TypeMipTail = 132;
 
     private readonly FileStream _file;
     private readonly object _gate = new();
@@ -204,6 +215,47 @@ internal sealed class HashFsV2Archive : IGameArchive
         }
 
         return files;
+    }
+
+    /// <inheritdoc />
+    public bool TextureExists(string tobjPath) => Find(tobjPath, TypeImage) is not null;
+
+    /// <inheritdoc />
+    public Texture? ReadTexture(string tobjPath)
+    {
+        if (Find(tobjPath, TypeImage) is not { } image)
+        {
+            return null;
+        }
+
+        // Image words: (height - 1) << 16 | (width - 1); then the mip count - 1 (bits 0-3), the DXGI format (4-11), the
+        // row pitch alignment as a power of two (20-23) and the image alignment (24-27). Mip 0 is in its own chunk on
+        // large textures, else first in the mip tail.
+        var size = _metadata[image];
+        var info = _metadata[image + 1];
+        var width = (int)(size & 0xffff) + 1;
+        var height = (int)(size >> 16) + 1;
+        var mipCount = (int)(info & 0xf) + 1;
+        var format = (DxgiFormat)((info >> 4) & 0xff);
+        var pitchAlign = 1 << (int)((info >> 20) & 0xf);
+        var chunk = Find(tobjPath, TypeMip0) ?? Find(tobjPath, TypeMipTail)
+            ?? throw new InvalidDataException($"{Source}: {tobjPath}: texture without pixel data.");
+        var data = ReadChunk(chunk);
+        var rowBytes = TextureLayout.RowBytes(format, width);
+        var rows = TextureLayout.Rows(format, height);
+        var pitch = ((rowBytes + pitchAlign - 1) / pitchAlign) * pitchAlign;
+        if (((long)pitch * (rows - 1)) + rowBytes > data.Length)
+        {
+            throw new InvalidDataException($"{Source}: {tobjPath}: {data.Length} bytes of pixels, {width}x{height} {format} needs more.");
+        }
+
+        var pixels = new byte[rowBytes * rows];
+        for (var r = 0; r < rows; r++)
+        {
+            Buffer.BlockCopy(data, r * pitch, pixels, r * rowBytes, rowBytes);
+        }
+
+        return new Texture(width, height, format, mipCount, pixels);
     }
 
     /// <inheritdoc />

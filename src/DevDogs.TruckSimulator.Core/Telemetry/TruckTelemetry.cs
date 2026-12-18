@@ -24,8 +24,14 @@ public sealed record TruckTelemetry
     /// <summary>Gets the ETS2 Coaches bus line; empty on a SimHub too old to report one.</summary>
     public BusJobState BusJob { get; init; } = new();
 
-    /// <summary>Gets the job end flags the game raised this tick; short, so read every tick.</summary>
+    /// <summary>
+    /// Gets the job end flags as the game's telemetry plugin holds them: each flips as a job ends and stays so until
+    /// the next end, so a change between updates, not the value, tells that a job ended (docs/adr/ADR-0014).
+    /// </summary>
     public JobEnds JobEnds { get; init; }
+
+    /// <summary>Gets the state of the game's telemetry plugin.</summary>
+    public SdkState Sdk { get; init; } = new();
 
     /// <summary>Gets the route advisor's navigation values.</summary>
     public NavigationState Navigation { get; init; } = new();
@@ -35,6 +41,19 @@ public sealed record TruckTelemetry
 
     /// <summary>Gets the fine state: whether one was just given, and the last fine's details.</summary>
     public FineState Fine { get; init; } = new();
+}
+
+/// <summary>
+/// The game's telemetry plugin: whether it is active, and its clock, which runs on across reconnects within one game
+/// process and starts again when the game is restarted.
+/// </summary>
+public sealed record SdkState
+{
+    /// <summary>Gets a value indicating whether the game's telemetry plugin is active; true when SimHub does not say.</summary>
+    public bool Active { get; init; } = true;
+
+    /// <summary>Gets the plugin's clock, in microseconds; 0 when unknown.</summary>
+    public ulong Timestamp { get; init; }
 }
 
 /// <summary>
@@ -100,6 +119,12 @@ public sealed record TruckState
 
     /// <summary>Gets the wear of the truck's parts.</summary>
     public TruckDamage Damage { get; init; } = new();
+
+    /// <summary>
+    /// Gets a value indicating whether a trailer is attached to the truck; <see langword="null"/> when SimHub reports
+    /// no trailer values.
+    /// </summary>
+    public bool? TrailerAttached { get; init; }
 }
 
 /// <summary>
@@ -191,8 +216,20 @@ public sealed record JobState
     /// </summary>
     public bool SpecialJob { get; init; }
 
-    /// <summary>Gets a value indicating whether the cargo is loaded: the truck has been at the source.</summary>
+    /// <summary>
+    /// Gets a value indicating whether the cargo is loaded. The game loads a cargo-market job's cargo onto the
+    /// driver's own trailer at the source; any other job's reads loaded from the start.
+    /// </summary>
     public bool CargoLoaded { get; init; }
+
+    /// <summary>
+    /// Gets the job market the job is from: <c>cargo_market</c>, <c>quick_job</c>, <c>freight_market</c>,
+    /// <c>external_contracts</c> or <c>external_market</c>; empty when unknown.
+    /// </summary>
+    public string Market { get; init; } = "";
+
+    /// <summary>Gets when the cargo is due, in in-game minutes since the game's start; tells one run from the same run taken again.</summary>
+    public int DeadlineMinutes { get; init; }
 }
 
 /// <summary>
@@ -330,7 +367,9 @@ public sealed record BusStageState
 }
 
 /// <summary>
-/// The game's job end flags (<c>SpecialEventsValues</c>): each is raised for a moment as the game ends a job.
+/// The game's job end flags (<c>SpecialEventsValues</c>). The game's telemetry plugin flips each one as the game ends
+/// a job and leaves it so until the next end (seen set minutes after a delivery, across profile loads, 2026-12-17), so a
+/// flag that changed between two updates, either way, tells that a job ended.
 /// </summary>
 [Flags]
 public enum JobEnds

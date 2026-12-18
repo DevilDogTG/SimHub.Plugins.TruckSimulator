@@ -192,9 +192,9 @@ public class JobTrackerTests
         tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
 
         var ended = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddSeconds(1));
-        var held = tracker.Update(new TruckTelemetry { CarJob = Car }, _start.AddSeconds(2.5));
-        var after = tracker.Update(new TruckTelemetry { CarJob = Car }, _start.AddSeconds(3.5));
-        var minutesLater = tracker.Update(new TruckTelemetry { CarJob = Car }, _start.AddMinutes(5));
+        var held = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddSeconds(2.5));
+        var after = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddSeconds(3.5));
+        var minutesLater = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddMinutes(5));
 
         ended.Kind.Should().Be(JobKind.Car);
         ended.InProgress.Should().BeFalse();
@@ -213,7 +213,10 @@ public class JobTrackerTests
         JobEnds ends,
         JobOutcome expected)
     {
-        var job = new JobTracker().Update(new TruckTelemetry { CarJob = Car, JobEnds = ends }, _start);
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
+
+        var job = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = ends }, _start.AddSeconds(1));
 
         job.Ended.Should().Be(expected);
         job.InProgress.Should().BeFalse();
@@ -223,12 +226,13 @@ public class JobTrackerTests
     public void Update_FinishedAlone_EndedNowCompletedAfterTheGrace()
     {
         var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
 
-        var finished = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished }, _start);
-        var later = tracker.Update(new TruckTelemetry { CarJob = Car }, _start + JobTracker.FinishedGrace);
+        var finished = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished }, _start.AddSeconds(1));
+        var later = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished }, _start.AddSeconds(1) + JobTracker.FinishedGrace);
 
         finished.InProgress.Should().BeFalse();
-        finished.Ended.Should().Be(JobOutcome.None, "the flag saying how it ended may rise an update later");
+        finished.Ended.Should().Be(JobOutcome.None, "the flag saying how it ended may change an update later");
         later.Ended.Should().Be(JobOutcome.Completed);
     }
 
@@ -236,9 +240,10 @@ public class JobTrackerTests
     public void Update_FinishedThenCancelled_Abandoned()
     {
         var tracker = new JobTracker();
-        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished }, _start);
+        tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
+        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished }, _start.AddSeconds(1));
 
-        var cancelled = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished | JobEnds.CarCancelled }, _start.AddSeconds(0.1));
+        var cancelled = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarFinished | JobEnds.CarCancelled }, _start.AddSeconds(1.1));
 
         cancelled.Ended.Should().Be(JobOutcome.Abandoned);
     }
@@ -250,17 +255,18 @@ public class JobTrackerTests
         tracker.Update(new TruckTelemetry { BusJob = Bus with { FirstDepartureMinutes = 600 } }, _start);
         tracker.Update(new TruckTelemetry { BusJob = Bus with { FirstDepartureMinutes = 600 }, JobEnds = JobEnds.BusCompleted }, _start.AddSeconds(1));
 
-        var again = tracker.Update(new TruckTelemetry { BusJob = Bus with { FirstDepartureMinutes = 900 } }, _start.AddMinutes(3));
+        var again = tracker.Update(new TruckTelemetry { BusJob = Bus with { FirstDepartureMinutes = 900 }, JobEnds = JobEnds.BusCompleted }, _start.AddMinutes(3));
 
         again.Kind.Should().Be(JobKind.Bus);
         again.InProgress.Should().BeTrue();
     }
 
     [Fact]
-    public void Update_EndFlagStillRaisedForTheNextCarJob_NewJobNotEnded()
+    public void Update_EndFlagStillSetForTheNextCarJob_NewJobNotEnded()
     {
         var tracker = new JobTracker();
-        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start);
+        tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
+        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddSeconds(1));
 
         var next = tracker.Update(new TruckTelemetry { CarJob = Car with { Income = 1_000 }, JobEnds = JobEnds.CarDelivered }, _start.AddSeconds(10));
 
@@ -269,13 +275,34 @@ public class JobTrackerTests
     }
 
     [Fact]
+    public void Update_EndFlagSetWhenSimHubStarts_NotAnEnd()
+    {
+        var job = new JobTracker().Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered | JobEnds.CarFinished }, _start);
+
+        job.InProgress.Should().BeTrue();
+        job.Ended.Should().Be(JobOutcome.None);
+    }
+
+    [Fact]
+    public void Update_EndFlagClearedAsTheSecondCarJobEnds_Ended()
+    {
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered | JobEnds.CarFinished }, _start);
+
+        var ended = tracker.Update(new TruckTelemetry { CarJob = Car }, _start.AddMinutes(10));
+
+        ended.Ended.Should().Be(JobOutcome.Completed);
+    }
+
+    [Fact]
     public void Update_AnotherCarJobAfterTheEnd_InProgressAgain()
     {
         var tracker = new JobTracker();
-        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start);
-        tracker.Update(new TruckTelemetry { CarJob = Car }, _start.AddMinutes(1));
+        tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
+        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddSeconds(1));
+        tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.CarDelivered }, _start.AddMinutes(1));
 
-        var next = tracker.Update(new TruckTelemetry { CarJob = Car with { CompanyDestinationId = "vh_other" } }, _start.AddMinutes(2));
+        var next = tracker.Update(new TruckTelemetry { CarJob = Car with { CompanyDestinationId = "vh_other" }, JobEnds = JobEnds.CarDelivered }, _start.AddMinutes(2));
 
         next.Kind.Should().Be(JobKind.Car);
         next.InProgress.Should().BeTrue();
@@ -327,7 +354,7 @@ public class JobTrackerTests
         tracker.Update(new TruckTelemetry { BusJob = Bus }, _start);
 
         var ended = tracker.Update(new TruckTelemetry { BusJob = Bus, JobEnds = ends }, _start.AddSeconds(1));
-        var after = tracker.Update(new TruckTelemetry { BusJob = Bus }, _start.AddSeconds(4));
+        var after = tracker.Update(new TruckTelemetry { BusJob = Bus, JobEnds = ends }, _start.AddSeconds(4));
 
         ended.Ended.Should().Be(expected);
         ended.InProgress.Should().BeFalse();
@@ -337,9 +364,169 @@ public class JobTrackerTests
     [Fact]
     public void Update_FreightEndFlag_DoesNotEndACarJob()
     {
-        var job = new JobTracker().Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.Delivered | JobEnds.BusCompleted }, _start);
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { CarJob = Car }, _start);
+
+        var job = tracker.Update(new TruckTelemetry { CarJob = Car, JobEnds = JobEnds.Delivered | JobEnds.BusCompleted }, _start.AddSeconds(1));
 
         job.InProgress.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, true, "freight_market", true)]
+    [InlineData(true, false, "freight_market", false)]
+    [InlineData(false, true, "freight_market", false)]
+    [InlineData(true, false, "cargo_market", false)]
+    [InlineData(true, true, "cargo_market", true)]
+    [InlineData(true, false, "", true)]
+    public void Update_FreightJob_CargoOnTheTruckWhenLoadedAndAttached(
+        bool attached,
+        bool loaded,
+        string market,
+        bool expected)
+    {
+        var telemetry = new TruckTelemetry { Job = Freight with { CargoLoaded = loaded, Market = market }, Truck = new TruckState { TrailerAttached = attached } };
+
+        var job = new JobTracker().Update(telemetry, _start);
+
+        job.CargoOnTruck.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Update_NoTrailerValues_CargoOnTruckUnknown()
+    {
+        var job = new JobTracker().Update(new TruckTelemetry { Job = Freight }, _start);
+
+        job.CargoOnTruck.Should().BeNull();
+    }
+
+    [Fact]
+    public void FreightKey_SameJobWithAnotherDeadline_AnotherKey()
+    {
+        var first = JobTracker.FreightKey(Freight with { DeadlineMinutes = 600 });
+
+        var again = JobTracker.FreightKey(Freight with { DeadlineMinutes = 900 });
+
+        again.Should().NotBe(first);
+    }
+
+    [Theory]
+    [InlineData(JobEnds.Delivered | JobEnds.Finished, JobOutcome.Completed)]
+    [InlineData(JobEnds.Cancelled | JobEnds.Finished, JobOutcome.Abandoned)]
+    public void Update_FreightJobGoneWithAnEndFlag_EndedWithItsLastValuesForTwoSeconds(
+        JobEnds ends,
+        JobOutcome expected)
+    {
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { Job = Freight }, _start);
+
+        var ended = tracker.Update(new TruckTelemetry { JobEnds = ends }, _start.AddSeconds(1));
+        var held = tracker.Update(new TruckTelemetry { JobEnds = ends }, _start.AddSeconds(3));
+        var after = tracker.Update(new TruckTelemetry { JobEnds = ends }, _start.AddSeconds(3.5));
+
+        ended.Kind.Should().Be(JobKind.Freight);
+        ended.Ended.Should().Be(expected);
+        ended.InProgress.Should().BeFalse();
+        ended.Destination.City.Should().Be("Prague");
+        held.Ended.Should().Be(expected);
+        after.Kind.Should().Be(JobKind.None);
+    }
+
+    [Fact]
+    public void Update_DeliveredFlagBeforeTheJobIsGone_CompletedWhenItGoes()
+    {
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { Job = Freight }, _start);
+        var still = tracker.Update(new TruckTelemetry { Job = Freight, JobEnds = JobEnds.Delivered }, _start.AddSeconds(1));
+
+        var gone = tracker.Update(new TruckTelemetry { JobEnds = JobEnds.Delivered | JobEnds.Finished }, _start.AddSeconds(1.1));
+
+        still.InProgress.Should().BeTrue();
+        gone.Ended.Should().Be(JobOutcome.Completed);
+    }
+
+    [Fact]
+    public void Update_FreightJobGoneWithoutAFlag_ShownAsGoingForTheGrace()
+    {
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { Job = Freight }, _start);
+
+        var going = tracker.Update(new TruckTelemetry(), _start.AddSeconds(1));
+        var gone = tracker.Update(new TruckTelemetry(), _start.AddSeconds(1) + JobTracker.FinishedGrace);
+
+        going.Kind.Should().Be(JobKind.Freight);
+        going.InProgress.Should().BeFalse();
+        going.Ended.Should().Be(JobOutcome.None);
+        gone.Kind.Should().Be(JobKind.None, "short of its destination, no end is shown");
+    }
+
+    [Fact]
+    public void Update_FreightJobGoneWithoutAFlagAtItsDestination_Completed()
+    {
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { Job = Freight, Navigation = new NavigationState { Distance = 900f, SpeedLimitMph = 50f } }, _start);
+        tracker.Update(new TruckTelemetry { Job = Freight, Navigation = new NavigationState { Distance = 12f } }, _start.AddSeconds(60));
+        tracker.Update(new TruckTelemetry(), _start.AddSeconds(61));
+
+        var job = tracker.Update(new TruckTelemetry(), _start.AddSeconds(62));
+
+        job.Ended.Should().Be(JobOutcome.Completed);
+    }
+
+    [Fact]
+    public void Update_PickupWithinThirtyMetresBeforeTheCargoIsOn_NotTheDestination()
+    {
+        var waiting = new TruckState { TrailerAttached = false };
+        var tracker = new JobTracker();
+        tracker.Update(new TruckTelemetry { Job = Freight with { CargoLoaded = true, Market = "freight_market" }, Truck = waiting, Navigation = new NavigationState { Distance = 900f, SpeedLimitMph = 50f } }, _start);
+        tracker.Update(new TruckTelemetry { Job = Freight with { CargoLoaded = true, Market = "freight_market" }, Truck = waiting, Navigation = new NavigationState { Distance = 12f } }, _start.AddSeconds(60));
+        tracker.Update(new TruckTelemetry { Truck = waiting }, _start.AddSeconds(61));
+
+        var job = tracker.Update(new TruckTelemetry { Truck = waiting }, _start.AddSeconds(62));
+
+        job.Kind.Should().Be(JobKind.None);
+    }
+
+    [Fact]
+    public void Update_GameNotReporting_KeepsTheJob()
+    {
+        var tracker = new JobTracker();
+        var on = tracker.Update(new TruckTelemetry { Job = Freight }, _start);
+
+        var inactive = tracker.Update(new TruckTelemetry { Sdk = new SdkState { Active = false } }, _start.AddSeconds(1));
+
+        inactive.Should().Be(on);
+    }
+
+    [Fact]
+    public void Update_SpecialTransport_TheFinderHearsTheCargoIsOnOnlyWhenAttached()
+    {
+        var finder = new FixedCompanies(SpecialCompanies.Unknown);
+        var tracker = new JobTracker(finder);
+        var special = Special with { CargoLoaded = true };
+
+        tracker.Update(new TruckTelemetry { Job = special, Truck = new TruckState { TrailerAttached = false } }, _start);
+        tracker.Update(new TruckTelemetry { Job = special, Truck = new TruckState { TrailerAttached = true } }, _start.AddSeconds(1));
+
+        finder.Queries.Select(q => q.CargoLoaded).Should().Equal(false, true);
+    }
+
+    [Fact]
+    public void Update_Log_TellsTheStartTheCargoAndTheEnd()
+    {
+        var lines = new List<string>();
+        var tracker = new JobTracker(log: lines.Add);
+        var job = Freight with { CargoLoaded = true, Market = "freight_market" };
+
+        tracker.Update(new TruckTelemetry { Job = job, Truck = new TruckState { TrailerAttached = false } }, _start);
+        tracker.Update(new TruckTelemetry { Job = job, Truck = new TruckState { TrailerAttached = true } }, _start.AddSeconds(1));
+        tracker.Update(new TruckTelemetry { JobEnds = JobEnds.Delivered | JobEnds.Finished }, _start.AddSeconds(2));
+
+        lines.Should().Equal(
+            "Job: freight Wood to Prague, freight_market; cargo loaded, trailer not attached.",
+            "Job: cargo on the truck (cargo loaded, trailer attached).",
+            "Job end flags changed: Delivered, Finished (now set: Delivered, Finished).",
+            "Job ended: Completed (Delivered changed): freight Wood to Prague.");
     }
 
     private sealed class FixedCompanies(SpecialCompanies companies) : ISpecialJobCompanies

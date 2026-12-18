@@ -25,7 +25,7 @@ public enum JobKind
 }
 
 /// <summary>
-/// How a car job or bus line ended, from the game's end flags.
+/// How a job ended, from the game's end flags (a freight job without one: from where it ended).
 /// </summary>
 public enum JobOutcome
 {
@@ -82,10 +82,17 @@ public sealed record ActiveJob
     public bool InProgress { get; init; }
 
     /// <summary>
-    /// Gets how a car job or bus line ended, while it is still shown for <see cref="JobTracker.EndHold"/> after
-    /// its end; <see cref="JobOutcome.None"/> otherwise.
+    /// Gets how the job ended, while it is still shown for <see cref="JobTracker.EndHold"/> after its end;
+    /// <see cref="JobOutcome.None"/> otherwise.
     /// </summary>
     public JobOutcome Ended { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a freight job's cargo is on the truck: loaded and its trailer attached.
+    /// <see langword="null"/> when the game does not tell (a SimHub without trailer values) and for a car job or bus
+    /// line.
+    /// </summary>
+    public bool? CargoOnTruck { get; init; }
 
     /// <summary>Gets where the job starts (a bus line's current leg: the stop it starts at).</summary>
     public JobPlace Source { get; init; } = JobPlace.Empty;

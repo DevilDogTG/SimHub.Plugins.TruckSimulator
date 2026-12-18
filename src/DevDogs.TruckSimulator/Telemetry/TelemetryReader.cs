@@ -42,6 +42,7 @@ internal static class TelemetryReader
         ["Truck.Damage.Engine"] = "GameRawData.TruckValues.CurrentValues.DamageValues.Engine",
         ["Truck.Damage.Transmission"] = "GameRawData.TruckValues.CurrentValues.DamageValues.Transmission",
         ["Truck.Damage.WheelsAverage"] = "GameRawData.TruckValues.CurrentValues.DamageValues.WheelsAvg",
+        ["Truck.TrailerAttached"] = "GameRawData.TrailerValues[0].Attached",
         ["Job.CargoId"] = "GameRawData.JobValues.CargoValues.Id",
         ["Job.CompanySourceId"] = "GameRawData.JobValues.CompanySourceId",
         ["Job.CitySourceId"] = "GameRawData.JobValues.CitySourceId",
@@ -58,6 +59,8 @@ internal static class TelemetryReader
         ["Job.PlannedKm"] = "GameRawData.JobValues.PlannedDistanceKm",
         ["Job.SpecialJob"] = "GameRawData.JobValues.SpecialJob",
         ["Job.CargoLoaded"] = "GameRawData.JobValues.CargoLoaded",
+        ["Job.Market"] = "GameRawData.JobValues.Market",
+        ["Job.DeadlineMinutes"] = "GameRawData.JobValues.DeliveryTime.Minutes",
         ["CarJob.OnJob"] = "GameRawData.SpecialEventsValues.OnCarJob",
         ["CarJob.CompanySourceId"] = "GameRawData.CarJobValues.CompanySourceId",
         ["CarJob.CompanySource"] = "GameRawData.CarJobValues.CompanySource",
@@ -96,6 +99,8 @@ internal static class TelemetryReader
         ["BusJob.Stage.PassengersBoarding"] = "GameRawData.BusJobValues.CurrentStage.SourceEnteringPassengersPlanned",
         ["BusJob.Stage.PassengersLeaving"] = "GameRawData.BusJobValues.CurrentStage.DestinationLeavingPassengersPlanned",
         ["JobEnds"] = "GameRawData.SpecialEventsValues (JobDelivered, CarJobDelivered, BusJobCompleted...)",
+        ["Sdk.Active"] = "GameRawData.SdkActive",
+        ["Sdk.Timestamp"] = "GameRawData.Timestamp",
         ["Navigation.Distance"] = "GameRawData.NavigationValues.NavigationDistance",
         ["Navigation.Time"] = "GameRawData.NavigationValues.NavigationTime",
         ["Navigation.SpeedLimitMph"] = "GameRawData.Job.SpeedLimitMph",
@@ -192,6 +197,7 @@ internal static class TelemetryReader
                     Transmission = damage?.Transmission ?? 0f,
                     WheelsAverage = damage?.WheelsAvg ?? 0f,
                 },
+                TrailerAttached = TrailerAttached(sdk),
             },
             Job = new JobState
             {
@@ -211,10 +217,13 @@ internal static class TelemetryReader
                 PlannedKm = (int)(job?.PlannedDistanceKm ?? 0),
                 SpecialJob = SpecialJob(sdk),
                 CargoLoaded = CargoLoaded(sdk),
+                Market = Market(sdk),
+                DeadlineMinutes = (int)(job?.DeliveryTime?.Minutes ?? 0),
             },
             CarJob = CarJob(sdk),
             BusJob = BusJob(sdk),
             JobEnds = Ends(sdk),
+            Sdk = new SdkState { Active = sdk.SdkActive, Timestamp = sdk.Timestamp },
             Navigation = new NavigationState
             {
                 Distance = navigation?.NavigationDistance ?? 0f,
@@ -276,6 +285,55 @@ internal static class TelemetryReader
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool ReadCargoLoaded(SCSSdkClient.Object.SCSTelemetry sdk) => sdk.JobValues?.CargoLoaded ?? false;
+
+    private static bool _marketMissing;
+
+    private static string Market(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        if (_marketMissing)
+        {
+            return "";
+        }
+
+        try
+        {
+            return ReadMarket(sdk);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _marketMissing = true;
+            return "";
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string ReadMarket(SCSSdkClient.Object.SCSTelemetry sdk) =>
+        sdk.JobValues is { Market: var market } && market != SCSSdkClient.JobMarket.NoValue ? market.ToString() : "";
+
+    private static bool _trailerMissing;
+
+    /// <summary>Whether the first trailer is attached to the truck; null when SimHub reports no trailer values.</summary>
+    private static bool? TrailerAttached(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        if (_trailerMissing)
+        {
+            return null;
+        }
+
+        try
+        {
+            return ReadTrailerAttached(sdk);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            _trailerMissing = true;
+            return null;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool? ReadTrailerAttached(SCSSdkClient.Object.SCSTelemetry sdk) =>
+        sdk.TrailerValues is { Length: > 0 } trailers && trailers[0] is { } first ? first.Attached : null;
 
     private static CarJobState CarJob(SCSSdkClient.Object.SCSTelemetry sdk)
     {

@@ -4,6 +4,7 @@
 **Status:** accepted
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0012 (the radar data builder also builds the company depot list)
+**Amended:** 2026-12-18 (every job's status from the game's signals; the end flags flip and stay set)
 
 ## Context
 The plugin's job properties came from SimHub's `JobValues` only: `Job.InProgress` was `SpecialEventsValues.OnJob`,
@@ -20,8 +21,17 @@ The plugin's job properties came from SimHub's `JobValues` only: `Job.InProgress
 - **ETS2 Coaches bus line:** `JobValues` is empty and `OnJob` false. `BusJobValues` holds the line (income,
   satisfaction, legs, the current leg's stops, times and passengers) with the flag `OnBusJob`.
 
-Car and bus values **and** their flags stay set for minutes after the job ends. The game raises short end flags
-(`CarJobDelivered/Finished/Cancelled`, `BusJobCompleted/Finished/Cancelled`); they had not been seen firing yet.
+Car and bus values **and** their flags stay set for minutes after the job ends. The game has end flags
+(`JobDelivered/Finished/Cancelled`, `CarJobDelivered/Finished/Cancelled`, `BusJobCompleted/Finished/Cancelled`). They
+were first taken for short pulses; they are not (found 2026-12-18): SimHub's reader is RenCloud's `SCSSdkClient`, whose
+game plugin flips each flag as a job ends (`jobDelivered ^= true`, `jobFinished ^= true`, `onJob = false` in one
+handler) and never clears it, and the owner's SimHub log showed `Delivered, Finished` still set at three profile loads,
+~5 minutes after a delivery, with no job.
+
+The freight `Job.Status` was the original heuristic on the route distance: Taken for one update, then Ongoing on any
+route, the route to the pickup included; Completed only within 30 m of the destination followed by a job change, a
+route at 0 or a route jump, so a pickup could read as a delivery; a job that simply disappeared went to None with no
+event. A recorded delivery (2026-10-13) froze at 63 m on the results screen, `OnJob` still true, and never completed.
 
 The Trucker Information dashboard requires this plugin and hid its job panel for car and bus jobs. The owner decided
 (2026-12-16) that this plugin publishes one job model for every kind, with special transport's company coming from the
@@ -50,14 +60,36 @@ library is the place for it later.
   2. `OnCarJob` and the car job's end not latched: `Car`;
   3. `OnBusJob` and the line's end not latched: `Bus`;
   4. otherwise `None`.
-- **End latch:** the end flags count on their rising edge (a flag the game leaves raised must not end the next job),
-  latched to the job's identity (car: dealers, cities, planned km, income, deadline; bus: market, income, planned km,
-  legs, first stop, planned first departure — the deadline and the departure tell the same run taken again apart). The
-  job stays ended while the same job is shown; another job, or the flag dropping, forgets it. A latched job keeps its
-  kind for 2 s (as `Job.Status` holds Completed), then counts as `None`. `Delivered` / `Completed` = Completed,
-  `Cancelled` = Abandoned; `Finished` alone only ends the job (`Job.InProgress` false) and waits 0.5 s for one of those
-  to rise before it counts as Completed. Without an end flag the job ends when its flag drops. The same job back after
-  a moment without its flag carries on where it was, without new events.
+- **End flags:** a flag counts when it changed since the last update, either way (it flips at each end and stays so).
+  The flags as found on SimHub's first update, or after the game restarted (the plugin's `Timestamp` went back), only
+  set the baseline; an update whose `SdkActive` is false, or whose `Timestamp` reads 0 after it read more (the plugin
+  starting again), changes nothing. The baseline is kept across a disconnect, so a delivery whose results screen was
+  left for the main menu ends the job at the next profile load of the same game run. A job whose end was shown and
+  that is seen again later (a save loaded back into it) is taken again.
+- **Car and bus end latch:** a car or bus end flag that changes is latched to the job's identity (car: dealers, cities,
+  planned km, income, deadline; bus: market, income, planned km, legs, first stop, planned first departure — the
+  deadline and the departure tell the same run taken again apart). The job stays ended while the same job is shown;
+  another job, or its on-job flag dropping, forgets it. `Delivered` / `Completed` = Completed, `Cancelled` = Abandoned; `Finished` alone only ends
+  the job (`Job.InProgress` false) and waits 0.5 s for one of those to change before it counts as Completed. Without an
+  end flag the job ends when its flag drops. The same job back after a moment without its flag carries on where it
+  was, without new events.
+- **Freight end** (special transport included): the job ends when the game drops it (`OnJob` false) or another job
+  takes its place. Completed when `Delivered` changed while it was followed (from its second update on, as the flags
+  that change as a job appears belong to the one before), Abandoned when `Cancelled` changed; it waits 0.5 s after it
+  is gone for one of them. Without either: Completed if it got within 30 m of its destination with the cargo on and a
+  speed limit seen (the old rule, now only a fallback), Abandoned if another job took its place, else it is gone
+  without an end (kept in case it comes back, which carries on without events). The freight key adds the deadline
+  (`JobValues.DeliveryTime`). The route no longer completes a job that is still on.
+- **Ended job shown:** any kind keeps its kind and its last values for 2 s with `Job.InProgress` false (as `Job.Status`
+  holds Completed or Abandoned), then counts as `None`; a freight job dropped a moment ago, its end not known yet, is
+  shown the same way with no outcome.
+- **Freight start:** Taken when the job appears; Loading when the route to the pickup ended (a route above 0 was seen,
+  then 0 for 2 s) before the cargo is on; Ongoing once the cargo is on the truck: `JobValues.CargoLoaded` and trailer
+  0 attached (`TrailerValues[0].Attached`). The SDK reads cargo-market jobs as unloaded until the game loads the
+  driver's own trailer and every other job as loaded, so an own trailer counts once loaded, a company trailer once
+  attached at the pickup, a quick job at once; without a job market (an older SimHub) attached alone counts. Once
+  Ongoing it stays so. A SimHub without trailer values falls back to the route: Loading after a route at 0 for 2 s,
+  Ongoing on a route above 0.
 - **Properties** (prefix `DDTruckPlugin.`):
   - New: `Job.Kind`, `Job.Source.Company`, `Job.Source.City`, `Job.Destination.Company`, `Job.Destination.City`,
     `Job.Cargo` (name, or id when the game gives none), `Job.Income` (base currency, as `JobValues.Income`),
@@ -65,9 +97,9 @@ library is the place for it later.
     `Job.Bus.StopCount`, `Job.Bus.NextStop`, `Job.Bus.NextStopType`, `Job.Bus.MinutesToArrival`,
     `Job.Bus.MinutesToDeparture`, `Job.Bus.PassengersBoarding`, `Job.Bus.PassengersLeaving`, `Job.Bus.Satisfaction`;
     `Job.Car.PrioritizesTime`, `Job.Car.PrioritizesAppearance`, `Job.Car.PrioritizesHandling`.
-  - Widened to every kind, a freight job's values unchanged: `Job.InProgress` (freight: `OnJob`; car and bus: until the
-    end flag), `Job.Status` and its events (car and bus: Taken, Ongoing once there is a route, Completed or Abandoned
-    from the latch; no Loading), `Job.RemainingDeliveryTime.Time.*`, `L.Job.*` / `L.A.Job.*`. With no job, the time
+  - Widened to every kind: `Job.InProgress` (freight: `OnJob`; car and bus: until the end flag), `Job.Status` and its
+    events (freight as above; car and bus: Taken, Ongoing once there is a route, Completed or Abandoned from the latch;
+    no Loading), `Job.RemainingDeliveryTime.Time.*`, `L.Job.*` / `L.A.Job.*`. With no job, the time
     left and the city labels are empty (they used to show whatever `JobValues` held); a late job's time left stays
     negative, as the game reports it.
   - A bus line's from / to is its **current leg** (this stop to the next stop, stop names in the company fields, no
@@ -75,9 +107,10 @@ library is the place for it later.
 - **Special transport's company:**
   - destination: the newest `save/*/game.sii` of the loaded profile, read in the background every 5 s until it holds
     the job (same cargo and planned km); the destination city's depot nearest `target_placement`, within 1 km;
-  - source: the source city's depot nearest the truck when the cargo is loaded, within 1 km: the update
-    `CargoLoaded` turns true, or, for a job seen loaded from its start, while the route left is still 95% of the
-    planned distance. A job first seen loaded later (SimHub restarted mid-job) leaves the source unknown;
+  - source: the source city's depot nearest the truck when the cargo is on the truck, within 1 km: the update it turns
+    true (loaded and trailer attached; without trailer values, `CargoLoaded`), or, for a job seen with it on from its
+    start, while the route left is still 95% of the planned distance. A job first seen with it on later (SimHub
+    restarted mid-job) leaves the source unknown;
   - a side not found: `Special transport`.
 - **Company names:** the depot list's names are the game's own; the loaded profile's active mods win, as in the game
   (added after 1.15.0-dev.1, when a mod's names showed in Navigation Dash but not here). `profile.sii`'s
@@ -95,8 +128,9 @@ library is the place for it later.
   replaces both. The plugin uses a built list when it has one, else the list that comes with it (ETS2 1.62.4.2: 1,894
   depots; ATS 1.62.3.2: 1,980). A depot scan that fails leaves the depot list out, never the camera list.
 - **Older SimHub:** members a SimHub may lack (`CarJobValues`, `BusJobValues`, `OnCarJob`, `OnBusJob`, `SpecialJob`,
-  `CargoLoaded`, the car and bus end flags) are read in methods that are never inlined and catch
-  `MissingMemberException` / `TypeLoadException`; such a SimHub sees freight and special transport only.
+  `CargoLoaded`, `Market`, the trailer values, the car and bus end flags) are read in methods that are never inlined
+  and catch `MissingMemberException` / `TypeLoadException`; such a SimHub sees freight and special transport only, and
+  without trailer values a freight job's start follows the route.
 
 ## Consequences
 **Easier:** one set of properties for any dashboard and any job kind; `Job.Kind` is the switch for per-kind layers;
@@ -105,8 +139,15 @@ special transport shows its real companies in both games without Navigation Dash
 the depot list follows the map like the camera list (built-in lists refreshed with the radar's; a new map DLC needs a
 build or a release); a dashboard that shows its job panel on `Job.InProgress` alone (Trucker Information 2.4.0) now
 shows it, with its raw `JobValues` lines empty, during car and bus jobs until it reads `Job.Kind`.
-**Not covered:** the freight job's own end flags (the heuristic stays); a bus line's whole timetable; map mods' depots;
+**Not covered:** a delivery reaches SimHub only after its results screen (the game holds the job until then), or at
+the next profile load when that screen was left for the main menu; quitting the game from there loses the delivery (a
+restart only sets the flags' baseline), unless the truck had got within 30 m of the destination; a bus line's whole
+timetable; map mods' depots;
 mod names in languages other than English. Moving the archive readers into Core makes the radar data builder carry Core
 (its file grows from 285 KB to 867 KB).
-**To check in game:** whether the car and bus end flags fire; special transport's cargo name; a bus stop's id and type
-and when the leg index moves; the satisfaction's range.
+**To check in game:** whether the car and bus end flags flip like the freight ones (two car jobs or bus lines in one
+game session); a freight-market job (Taken to the trailer, Loading there, Ongoing on attach, Completed after the
+results screen), a cargo-market job, a quick job, a cancelled job, two deliveries in one session, a results screen left
+for the menu; that a company-trailer job cannot start with another trailer attached; special transport's trailer and
+cargo name; a bus stop's id and type and when the leg index moves; the satisfaction's range. The plugin logs each job's
+start, cargo on the truck, end and end-flag change in SimHub's log for these checks.

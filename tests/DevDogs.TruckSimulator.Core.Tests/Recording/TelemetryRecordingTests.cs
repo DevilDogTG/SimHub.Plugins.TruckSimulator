@@ -178,8 +178,8 @@ public class TelemetryRecordingTests
     public void Replay_RecordedJob_DrivesSectionsLikeLiveTelemetry()
     {
         var ticks = TelemetryRecordingFormat.Read(new MemoryStream(WriteRecording(
-            new RecordedTick { At = _start, Telemetry = new TruckTelemetry { Job = new JobState { CargoId = "cargo.wood" } } },
-            new RecordedTick { At = _start.AddSeconds(1), Telemetry = new TruckTelemetry { Job = new JobState { CargoId = "cargo.wood" }, Navigation = new NavigationState { Distance = 250f } } })));
+            new RecordedTick { At = _start, Telemetry = new TruckTelemetry { Job = new JobState { OnJob = true, CargoId = "cargo.wood" } } },
+            new RecordedTick { At = _start.AddSeconds(1), Telemetry = new TruckTelemetry { Job = new JobState { OnJob = true, CargoId = "cargo.wood" }, Navigation = new NavigationState { Distance = 250f } } })));
 
         var host = TelemetryReplay.Run(Sections.TrackedSection.Status(), ticks);
 

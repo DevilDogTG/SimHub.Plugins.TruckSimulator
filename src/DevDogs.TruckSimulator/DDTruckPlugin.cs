@@ -105,8 +105,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private SimHubSectionBridge _bridge = null!; // assigned in Init, which SimHub calls before any other member
     private DashboardSection _dashboard = null!; // assigned in Init
     private RecordingSection _recording = null!; // assigned in Init
-    private SteeringLockSection _steeringLock = null!; // assigned in Init
-    private bool _steeringLockFailed;
+    private VehicleSetupSection _vehicleSetup = null!; // assigned in Init
+    private bool _vehicleSetupFailed;
     private string _recordingsFolder = "";
     private ITelemetrySection[] _sections = [];
     private JobTracker _jobs = new(); // replaced in Init
@@ -176,11 +176,14 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             "Recordings"));
         _recording = new RecordingSection(new TelemetryRecorder(), new FileRecordingTarget(_recordingsFolder), InformationalVersion);
 
-        // The MOZA steering lock per vehicle class, through the PitHouse UDP control on 127.0.0.1:40288 (docs/adr/ADR-0016).
+        // The MOZA wheel base per vehicle class (docs/adr/ADR-0016): the steering lock through the PitHouse UDP control on
+        // 127.0.0.1:40288, the force feedback through AZOM's own step actions.
         Action<string> steeringLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: steering lock: " + line);
-        _steeringLock = new SteeringLockSection(
+        Action<string> forceFeedbackLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
+        _vehicleSetup = new VehicleSetupSection(
             Settings,
             new SteeringLockApplier(PitHouseUdpClient.Local(), steeringLog),
+            new ForceFeedbackApplier(new AzomForceFeedbackControl(pluginManager), forceFeedbackLog),
             steeringLog);
 
         _sections =
@@ -196,7 +199,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new NavigationSection(),
             new RadarSection(Settings, () => _profileConfig.Units, () => _dashboard.Metric, RadarLists.For),
             new UnitsSection(Settings, () => _profileConfig.Units),
-            _steeringLock,
+            _vehicleSetup,
             _recording,
         ];
 
@@ -241,7 +244,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         _dashboard.Update(_bridge);
         if (running == TruckGame.Unknown)
         {
-            StopSteeringLock();
+            StopVehicleSetup();
         }
 
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
@@ -291,7 +294,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     }
 
     /// <summary>
-    /// Puts the truck steering lock back, finishes any recording, stops watching the game profile and saves settings when
+    /// Puts the truck steering lock and force feedback back, finishes any recording, stops watching the game profile and saves settings when
     /// SimHub shuts down.
     /// </summary>
     /// <param name="pluginManager">The SimHub plugin manager.</param>
@@ -300,11 +303,11 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         // First, while SimHub still runs: the MOZA base keeps the lock this plugin set, and AZOM would not put it back.
         try
         {
-            _steeringLock.Close();
+            _vehicleSetup.Close();
         }
         catch (Exception ex)
         {
-            SimHub.Logging.Current.Error("DevDogs.TruckSimulator: putting the steering lock back failed", ex);
+            SimHub.Logging.Current.Error("DevDogs.TruckSimulator: putting the truck steering lock and force feedback back failed", ex);
         }
 
         RadarSlot.Unregister(_radarSlot);
@@ -316,21 +319,22 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     }
 
     /// <summary>
-    /// Tells the steering lock that no game runs, so it puts the truck lock back after a game (docs/adr/ADR-0016). Called
+    /// Tells the vehicle setup that no game runs, so it puts the truck lock and force feedback back after a game
+    /// (docs/adr/ADR-0016). Called
     /// on SimHub's data thread; logs a failure once instead of throwing into SimHub.
     /// </summary>
-    private void StopSteeringLock()
+    private void StopVehicleSetup()
     {
         try
         {
-            _steeringLock.GameStopped(_bridge);
+            _vehicleSetup.GameStopped(_bridge);
         }
         catch (Exception ex)
         {
-            if (!_steeringLockFailed)
+            if (!_vehicleSetupFailed)
             {
-                _steeringLockFailed = true;
-                SimHub.Logging.Current.Error("DevDogs.TruckSimulator: steering lock: putting the truck lock back failed", ex);
+                _vehicleSetupFailed = true;
+                SimHub.Logging.Current.Error("DevDogs.TruckSimulator: putting the truck lock and force feedback back failed", ex);
             }
         }
     }

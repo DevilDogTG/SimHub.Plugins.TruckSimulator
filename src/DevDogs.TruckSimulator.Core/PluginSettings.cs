@@ -62,6 +62,33 @@ public sealed class PluginSettings
     public string SteeringLockCars { get; set; } = Steering.VehicleClassifier.DefaultCars;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the plugin sets the wheel base's force feedback for the vehicle driven
+    /// (<see cref="TruckForceFeedback"/> or <see cref="CarForceFeedback"/>), through the AZOM plugin's step actions
+    /// (docs/adr/ADR-0016). Off by default: it changes the wheel base and AZOM's profile.
+    /// </summary>
+    public bool ForceFeedbackEnabled { get; set; }
+
+    /// <summary>Gets or sets the force feedback in a truck; <see langword="null"/> (a damaged settings file) sets the defaults.</summary>
+    public Steering.ForceFeedbackValues TruckForceFeedback
+    {
+        get => _truckForceFeedback;
+        set => _truckForceFeedback = value ?? Steering.ForceFeedbackValues.TruckDefaults();
+    }
+
+    /// <summary>
+    /// Gets or sets the force feedback in a car (a vehicle in <see cref="SteeringLockCars"/>); <see langword="null"/> (a
+    /// damaged settings file) sets the defaults.
+    /// </summary>
+    public Steering.ForceFeedbackValues CarForceFeedback
+    {
+        get => _carForceFeedback;
+        set => _carForceFeedback = value ?? Steering.ForceFeedbackValues.CarDefaults();
+    }
+
+    private Steering.ForceFeedbackValues _truckForceFeedback = Steering.ForceFeedbackValues.TruckDefaults();
+    private Steering.ForceFeedbackValues _carForceFeedback = Steering.ForceFeedbackValues.CarDefaults();
+
+    /// <summary>
     /// Gets or sets where <c>Lights.AutoHighBeam</c> comes from: the game's option in the loaded profile
     /// (default), or a fixed value for when the plugin can't find the profile or picks the wrong one.
     /// </summary>

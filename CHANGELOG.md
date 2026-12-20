@@ -2,6 +2,18 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Steering lock (MOZA)** (docs/adr/ADR-0016): with *Set the lock for each vehicle* on (Settings, General; off by
+  default), the plugin sets a MOZA wheel base's steering lock for what you drive: the truck lock (default 1800°) in a
+  truck, the car lock (default 1080°) in a car, such as an ATS Road Trip car. It goes through MOZA Pit House's or the
+  AZOM plugin's UDP control on this PC (port 40288), writes only when the lock must change, and puts the truck lock
+  back when the game stops, when the setting is turned off and when SimHub closes. **Cars** lists the vehicles that
+  take the car lock (game vehicle ids or whole brands); it starts with the 8 Road Trip cars of ATS 1.62.
+- Properties `SteeringLock.VehicleClass`, `SteeringLock.Target` and `SteeringLock.Applied`; actions
+  `SetTruckSteeringLock` and `SetCarSteeringLock`.
+
 ## [1.16.0] - 2026-12-18
 
 ### Added

@@ -16,6 +16,7 @@ using DevDogs.TruckSimulator.Core.Localisation;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Recording;
 using DevDogs.TruckSimulator.Core.Sections;
+using DevDogs.TruckSimulator.Core.Steering;
 using DevDogs.TruckSimulator.Core.Telemetry;
 using DevDogs.TruckSimulator.Core.Updates;
 using DevDogs.TruckSimulator.GameConfig;
@@ -104,6 +105,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private SimHubSectionBridge _bridge = null!; // assigned in Init, which SimHub calls before any other member
     private DashboardSection _dashboard = null!; // assigned in Init
     private RecordingSection _recording = null!; // assigned in Init
+    private SteeringLockSection _steeringLock = null!; // assigned in Init
+    private bool _steeringLockFailed;
     private string _recordingsFolder = "";
     private ITelemetrySection[] _sections = [];
     private JobTracker _jobs = new(); // replaced in Init
@@ -173,6 +176,13 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             "Recordings"));
         _recording = new RecordingSection(new TelemetryRecorder(), new FileRecordingTarget(_recordingsFolder), InformationalVersion);
 
+        // The MOZA steering lock per vehicle class, through the PitHouse UDP control on 127.0.0.1:40288 (docs/adr/ADR-0016).
+        Action<string> steeringLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: steering lock: " + line);
+        _steeringLock = new SteeringLockSection(
+            Settings,
+            new SteeringLockApplier(PitHouseUdpClient.Local(), steeringLog),
+            steeringLog);
+
         _sections =
         [
             new DamageSection(Settings),
@@ -186,6 +196,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new NavigationSection(),
             new RadarSection(Settings, () => _profileConfig.Units, () => _dashboard.Metric, RadarLists.For),
             new UnitsSection(Settings, () => _profileConfig.Units),
+            _steeringLock,
             _recording,
         ];
 
@@ -228,6 +239,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         _profileConfig.SetGame(running);
         _runningGame = (int)running;
         _dashboard.Update(_bridge);
+        if (running == TruckGame.Unknown)
+        {
+            StopSteeringLock();
+        }
 
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
         if (_monitor.Enabled)
@@ -276,17 +291,48 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     }
 
     /// <summary>
-    /// Finishes any recording, stops watching the game profile and saves settings when SimHub shuts down.
+    /// Puts the truck steering lock back, finishes any recording, stops watching the game profile and saves settings when
+    /// SimHub shuts down.
     /// </summary>
     /// <param name="pluginManager">The SimHub plugin manager.</param>
     public void End(PluginManager pluginManager)
     {
+        // First, while SimHub still runs: the MOZA base keeps the lock this plugin set, and AZOM would not put it back.
+        try
+        {
+            _steeringLock.Close();
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Error("DevDogs.TruckSimulator: putting the steering lock back failed", ex);
+        }
+
         RadarSlot.Unregister(_radarSlot);
         CompanySlot.Unregister(_companySlot);
         _companyTimer?.Dispose();
         _recording.Recorder.Dispose();
         _profileConfig.Dispose();
         this.SaveCommonSettings(SettingsKey, Settings);
+    }
+
+    /// <summary>
+    /// Tells the steering lock that no game runs, so it puts the truck lock back after a game (docs/adr/ADR-0016). Called
+    /// on SimHub's data thread; logs a failure once instead of throwing into SimHub.
+    /// </summary>
+    private void StopSteeringLock()
+    {
+        try
+        {
+            _steeringLock.GameStopped(_bridge);
+        }
+        catch (Exception ex)
+        {
+            if (!_steeringLockFailed)
+            {
+                _steeringLockFailed = true;
+                SimHub.Logging.Current.Error("DevDogs.TruckSimulator: steering lock: putting the truck lock back failed", ex);
+            }
+        }
     }
 
     /// <summary>

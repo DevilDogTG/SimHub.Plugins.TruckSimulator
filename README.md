@@ -72,8 +72,9 @@ Open **Truck Simulator** in SimHub's left menu:
 - **Settings**, in three sections that can each be folded away:
   - **General:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level,
     automatic high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA, also metric
-    or imperial dashboard units), and the speed-camera radar's alert distance, cone angle and "only cameras facing my
-    direction" filter.
+    or imperial dashboard units), the speed-camera radar's alert distance, cone angle and "only cameras facing my
+    direction" filter, and the MOZA steering lock for trucks and cars (see
+    [Steering lock (MOZA)](#steering-lock-moza)).
   - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)) and
     the company data from your active mods (see [Company data from your mods](#company-data-from-your-mods)).
   - **Updates:** the update check and channel, for this plugin and for each add-on, and the Trucker Information
@@ -241,6 +242,29 @@ still active is simply read again. The data is in `%LOCALAPPDATA%\DevDogs\TruckS
 The radar holds an alert until the camera is alongside, lets a nearer camera take over, and keeps the
 alert through pauses. Example dashboard: `examples/dashboards/DDTruck Radar Test`.
 
+### Steering lock (MOZA)
+With **Set the lock for each vehicle** on (Settings, General, off by default), the plugin sets a MOZA wheel base's
+steering lock for what you drive: the truck lock (1800° unless you change it) in a truck, the car lock (1080°) in a
+car, such as an ATS Road Trip car. It talks to MOZA Pit House, or to the AZOM SimHub plugin, through their UDP control
+on this PC (`127.0.0.1:40288`; in AZOM it is on unless turned off).
+
+- The lock changes when you change between a truck and a car (or change a lock in the settings), never on every
+  update: the base keeps its settings in memory that wears with writing. The plugin reads the base first and writes
+  only when it is not at the lock already.
+- The truck lock is put back when the game stops, when you turn the setting off and when SimHub closes, so the next
+  game does not start with the car lock. AZOM would not put it back by itself.
+- **Cars** lists the vehicles that take the car lock, by the game's vehicle id (`ford.victoria_06`) or a whole brand
+  (`ford`), separated by commas. It starts with the 8 Road Trip cars of ATS 1.62. A vehicle's id is shown in the Live
+  telemetry tab (`Truck.Id`) and in SimHub's log (`steering lock: vehicle.ford.victoria_06 is a car`).
+- SimHub's log says what was done: `DevDogs.TruckSimulator: steering lock: ...`; AZOM logs
+  `[PitHouseUdp] PacketId 3 SteerLock write applied`.
+
+| Property | Type | Meaning |
+|---|---|---|
+| `SteeringLock.VehicleClass` | text | `Truck` or `Car`; empty when the setting is off or no vehicle is known yet. |
+| `SteeringLock.Target` | number | The lock for the vehicle driven, in degrees lock to lock; 0 when off or not known. |
+| `SteeringLock.Applied` | number | The base's lock as the plugin last read or wrote it, in degrees; 0 before it has. |
+
 ### Recording
 | Property | Type | Meaning |
 |---|---|---|
@@ -260,6 +284,7 @@ alert through pauses. Example dashboard: `examples/dashboards/DDTruck Radar Test
 | `SwitchDisplayUnit` | Turns `Dashboard.DisplayUnitMetric` over until the units change or SimHub restarts (not saved). |
 | `JobStatusReset` | Forgets the tracked job so the status is worked out again. |
 | `ToggleTelemetryRecording` | Starts or stops a telemetry recording. |
+| `SetTruckSteeringLock` / `SetCarSteeringLock` | Sets the MOZA base to the truck / car lock now, until you next change between a truck and a car. Only while **Set the lock for each vehicle** is on. |
 
 ## Moving from TruckSimulatorPlugin
 

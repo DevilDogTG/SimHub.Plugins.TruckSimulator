@@ -146,6 +146,46 @@
                                                IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
                     </Grid>
                   </styles:SHSubSection>
+
+                  <!-- MOZA steering lock per vehicle class (docs/adr/ADR-0016), through the PitHouse UDP control. -->
+                  <styles:SHSubSection Title="Steering lock (MOZA)">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="248" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="60" />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="Auto" />
+                      </Grid.RowDefinitions>
+
+                      <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Set the lock for each vehicle"
+                                 ToolTip="Sets the MOZA wheel base's steering lock (lock to lock) for what you drive: the truck lock in a truck, the car lock in a car (ATS Road Trip). It is set when you change between a truck and a car, and the truck lock is put back when the game stops and when SimHub closes. Needs MOZA Pit House, or the AZOM plugin with its UDP control on (port 40288, this PC only). Also the actions SetTruckSteeringLock and SetCarSteeringLock." />
+                      <styles:SHToggleCheckbox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center"
+                                               IsChecked="{Binding Settings.SteeringLockEnabled, Mode=TwoWay}" />
+
+                      <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Lock to lock"
+                                 ToolTip="The steering lock in a truck and in a car, in degrees from full left to full right (90 to 2000). The base keeps its settings in memory that wears with writing, so the lock is written only when it must change." />
+                      <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <mah:NumericUpDown Width="100" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
+                                           ToolTip="In a truck (90 to 2000)."
+                                           Value="{Binding Settings.SteeringLockTruckDegrees, Mode=TwoWay}" />
+                        <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="° trucks" />
+                        <mah:NumericUpDown Width="100" Margin="24,0,0,0" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
+                                           ToolTip="In a car (90 to 2000)."
+                                           Value="{Binding Settings.SteeringLockCarDegrees, Mode=TwoWay}" />
+                        <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="° cars" />
+                      </StackPanel>
+
+                      <TextBlock Grid.Row="2" VerticalAlignment="Top" Margin="0,6,0,0" Text="Cars"
+                                 ToolTip="The vehicles that take the car lock; every other vehicle is a truck. A game vehicle id, such as ford.victoria_06 (the Ford Crown Victoria), or a whole brand, such as ford; separated by commas. The vehicle's id is in the Live telemetry tab (Truck.Id) and in SimHub's log when it changes." />
+                      <TextBox Grid.Row="2" Grid.Column="1" Margin="0,4,0,8" MinHeight="48" TextWrapping="Wrap"
+                               VerticalContentAlignment="Top"
+                               Text="{Binding Settings.SteeringLockCars, Mode=TwoWay}" />
+                    </Grid>
+                  </styles:SHSubSection>
                 </StackPanel>
               </styles:SHSection>
 

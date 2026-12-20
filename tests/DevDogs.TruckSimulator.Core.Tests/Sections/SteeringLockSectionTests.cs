@@ -1,0 +1,345 @@
+using DevDogs.TruckSimulator.Core.Sections;
+using DevDogs.TruckSimulator.Core.Steering;
+using DevDogs.TruckSimulator.Core.Telemetry;
+using DevDogs.TruckSimulator.Core.Tests.Steering;
+
+namespace DevDogs.TruckSimulator.Core.Tests.Sections;
+
+public class SteeringLockSectionTests
+{
+    private const string Peterbilt = "vehicle.peterbilt.579";
+    private const string Kenworth = "vehicle.kenworth.w900";
+    private const string CrownVictoria = "vehicle.ford.victoria_06";
+    private const string Mustang = "vehicle.ford.mustang_67";
+
+    private static readonly DateTime _now = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+
+    private readonly FakeSectionHost _host = new();
+    private readonly List<string> _log = [];
+    private readonly PluginSettings _settings = new() { SteeringLockEnabled = true };
+    private readonly FakeSteeringLockClient _base = new(1800);
+    private readonly SteeringLockApplier _applier;
+    private readonly SteeringLockSection _section;
+
+    public SteeringLockSectionTests()
+    {
+        Action<string> log = line => { lock (_log) { _log.Add(line); } };
+        _applier = new SteeringLockApplier(_base, log, TimeSpan.Zero, TimeSpan.Zero);
+        _section = new SteeringLockSection(_settings, _applier, log);
+        _section.Register(_host);
+    }
+
+    private static TruckTelemetry Driving(string id) => new() { Truck = new TruckState { Id = id } };
+
+    private void Drive(string id)
+    {
+        _section.Update(Driving(id), _now, _host);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+    }
+
+    private void StopGame()
+    {
+        _section.GameStopped(_host);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Register_DeclaresPropertiesAndActions()
+    {
+        _host.Defaults.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
+        _host.Defaults.Should().Contain(SteeringLockSection.Target, 0);
+        _host.Defaults.Should().Contain(SteeringLockSection.Applied, 0);
+        _host.Actions.Keys.Should().BeEquivalentTo(SteeringLockSection.SetTruckSteeringLock, SteeringLockSection.SetCarSteeringLock);
+    }
+
+    [Fact]
+    public void NewSettings_AreOffWithTheOwnersLocks()
+    {
+        var settings = new PluginSettings();
+
+        settings.SteeringLockEnabled.Should().BeFalse();
+        settings.SteeringLockTruckDegrees.Should().Be(1800);
+        settings.SteeringLockCarDegrees.Should().Be(1080);
+        settings.SteeringLockCars.Should().Be(VehicleClassifier.DefaultCars);
+    }
+
+    [Fact]
+    public void Update_Off_NeverTouchesTheBase()
+    {
+        _settings.SteeringLockEnabled = false;
+
+        Drive(Peterbilt);
+        Drive(CrownVictoria);
+        StopGame();
+        _section.Close();
+
+        _base.Reads.Should().Be(0);
+        _base.Writes.Should().BeEmpty();
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(SteeringLockSection.Target, 0);
+    }
+
+    [Fact]
+    public void Update_Truck_AtTheTruckLock_OnlyReads()
+    {
+        Drive(Peterbilt);
+
+        _base.Writes.Should().BeEmpty();
+        _base.Reads.Should().Be(1);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Truck");
+        _host.Properties.Should().Contain(SteeringLockSection.Target, 1800);
+    }
+
+    [Fact]
+    public void Update_Truck_BaseElsewhere_SetsTheTruckLock()
+    {
+        _base.BaseDegrees = 900;
+
+        Drive(Peterbilt);
+
+        _base.Writes.Should().Equal(1800);
+    }
+
+    [Fact]
+    public void Update_TruckCarTruck_SwitchesTheLock()
+    {
+        Drive(Peterbilt);
+        Drive(CrownVictoria);
+
+        _base.Writes.Should().Equal(1080);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Car");
+        _host.Properties.Should().Contain(SteeringLockSection.Target, 1080);
+
+        Drive(Peterbilt);
+        Drive(Peterbilt); // the write runs in the background: Applied shows it from the next update
+
+        _base.Writes.Should().Equal(1080, 1800);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Truck");
+        _host.Properties.Should().Contain(SteeringLockSection.Applied, 1800);
+        _log.Should().Contain($"{CrownVictoria} is a car");
+    }
+
+    [Fact]
+    public void Update_EveryTick_AsksOnlyOnChange()
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            Drive(CrownVictoria);
+        }
+
+        _base.Writes.Should().Equal(1080);
+        _base.Reads.Should().Be(2); // the first update: read, write, read back
+    }
+
+    [Fact]
+    public void Update_SameClass_AnotherVehicle_DoesNotAsk()
+    {
+        Drive(Peterbilt);
+        Drive(Kenworth);
+        Drive(CrownVictoria);
+        Drive(Mustang);
+
+        _base.Writes.Should().Equal(1080);
+        _base.Reads.Should().Be(3);
+    }
+
+    [Fact]
+    public void Update_NoVehicleId_KeepsTheClass()
+    {
+        Drive(CrownVictoria);
+        Drive("");
+
+        _base.Writes.Should().Equal(1080);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Car");
+    }
+
+    [Fact]
+    public void Update_NoVehicleYet_AsksNothing()
+    {
+        Drive("");
+
+        _base.Reads.Should().Be(0);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(SteeringLockSection.Target, 0);
+    }
+
+    [Fact]
+    public void Update_CarLockChangedInACar_SetsTheNewLock()
+    {
+        Drive(CrownVictoria);
+
+        _settings.SteeringLockCarDegrees = 900;
+        Drive(CrownVictoria);
+
+        _base.Writes.Should().Equal(1080, 900);
+    }
+
+    [Fact]
+    public void Update_TruckLockChangedInACar_WritesNothing()
+    {
+        Drive(CrownVictoria);
+
+        _settings.SteeringLockTruckDegrees = 1700;
+        Drive(CrownVictoria);
+
+        _base.Writes.Should().Equal(1080);
+    }
+
+    [Fact]
+    public void Update_LocksOutOfRange_AreClamped()
+    {
+        _settings.SteeringLockCarDegrees = 10;
+        _settings.SteeringLockTruckDegrees = 5000;
+
+        Drive(CrownVictoria);
+        Drive(Peterbilt);
+
+        _base.Writes.Should().Equal(90, 2000);
+    }
+
+    [Fact]
+    public void Update_CarListChanged_AppliesOnTheNextUpdate()
+    {
+        Drive("vehicle.ford.ltl9000");
+        _base.Writes.Should().BeEmpty();
+
+        _settings.SteeringLockCars = "ford";
+        Drive("vehicle.ford.ltl9000");
+
+        _base.Writes.Should().Equal(1080);
+    }
+
+    [Fact]
+    public void GameStopped_InACar_PutsTheTruckLockBack()
+    {
+        Drive(CrownVictoria);
+
+        StopGame();
+
+        _base.Writes.Should().Equal(1080, 1800);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(SteeringLockSection.Target, 0);
+    }
+
+    [Fact]
+    public void GameStopped_EveryTick_PutsBackOnce()
+    {
+        Drive(CrownVictoria);
+
+        for (var i = 0; i < 50; i++)
+        {
+            StopGame();
+        }
+
+        _base.Writes.Should().Equal(1080, 1800);
+        _base.Reads.Should().Be(4); // the car's read and read back, then the truck's
+    }
+
+    [Fact]
+    public void GameStopped_InATruck_WritesNothing()
+    {
+        Drive(Peterbilt);
+
+        StopGame();
+
+        _base.Writes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GameStopped_NextGameInACar_SetsTheCarLockAgain()
+    {
+        Drive(CrownVictoria);
+        StopGame();
+
+        Drive(CrownVictoria);
+
+        _base.Writes.Should().Equal(1080, 1800, 1080);
+    }
+
+    [Fact]
+    public void TurnedOffInACar_PutsTheTruckLockBack()
+    {
+        Drive(CrownVictoria);
+
+        _settings.SteeringLockEnabled = false;
+        Drive(CrownVictoria);
+        Drive(CrownVictoria);
+
+        _base.Writes.Should().Equal(1080, 1800);
+        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
+    }
+
+    [Fact]
+    public void Close_InACar_WritesTheTruckLock()
+    {
+        Drive(CrownVictoria);
+
+        _section.Close();
+
+        _base.Writes.Should().Equal(1080, 1800);
+    }
+
+    [Fact]
+    public void Close_InATruck_WritesNothing()
+    {
+        Drive(Peterbilt);
+
+        _section.Close();
+
+        _base.Writes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SetCarAction_InATruck_HoldsUntilTheClassChanges()
+    {
+        Drive(Peterbilt);
+
+        _host.RunAction(SteeringLockSection.SetCarSteeringLock);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        Drive(Peterbilt);
+        Drive(Kenworth);
+
+        _base.Writes.Should().Equal(1080);
+
+        Drive(CrownVictoria); // the car lock already
+        Drive(Peterbilt);
+
+        _base.Writes.Should().Equal(1080, 1800);
+    }
+
+    [Fact]
+    public void SetTruckAction_InACar_SetsTheTruckLock()
+    {
+        Drive(CrownVictoria);
+
+        _host.RunAction(SteeringLockSection.SetTruckSteeringLock);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+        _base.Writes.Should().Equal(1080, 1800);
+    }
+
+    [Fact]
+    public void Actions_Off_DoNothing()
+    {
+        _settings.SteeringLockEnabled = false;
+
+        _host.RunAction(SteeringLockSection.SetCarSteeringLock);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+        _base.Reads.Should().Be(0);
+        _base.Writes.Should().BeEmpty();
+        _log.Should().ContainSingle(line => line.Contains("is off"));
+    }
+
+    [Fact]
+    public void SetCarAction_ThenGameStopped_PutsTheTruckLockBack()
+    {
+        Drive(Peterbilt);
+        _host.RunAction(SteeringLockSection.SetCarSteeringLock);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+        StopGame();
+
+        _base.Writes.Should().Equal(1080, 1800);
+    }
+}

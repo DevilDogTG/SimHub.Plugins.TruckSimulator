@@ -43,6 +43,25 @@ public sealed class PluginSettings
     public bool RadarFacingFilter { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the plugin sets a MOZA wheel base's steering lock for the vehicle driven,
+    /// through MOZA Pit House's or the AZOM plugin's UDP control (docs/adr/ADR-0016). Off by default: it writes to the
+    /// wheel base.
+    /// </summary>
+    public bool SteeringLockEnabled { get; set; }
+
+    /// <summary>Gets or sets the steering lock in a truck, in degrees lock to lock.</summary>
+    public int SteeringLockTruckDegrees { get; set; } = 1800;
+
+    /// <summary>Gets or sets the steering lock in a car, in degrees lock to lock.</summary>
+    public int SteeringLockCarDegrees { get; set; } = 1080;
+
+    /// <summary>
+    /// Gets or sets the vehicles that take the car lock: game vehicle ids (<c>ford.victoria_06</c>) or whole brands
+    /// (<c>ford</c>), separated by commas (<see cref="Steering.VehicleClassifier"/>). Every other vehicle is a truck.
+    /// </summary>
+    public string SteeringLockCars { get; set; } = Steering.VehicleClassifier.DefaultCars;
+
+    /// <summary>
     /// Gets or sets where <c>Lights.AutoHighBeam</c> comes from: the game's option in the loaded profile
     /// (default), or a fixed value for when the plugin can't find the profile or picks the wrong one.
     /// </summary>

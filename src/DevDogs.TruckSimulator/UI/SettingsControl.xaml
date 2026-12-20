@@ -257,6 +257,29 @@
                         <mah:NumericUpDown Grid.Row="6" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
                                            Value="{Binding Settings.CarForceFeedback.GameEffects, Mode=TwoWay}" />
                       </Grid>
+                      <!-- Wheel data for tools on this PC (docs/adr/ADR-0016): JSON on 127.0.0.1, off by default. -->
+                      <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="248" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="40" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Wheel data for tools"
+                                   ToolTip="Serves the vehicle and its class, the steering lock, AZOM's force feedback settings and what the wheel base measures (torque, wheel angle, temperatures) as JSON at http://127.0.0.1:&lt;port&gt;/wheel, on this PC only, for logging tools. Read only; off by default." />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                          <styles:SHToggleCheckbox VerticalAlignment="Center"
+                                                   IsChecked="{Binding Settings.WheelDataEnabled, Mode=TwoWay}" />
+                          <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="port" />
+                          <mah:NumericUpDown Width="100" Minimum="1024" Maximum="65535" Interval="1" HasDecimals="False"
+                                             ToolTip="The port (1024 to 65535). 8890 is WebDevices', 8893 Navigation Dash's."
+                                             Value="{Binding Settings.WheelDataPort, Mode=TwoWay}" />
+                          <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.7"
+                                     Text="{Binding Settings.WheelDataPort, StringFormat='http://127.0.0.1:{0}/wheel'}" />
+                        </StackPanel>
+                      </Grid>
                     </StackPanel>
                   </styles:SHSubSection>
                 </StackPanel>

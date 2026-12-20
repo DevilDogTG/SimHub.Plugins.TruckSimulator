@@ -280,6 +280,31 @@ weight at any speed (damper 50 %, friction 20 %, spring 30 %); the truck values 
   (AZOM's profile then keeps the car values), the next truck you drive gets the truck values back.
 - The truck values are put back when the game stops, when you turn the setting off and when SimHub closes.
 - SimHub's log says what was changed: `DevDogs.TruckSimulator: <vehicle> (car): force feedback Damper 35 -> 50, ...`.
+  The plugin waits a moment between steps and reads every value again after the last one; a value an old answer of
+  the base moved back is stepped again (the log says so).
+
+### Wheel data for tools
+With **Wheel data for tools** on (same place, off by default), the plugin answers `GET http://127.0.0.1:8891/wheel`
+(the port is a setting) with one JSON object, for logging tools on this PC (read only; not reachable from other PCs):
+
+```json
+{"time": "2026-12-20T04:30:00.123Z", "unixMs": 1797741000123, "game": "Ats",
+ "vehicleId": "vehicle.ford.victoria_06", "vehicleClass": "Car", "lockTarget": 900, "lockApplied": 900, "ffbSet": "Car",
+ "azom": {"BaseConnected": true, "CurrentTorque": 2.3, "CurrentTorqueRaw": -2.3, "MaxTorque": 6.1, "TorqueLimit": 9,
+          "SteeringAngle": -45.2, "SteeringPosition": 47.5, "MotorTemp": 41, "MosfetTemp": 38, "McuTemp": 35, "BaseState": 1,
+          "FfbStrength": 115, "Torque": 100, "Rotation": 900, "Damper": 50, "Friction": 20, "Inertia": 100, "Spring": 30,
+          "NaturalInertia": 1500, "GameDamper": 100, "GameFriction": 100, "GameInertia": 100, "GameSpring": 100,
+          "SpeedDamping": 0, "SpeedDampingPoint": 0, "RoadSensitivity": 5}}
+```
+
+- `vehicleClass` / `ffbSet`: `Truck`, `Car`, or empty when not known or off; `lockTarget` / `lockApplied`: degrees, 0
+  when not known.
+- `azom` holds the AZOM plugin's own SimHub properties (`MozaPlugin.AZOM.<Name>`), `null` when AZOM does not have one.
+  Measured by the base: `CurrentTorque` (motor torque, Nm, unsigned) and `CurrentTorqueRaw` (signed), which AZOM reads
+  5 times a second; `MaxTorque` (the peak this game session); `SteeringAngle` (degrees) and `SteeringPosition` (0..100,
+  50 = centre) from the wheel's own input; the temperatures, in AZOM's unit. `TorqueLimit` is the base's rated torque
+  (Nm). The others are AZOM's Base-tab settings in its units (-1 when the base does not support one).
+- Not given by AZOM: clipping and wheel speed (work them out from the torque and the angle over time).
 
 ### Recording
 | Property | Type | Meaning |

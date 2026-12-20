@@ -76,6 +76,58 @@ public class ForceFeedbackApplierTests
     }
 
     [Fact]
+    public void Request_ALateBaseAnswerMovesASettingBack_ItIsSteppedAgain()
+    {
+        _azom.LateAnswerOnce.Add("Damper");
+        var applier = NewApplier();
+
+        applier.Request(ForceFeedbackValues.CarDefaults(), "car");
+        Settle(applier);
+
+        _azom.Holds(ForceFeedbackValues.CarDefaults()).Should().BeTrue();
+        _log.Should().Contain(line => line.Contains("Damper was back at 45 and was stepped again to 50"));
+    }
+
+    [Fact]
+    public void Request_NothingStepped_NoSecondRead()
+    {
+        var applier = NewApplier();
+
+        applier.Request(ForceFeedbackValues.TruckDefaults(), "truck");
+        Settle(applier);
+
+        _log.Should().ContainSingle().Which.Should().Be("truck: force feedback as set already");
+    }
+
+    [Fact]
+    public void Request_WithDelays_StillReachesTheSet()
+    {
+        _azom.LateAnswerOnce.Add("Damper");
+        var applier = new ForceFeedbackApplier(
+            _azom, line => { lock (_log) { _log.Add(line); } }, TimeSpan.Zero, TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(20));
+
+        applier.Request(ForceFeedbackValues.CarDefaults(), "car");
+        Settle(applier);
+
+        _azom.Holds(ForceFeedbackValues.CarDefaults()).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Request_ANewerRequestDuringTheSteps_StopsThisOne()
+    {
+        var applier = new ForceFeedbackApplier(
+            _azom, line => { lock (_log) { _log.Add(line); } }, TimeSpan.Zero, TimeSpan.FromMilliseconds(300), TimeSpan.Zero);
+
+        applier.Request(new ForceFeedbackValues { Spring = 100 }, "car"); // ten steps, 300 ms apart
+        Thread.Sleep(100);
+        applier.Request(ForceFeedbackValues.TruckDefaults(), "truck");
+        Settle(applier);
+
+        _azom.Holds(ForceFeedbackValues.TruckDefaults()).Should().BeTrue();
+        _log.Should().Contain(line => line.StartsWith("car: force feedback stopped for a newer request", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Request_AlreadySet_StepsNothing()
     {
         var applier = NewApplier();

@@ -16,7 +16,11 @@ All notable changes to this project. Versions follow [semantic versioning](https
   a car set (cars start with damper 50 %, friction 20 %, spring 30 %, for weight at any speed). It uses the AZOM
   plugin's own step buttons, changes only the values that differ when you change between a truck and a car, and puts
   the truck values back when the game stops, when the setting is turned off and when SimHub closes; after a crash in a
-  car, the next truck gets them back.
+  car, the next truck gets them back. It waits a moment between steps and reads the values again afterwards, stepping
+  again any that an old answer of the base moved back.
+- **Wheel data for tools** (off by default): `GET http://127.0.0.1:8891/wheel` (port setting) gives one JSON object with
+  the vehicle and its class, the steering lock, AZOM's force feedback settings and what the wheel base measures
+  (torque, wheel angle, temperatures), for logging tools on this PC.
 - Properties `SteeringLock.VehicleClass`, `SteeringLock.Target` and `SteeringLock.Applied`; actions
   `SetTruckSteeringLock` and `SetCarSteeringLock`.
 

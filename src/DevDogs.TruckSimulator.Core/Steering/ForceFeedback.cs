@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 
 namespace DevDogs.TruckSimulator.Core.Steering;
 
@@ -118,8 +120,16 @@ public sealed class ForceFeedbackApplier
 {
     private const int MaxSteps = 100;
 
+    /// <summary>How long to wait between two steps, so the base's answer to one lands before the next.</summary>
+    public static readonly TimeSpan DefaultStepDelay = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>How long after the last step every setting is read again, to catch one an old answer moved back.</summary>
+    public static readonly TimeSpan DefaultRecheckDelay = TimeSpan.FromMilliseconds(500);
+
     private readonly IForceFeedbackControl _control;
     private readonly Action<string> _log;
+    private readonly TimeSpan _stepDelay;
+    private readonly TimeSpan _recheckDelay;
     private readonly SettledWorker<SetRequest> _worker;
     private readonly object _send = new();
     private readonly object _state = new();
@@ -127,14 +137,28 @@ public sealed class ForceFeedbackApplier
     private bool _unavailableLogged;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ForceFeedbackApplier"/> class with the usual delay.
+    /// Initializes a new instance of the <see cref="ForceFeedbackApplier"/> class with the usual delays.
     /// </summary>
     /// <param name="control">Reads and steps the settings.</param>
     /// <param name="log">Receives a line for each set applied.</param>
     public ForceFeedbackApplier(
         IForceFeedbackControl control,
         Action<string> log)
-        : this(control, log, SteeringLockApplier.DefaultSettle)
+        : this(control, log, SteeringLockApplier.DefaultSettle, DefaultStepDelay, DefaultRecheckDelay)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ForceFeedbackApplier"/> class without delays between steps (for tests).
+    /// </summary>
+    /// <param name="control">Reads and steps the settings.</param>
+    /// <param name="log">Receives a line for each set applied.</param>
+    /// <param name="settle">How long a request waits for a newer one.</param>
+    public ForceFeedbackApplier(
+        IForceFeedbackControl control,
+        Action<string> log,
+        TimeSpan settle)
+        : this(control, log, settle, TimeSpan.Zero, TimeSpan.Zero)
     {
     }
 
@@ -144,13 +168,19 @@ public sealed class ForceFeedbackApplier
     /// <param name="control">Reads and steps the settings.</param>
     /// <param name="log">Receives a line for each set applied.</param>
     /// <param name="settle">How long a request waits for a newer one.</param>
+    /// <param name="stepDelay">How long to wait between two steps.</param>
+    /// <param name="recheckDelay">How long after the last step every setting is read again.</param>
     public ForceFeedbackApplier(
         IForceFeedbackControl control,
         Action<string> log,
-        TimeSpan settle)
+        TimeSpan settle,
+        TimeSpan stepDelay,
+        TimeSpan recheckDelay)
     {
         _control = control;
         _log = log;
+        _stepDelay = stepDelay;
+        _recheckDelay = recheckDelay;
         _worker = new SettledWorker<SetRequest>(
             Apply,
             (request, ex) => _log($"{request.Reason}: could not set the force feedback: {ex.Message}"),
@@ -219,7 +249,7 @@ public sealed class ForceFeedbackApplier
 
             try
             {
-                ApplyNow(final.Copy(), reason);
+                ApplyNow(final.Copy(), reason, Sleep);
             }
             catch (Exception ex)
             {
@@ -235,20 +265,38 @@ public sealed class ForceFeedbackApplier
     /// <returns><see langword="true"/> when nothing is waiting or running.</returns>
     internal bool WaitIdle(TimeSpan timeout) => _worker.WaitIdle(timeout);
 
+    private static bool Sleep(TimeSpan delay)
+    {
+        if (delay > TimeSpan.Zero)
+        {
+            Thread.Sleep(delay);
+        }
+
+        return true;
+    }
+
     private void Apply(SetRequest request)
     {
         lock (_send)
         {
             if (!_worker.Closed)
             {
-                ApplyNow(request.Values, request.Reason);
+                ApplyNow(request.Values, request.Reason, _worker.Pause);
             }
         }
     }
 
+    /// <summary>
+    /// Steps every setting to the set, then reads them all again after a moment and steps again any an old answer of the
+    /// base moved back (seen once: the damper read 45 after stepping to 50).
+    /// </summary>
+    /// <param name="values">The set.</param>
+    /// <param name="reason">Why, for the log.</param>
+    /// <param name="wait">Waits; <see langword="false"/> when a newer request came, which stops this one.</param>
     private void ApplyNow(
         ForceFeedbackValues values,
-        string reason)
+        string reason,
+        Func<TimeSpan, bool> wait)
     {
         if (!_control.Available)
         {
@@ -264,17 +312,43 @@ public sealed class ForceFeedbackApplier
         _unavailableLogged = false;
         var changes = new List<string>();
         var problems = new List<string>();
+        var stepped = false;
+        var reached = new HashSet<string>(StringComparer.Ordinal);
         foreach (var setting in ForceFeedbackSetting.All)
         {
-            var result = StepTo(setting, setting.Target(values));
-            if (result.Change is { } change)
+            var result = StepTo(setting, setting.Target(values), wait);
+            if (result.Interrupted)
             {
-                changes.Add(change);
+                _log($"{reason}: force feedback stopped for a newer request after {Joined(changes, "no change")}");
+                return;
             }
 
-            if (result.Problem is { } problem)
+            stepped |= result.From != result.To;
+            if (result.Problem is null)
             {
-                problems.Add(problem);
+                reached.Add(setting.Name);
+            }
+
+            Record(setting, result, changes, problems);
+        }
+
+        if (stepped && wait(_recheckDelay))
+        {
+            // Only the settings the first pass reached: one AZOM would not move is not tried again.
+            foreach (var setting in ForceFeedbackSetting.All.Where(setting => reached.Contains(setting.Name)))
+            {
+                var target = setting.Target(values);
+                if (_control.Read(setting.Name) is not { } now || Math.Abs(target - now) < setting.Fine)
+                {
+                    continue;
+                }
+
+                var result = StepTo(setting, target, wait);
+                problems.Add($"{setting.Name} was back at {now} and was stepped again to {result.To}");
+                if (result.Interrupted)
+                {
+                    break;
+                }
             }
         }
 
@@ -287,13 +361,35 @@ public sealed class ForceFeedbackApplier
         _log(problems.Count == 0 ? $"{reason}: {done}" : $"{reason}: {done}; {string.Join("; ", problems)}");
     }
 
-    private (string? Change, string? Problem) StepTo(
+    private static void Record(
         ForceFeedbackSetting setting,
-        int target)
+        StepResult result,
+        List<string> changes,
+        List<string> problems)
+    {
+        if (result.From != result.To)
+        {
+            changes.Add($"{setting.Name} {result.From} -> {result.To}");
+        }
+
+        if (result.Problem is { } problem)
+        {
+            problems.Add(problem);
+        }
+    }
+
+    private static string Joined(
+        List<string> items,
+        string none) => items.Count == 0 ? none : string.Join(", ", items);
+
+    private StepResult StepTo(
+        ForceFeedbackSetting setting,
+        int target,
+        Func<TimeSpan, bool> wait)
     {
         if (_control.Read(setting.Name) is not { } current)
         {
-            return (null, null); // AZOM does not have it, or this base does not support it
+            return new StepResult(0, 0, null, false); // AZOM does not have it, or this base does not support it
         }
 
         var from = current;
@@ -302,33 +398,39 @@ public sealed class ForceFeedbackApplier
             var gap = target - current;
             if (steps >= MaxSteps)
             {
-                return (Change(setting, from, current), $"{setting.Name} stopped at {current} after {MaxSteps} steps");
+                return new StepResult(from, current, $"{setting.Name} stopped at {current} after {MaxSteps} steps", false);
+            }
+
+            if (steps > 0 && !wait(_stepDelay))
+            {
+                return new StepResult(from, current, null, true);
             }
 
             _control.Step(setting.Name, gap > 0, Math.Abs(gap) >= setting.Coarse);
             var next = _control.Read(setting.Name);
             if (next is null || next == current)
             {
-                return (Change(setting, from, current), $"{setting.Name} did not move from {current}");
+                return new StepResult(from, current, $"{setting.Name} did not move from {current}", false);
             }
 
             if (Math.Abs(target - next.Value) >= Math.Abs(gap))
             {
-                return (Change(setting, from, next.Value), $"{setting.Name} went to {next} instead of {target}");
+                return new StepResult(from, next.Value, $"{setting.Name} went to {next} instead of {target}", false);
             }
 
             current = next.Value;
         }
 
-        return (Change(setting, from, current), null);
+        return new StepResult(from, current, null, false);
     }
-
-    private static string? Change(
-        ForceFeedbackSetting setting,
-        int from,
-        int to) => from == to ? null : $"{setting.Name} {from} -> {to}";
 
     private sealed record SetRequest(
         ForceFeedbackValues Values,
         string Reason);
+
+    private sealed record StepResult(
+        int From,
+        int To,
+        string? Problem,
+        bool Interrupted);
 }

@@ -107,6 +107,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private RecordingSection _recording = null!; // assigned in Init
     private VehicleSetupSection _vehicleSetup = null!; // assigned in Init
     private bool _vehicleSetupFailed;
+    private WheelDataServer? _wheelData;
+    private int _wheelDataPort; // the port served, 0 when off
     private string _recordingsFolder = "";
     private ITelemetrySection[] _sections = [];
     private JobTracker _jobs = new(); // replaced in Init
@@ -185,6 +187,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             new SteeringLockApplier(PitHouseUdpClient.Local(), steeringLog),
             new ForceFeedbackApplier(new AzomForceFeedbackControl(pluginManager), forceFeedbackLog),
             steeringLog);
+        _wheelData = new WheelDataServer(WheelJson, forceFeedbackLog);
 
         _sections =
         [
@@ -246,6 +249,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         {
             StopVehicleSetup();
         }
+
+        SyncWheelData();
 
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
         if (_monitor.Enabled)
@@ -310,6 +315,15 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             SimHub.Logging.Current.Error("DevDogs.TruckSimulator: putting the truck steering lock and force feedback back failed", ex);
         }
 
+        try
+        {
+            _wheelData?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: wheel data: stopping failed: " + ex.Message);
+        }
+
         RadarSlot.Unregister(_radarSlot);
         CompanySlot.Unregister(_companySlot);
         _companyTimer?.Dispose();
@@ -317,6 +331,48 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         _profileConfig.Dispose();
         this.SaveCommonSettings(SettingsKey, Settings);
     }
+
+    /// <summary>
+    /// Starts, moves or stops the wheel data server to match its settings (docs/adr/ADR-0016, wheel data for tools). Called
+    /// on every update; does something only when the setting or the port changed.
+    /// </summary>
+    private void SyncWheelData()
+    {
+        var wanted = Settings.WheelDataEnabled ? Math.Max(1024, Math.Min(65535, Settings.WheelDataPort)) : 0;
+        if (wanted == _wheelDataPort || _wheelData is null)
+        {
+            return;
+        }
+
+        _wheelDataPort = wanted;
+        try
+        {
+            if (wanted == 0)
+            {
+                _wheelData.Stop();
+            }
+            else
+            {
+                _wheelData.Start(wanted);
+            }
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: wheel data: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Builds the wheel data JSON for one request, on the wheel data server's thread: the vehicle setup's state and the
+    /// AZOM plugin's values read from SimHub's properties.
+    /// </summary>
+    /// <returns>The JSON.</returns>
+    private string WheelJson() => WheelData.Json(
+        DateTime.UtcNow,
+        ((TruckGame)_runningGame).ToString(),
+        _vehicleSetup.State,
+        _vehicleSetup.LockApplied,
+        name => PluginManager.GetPropertyValue(AzomForceFeedbackControl.Prefix + name));
 
     /// <summary>
     /// Tells the vehicle setup that no game runs, so it puts the truck lock and force feedback back after a game

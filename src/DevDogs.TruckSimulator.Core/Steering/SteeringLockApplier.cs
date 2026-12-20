@@ -1,7 +1,4 @@
 using System;
-using System.Diagnostics;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace DevDogs.TruckSimulator.Core.Steering;
 
@@ -24,19 +21,12 @@ public sealed class SteeringLockApplier
 
     private readonly ISteeringLockClient _client;
     private readonly Action<string> _log;
-    private readonly TimeSpan _settle;
     private readonly TimeSpan _verifyDelay;
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private readonly SettledWorker<LockRequest> _worker;
 
-    // Lock order: _send, then _gate; never the other way round.
-    private readonly object _gate = new();
+    // Held while the base is read or written, so Close waits for a write in progress.
     private readonly object _send = new();
-
-    private LockRequest? _pending;
-    private TimeSpan _pendingAt;
-    private LockRequest? _running;
-    private bool _working;
-    private bool _closed;
+    private readonly object _state = new();
     private int? _current;
     private bool _noAnswerLogged;
 
@@ -67,8 +57,11 @@ public sealed class SteeringLockApplier
     {
         _client = client;
         _log = log;
-        _settle = settle;
         _verifyDelay = verifyDelay;
+        _worker = new SettledWorker<LockRequest>(
+            Apply,
+            (request, ex) => _log($"{request.Reason}: could not set {request.Degrees}°: {ex.Message}"),
+            settle);
     }
 
     /// <summary>
@@ -79,7 +72,7 @@ public sealed class SteeringLockApplier
     {
         get
         {
-            lock (_gate)
+            lock (_state)
             {
                 return _current;
             }
@@ -93,28 +86,7 @@ public sealed class SteeringLockApplier
     /// <param name="reason">Why, for the log.</param>
     public void Request(
         int degrees,
-        string reason)
-    {
-        lock (_gate)
-        {
-            if (_closed)
-            {
-                return;
-            }
-
-            _pending = new LockRequest(degrees, reason);
-            _pendingAt = _clock.Elapsed;
-            if (_working)
-            {
-                Monitor.PulseAll(_gate);
-                return;
-            }
-
-            _working = true;
-        }
-
-        Task.Run(Work);
-    }
+        string reason) => _worker.Request(new LockRequest(degrees, reason));
 
     /// <summary>
     /// Asks for a lock only when the base may not be at it: a request is waiting or being applied, or the lock last read
@@ -126,13 +98,7 @@ public sealed class SteeringLockApplier
         int degrees,
         string reason)
     {
-        bool needed;
-        lock (_gate)
-        {
-            needed = _pending is not null || _running is not null || (_current is { } current && current != degrees);
-        }
-
-        if (needed)
+        if (_worker.Busy || (Current is { } current && current != degrees))
         {
             Request(degrees, reason);
         }
@@ -149,27 +115,15 @@ public sealed class SteeringLockApplier
         int? finalDegrees,
         string reason)
     {
-        lock (_gate)
+        if (_worker.Closed)
         {
-            if (_closed)
-            {
-                return;
-            }
-
-            _closed = true;
-            _pending = null;
-            Monitor.PulseAll(_gate);
+            return;
         }
 
+        _worker.Close();
         lock (_send)
         {
-            int? current;
-            lock (_gate)
-            {
-                current = _current;
-            }
-
-            if (finalDegrees is not { } degrees || current is not { } known || known == degrees)
+            if (finalDegrees is not { } degrees || Current is not { } known || known == degrees)
             {
                 return;
             }
@@ -192,74 +146,7 @@ public sealed class SteeringLockApplier
     /// </summary>
     /// <param name="timeout">How long to wait at most.</param>
     /// <returns><see langword="true"/> when nothing is waiting or running.</returns>
-    internal bool WaitIdle(TimeSpan timeout)
-    {
-        var deadline = _clock.Elapsed + timeout;
-        lock (_gate)
-        {
-            while (_working)
-            {
-                var left = deadline - _clock.Elapsed;
-                if (left <= TimeSpan.Zero)
-                {
-                    return false;
-                }
-
-                Monitor.Wait(_gate, left);
-            }
-
-            return true;
-        }
-    }
-
-    private void Work()
-    {
-        while (true)
-        {
-            LockRequest request;
-            lock (_gate)
-            {
-                while (true)
-                {
-                    if (_closed || _pending is null)
-                    {
-                        _working = false;
-                        Monitor.PulseAll(_gate);
-                        return;
-                    }
-
-                    var wait = _settle - (_clock.Elapsed - _pendingAt);
-                    if (wait <= TimeSpan.Zero)
-                    {
-                        break;
-                    }
-
-                    Monitor.Wait(_gate, wait);
-                }
-
-                request = _pending;
-                _pending = null;
-                _running = request;
-            }
-
-            try
-            {
-                Apply(request);
-            }
-            catch (Exception ex)
-            {
-                _log($"{request.Reason}: could not set {request.Degrees}°: {ex.Message}");
-            }
-            finally
-            {
-                lock (_gate)
-                {
-                    _running = null;
-                    Monitor.PulseAll(_gate);
-                }
-            }
-        }
-    }
+    internal bool WaitIdle(TimeSpan timeout) => _worker.WaitIdle(timeout);
 
     private void Apply(LockRequest request)
     {
@@ -267,7 +154,7 @@ public sealed class SteeringLockApplier
         SteeringLockReading? before;
         lock (_send)
         {
-            if (IsClosed)
+            if (_worker.Closed)
             {
                 return;
             }
@@ -304,17 +191,9 @@ public sealed class SteeringLockApplier
     /// </summary>
     private void Verify(int degrees)
     {
-        lock (_gate)
+        if (!_worker.Pause(_verifyDelay))
         {
-            if (_verifyDelay > TimeSpan.Zero && !_closed && _pending is null)
-            {
-                Monitor.Wait(_gate, _verifyDelay);
-            }
-
-            if (_closed || _pending is not null)
-            {
-                return;
-            }
+            return;
         }
 
         var after = _client.Read(ReadTimeout);
@@ -328,20 +207,9 @@ public sealed class SteeringLockApplier
         }
     }
 
-    private bool IsClosed
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _closed;
-            }
-        }
-    }
-
     private void SetCurrent(int degrees)
     {
-        lock (_gate)
+        lock (_state)
         {
             _current = degrees;
         }

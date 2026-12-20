@@ -75,3 +75,40 @@ Option C, off by default (it writes to the player's hardware).
   from the truck lock gets the truck lock after a game.
 - A crash of SimHub while in a car leaves the car lock on the base until the plugin next writes it (the next vehicle
   seen, with the setting on) or the player sets it in AZOM / Pit House.
+
+## Amendment 2026-12-20: force feedback per vehicle class through AZOM's step actions
+**Context.** In the Road Trip cars the wheel has almost no weight at low speed and little at high speed (owner: "like
+a cheap joystick"); trucks feel right. ATS builds the wheel force from tyre load and speed, so a ~1.9 t car gets far
+less than a truck, mod changes to the car's steering geometry gave no felt change, and the game's FFB sliders are
+global. The owner asked for a truck set and a car set of wheel base FFB values, switched like the lock.
+
+What can set them live (AZOM v1.7.9 source, checked on the owner's PC; nothing written):
+- the PitHouse UDP control on 40288: the steering lock only (two handlers, PacketId 3 / 4);
+- AZOM's CoAP "MOZA SDK" emulation on 40266 (`/MOZARacing/ProductDevice/{id}/FfbStrength`, `NaturalDamper`,
+  `NaturalFriction`, `SpringStrength`, `NaturalInertia`; POST 4-byte LE int): five of the six, no game effects. It is
+  AZOM's `SdkEmulationEnabled`, off by default and off on the owner's PC; turning it on also starts a stand-in
+  `MOZA Pit House.exe` and points `HKCU\Software\MOZA\PitHouse\path` at it, and its writes go around AZOM's profile and
+  its own damper logic;
+- AZOM's SimHub properties `MozaPlugin.AZOM.<Name>` (the Base tab's units, -1 when not supported) and step actions
+  `MozaPlugin.AZOM.<Name>{Up,Down,UpCoarse,DownCoarse}`, which SimHub's `PluginManager.TriggerAction` fires: all six
+  (`FfbStrength`, `Damper`, `Friction`, `Spring`, `NaturalInertia`, `GameDamper` / `GameFriction` / `GameInertia` /
+  `GameSpring`). A step is AZOM's slider path: it writes the base and saves AZOM's profile.
+
+**Decision.** AZOM's step actions (owner: "AZOM, i never run moza pit house (except upgrading firmware)").
+- A second setting, off by default, with the same car list and class as the lock. Two sets in the settings: FFB
+  strength, damper, friction, spring, steering wheel inertia (`NaturalInertia`), game effects (the four game gains
+  together). Truck set = the owner's AZOM ATS profile (100 % / 35 % / 15 % / 0 % / 1500 / 100 %); car set = damper 50 %,
+  friction 20 %, spring 30 %, the rest as trucks.
+- The same worker rules as the lock (one shared worker class: 1 s settle, latest wins, off the data thread). Each
+  setting is read and stepped, coarse while the gap allows and then fine, read again after each step; a step that
+  changes nothing or overshoots stops that setting with a log line; nothing is stepped while
+  `MozaPlugin.AZOM.BaseConnected` is false or AZOM is not there.
+- It always starts from AZOM's values, never from memory: AZOM's profile holds the car values while in a car, so after a
+  crash there the next truck seen steps back to the truck set. The truck set is put back on game stop, when the setting
+  is turned off, and in `End()` (where AZOM may already have stopped: its profile then keeps the car values until the
+  next truck).
+- The section becomes `VehicleSetupSection`; the property names stay `SteeringLock.*`.
+
+**Consequences.** AZOM only (Pit House users get the lock, not the FFB sets). Values move in AZOM's steps (5 %, 50 for
+the inertia). A switch is a few base writes and AZOM profile saves (truck to car with the starting sets: 6). The truck
+set in the plugin wins over AZOM's own slider in a truck, so the player tunes the truck set in the plugin.

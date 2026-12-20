@@ -73,8 +73,8 @@ Open **Truck Simulator** in SimHub's left menu:
   - **General:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level,
     automatic high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA, also metric
     or imperial dashboard units), the speed-camera radar's alert distance, cone angle and "only cameras facing my
-    direction" filter, and the MOZA steering lock for trucks and cars (see
-    [Steering lock (MOZA)](#steering-lock-moza)).
+    direction" filter, and the MOZA wheel base for trucks and cars: steering lock and force feedback (see
+    [Steering lock (MOZA)](#steering-lock-moza) and [Force feedback (AZOM)](#force-feedback-azom)).
   - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)) and
     the company data from your active mods (see [Company data from your mods](#company-data-from-your-mods)).
   - **Updates:** the update check and channel, for this plugin and for each add-on, and the Trucker Information
@@ -243,7 +243,7 @@ The radar holds an alert until the camera is alongside, lets a nearer camera tak
 alert through pauses. Example dashboard: `examples/dashboards/DDTruck Radar Test`.
 
 ### Steering lock (MOZA)
-With **Set the lock for each vehicle** on (Settings, General, off by default), the plugin sets a MOZA wheel base's
+With **Set the steering lock** on (Settings, General, Trucks and cars (MOZA); off by default), the plugin sets a MOZA wheel base's
 steering lock for what you drive: the truck lock (1800° unless you change it) in a truck, the car lock (1080°) in a
 car, such as an ATS Road Trip car. It talks to MOZA Pit House, or to the AZOM SimHub plugin, through their UDP control
 on this PC (`127.0.0.1:40288`; in AZOM it is on unless turned off).
@@ -253,7 +253,7 @@ on this PC (`127.0.0.1:40288`; in AZOM it is on unless turned off).
   only when it is not at the lock already.
 - The truck lock is put back when the game stops, when you turn the setting off and when SimHub closes, so the next
   game does not start with the car lock. AZOM would not put it back by itself.
-- **Cars** lists the vehicles that take the car lock, by the game's vehicle id (`ford.victoria_06`) or a whole brand
+- **Cars** lists the vehicles that take the car lock and the car force feedback, by the game's vehicle id (`ford.victoria_06`) or a whole brand
   (`ford`), separated by commas. It starts with the 8 Road Trip cars of ATS 1.62. A vehicle's id is shown in the Live
   telemetry tab (`Truck.Id`) and in SimHub's log (`steering lock: vehicle.ford.victoria_06 is a car`).
 - SimHub's log says what was done: `DevDogs.TruckSimulator: steering lock: ...`; AZOM logs
@@ -261,9 +261,25 @@ on this PC (`127.0.0.1:40288`; in AZOM it is on unless turned off).
 
 | Property | Type | Meaning |
 |---|---|---|
-| `SteeringLock.VehicleClass` | text | `Truck` or `Car`; empty when the setting is off or no vehicle is known yet. |
+| `SteeringLock.VehicleClass` | text | `Truck` or `Car`; empty when both settings are off or no vehicle is known yet. |
 | `SteeringLock.Target` | number | The lock for the vehicle driven, in degrees lock to lock; 0 when off or not known. |
 | `SteeringLock.Applied` | number | The base's lock as the plugin last read or wrote it, in degrees; 0 before it has. |
+
+### Force feedback (AZOM)
+With **Set the force feedback (AZOM)** on (same place, off by default), the plugin also sets the wheel base's force
+feedback for what you drive, from a table of truck and car values: FFB strength, damper, friction, spring, steering
+wheel inertia and game effects (AZOM's four game effect gains together). The car values to start with give the wheel
+weight at any speed (damper 50 %, friction 20 %, spring 30 %); the truck values are 100 % / 35 % / 15 % / 0 % / 1500 /
+100 %. Set the truck values to the ones you use: in a truck they replace AZOM's.
+
+- It needs the AZOM SimHub plugin (not MOZA Pit House) and uses AZOM's own step buttons
+  (`MozaPlugin.AZOM.<Name>Up` / `Down` / `UpCoarse` / `DownCoarse`), so each change is what moving AZOM's slider
+  does: AZOM writes the base and saves its profile. Values move in AZOM's steps (5 %, 50 for the inertia).
+- Only the values that differ are changed, when you change between a truck and a car (truck to car with the starting
+  values is 6 steps). The plugin reads AZOM's values each time, so if SimHub or the PC stops while you are in a car
+  (AZOM's profile then keeps the car values), the next truck you drive gets the truck values back.
+- The truck values are put back when the game stops, when you turn the setting off and when SimHub closes.
+- SimHub's log says what was changed: `DevDogs.TruckSimulator: <vehicle> (car): force feedback Damper 35 -> 50, ...`.
 
 ### Recording
 | Property | Type | Meaning |
@@ -284,7 +300,7 @@ on this PC (`127.0.0.1:40288`; in AZOM it is on unless turned off).
 | `SwitchDisplayUnit` | Turns `Dashboard.DisplayUnitMetric` over until the units change or SimHub restarts (not saved). |
 | `JobStatusReset` | Forgets the tracked job so the status is worked out again. |
 | `ToggleTelemetryRecording` | Starts or stops a telemetry recording. |
-| `SetTruckSteeringLock` / `SetCarSteeringLock` | Sets the MOZA base to the truck / car lock now, until you next change between a truck and a car. Only while **Set the lock for each vehicle** is on. |
+| `SetTruckSteeringLock` / `SetCarSteeringLock` | Sets the MOZA base to the truck / car lock now, until you next change between a truck and a car. Only while **Set the steering lock** is on. |
 
 ## Moving from TruckSimulatorPlugin
 

@@ -5,7 +5,7 @@ using DevDogs.TruckSimulator.Core.Tests.Steering;
 
 namespace DevDogs.TruckSimulator.Core.Tests.Sections;
 
-public class SteeringLockSectionTests
+public class VehicleSetupSectionTests
 {
     private const string Peterbilt = "vehicle.peterbilt.579";
     private const string Kenworth = "vehicle.kenworth.w900";
@@ -19,13 +19,16 @@ public class SteeringLockSectionTests
     private readonly PluginSettings _settings = new() { SteeringLockEnabled = true };
     private readonly FakeSteeringLockClient _base = new(1800);
     private readonly SteeringLockApplier _applier;
-    private readonly SteeringLockSection _section;
+    private readonly FakeAzom _azom = new(ForceFeedbackValues.TruckDefaults());
+    private readonly ForceFeedbackApplier _forceFeedback;
+    private readonly VehicleSetupSection _section;
 
-    public SteeringLockSectionTests()
+    public VehicleSetupSectionTests()
     {
         Action<string> log = line => { lock (_log) { _log.Add(line); } };
         _applier = new SteeringLockApplier(_base, log, TimeSpan.Zero, TimeSpan.Zero);
-        _section = new SteeringLockSection(_settings, _applier, log);
+        _forceFeedback = new ForceFeedbackApplier(_azom, log, TimeSpan.Zero);
+        _section = new VehicleSetupSection(_settings, _applier, _forceFeedback, log);
         _section.Register(_host);
     }
 
@@ -34,22 +37,28 @@ public class SteeringLockSectionTests
     private void Drive(string id)
     {
         _section.Update(Driving(id), _now, _host);
-        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        Settle();
     }
 
     private void StopGame()
     {
         _section.GameStopped(_host);
+        Settle();
+    }
+
+    private void Settle()
+    {
         _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        _forceFeedback.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
     }
 
     [Fact]
     public void Register_DeclaresPropertiesAndActions()
     {
-        _host.Defaults.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
-        _host.Defaults.Should().Contain(SteeringLockSection.Target, 0);
-        _host.Defaults.Should().Contain(SteeringLockSection.Applied, 0);
-        _host.Actions.Keys.Should().BeEquivalentTo(SteeringLockSection.SetTruckSteeringLock, SteeringLockSection.SetCarSteeringLock);
+        _host.Defaults.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
+        _host.Defaults.Should().Contain(VehicleSetupSection.Target, 0);
+        _host.Defaults.Should().Contain(VehicleSetupSection.Applied, 0);
+        _host.Actions.Keys.Should().BeEquivalentTo(VehicleSetupSection.SetTruckSteeringLock, VehicleSetupSection.SetCarSteeringLock);
     }
 
     [Fact]
@@ -75,8 +84,8 @@ public class SteeringLockSectionTests
 
         _base.Reads.Should().Be(0);
         _base.Writes.Should().BeEmpty();
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
-        _host.Properties.Should().Contain(SteeringLockSection.Target, 0);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 0);
     }
 
     [Fact]
@@ -86,8 +95,8 @@ public class SteeringLockSectionTests
 
         _base.Writes.Should().BeEmpty();
         _base.Reads.Should().Be(1);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Truck");
-        _host.Properties.Should().Contain(SteeringLockSection.Target, 1800);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Truck");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 1800);
     }
 
     [Fact]
@@ -107,15 +116,15 @@ public class SteeringLockSectionTests
         Drive(CrownVictoria);
 
         _base.Writes.Should().Equal(1080);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Car");
-        _host.Properties.Should().Contain(SteeringLockSection.Target, 1080);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Car");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 1080);
 
         Drive(Peterbilt);
         Drive(Peterbilt); // the write runs in the background: Applied shows it from the next update
 
         _base.Writes.Should().Equal(1080, 1800);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Truck");
-        _host.Properties.Should().Contain(SteeringLockSection.Applied, 1800);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Truck");
+        _host.Properties.Should().Contain(VehicleSetupSection.Applied, 1800);
         _log.Should().Contain($"{CrownVictoria} is a car");
     }
 
@@ -150,7 +159,7 @@ public class SteeringLockSectionTests
         Drive("");
 
         _base.Writes.Should().Equal(1080);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "Car");
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Car");
     }
 
     [Fact]
@@ -159,8 +168,8 @@ public class SteeringLockSectionTests
         Drive("");
 
         _base.Reads.Should().Be(0);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
-        _host.Properties.Should().Contain(SteeringLockSection.Target, 0);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 0);
     }
 
     [Fact]
@@ -217,8 +226,8 @@ public class SteeringLockSectionTests
         StopGame();
 
         _base.Writes.Should().Equal(1080, 1800);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
-        _host.Properties.Should().Contain(SteeringLockSection.Target, 0);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 0);
     }
 
     [Fact]
@@ -266,7 +275,7 @@ public class SteeringLockSectionTests
         Drive(CrownVictoria);
 
         _base.Writes.Should().Equal(1080, 1800);
-        _host.Properties.Should().Contain(SteeringLockSection.VehicleClassProperty, "");
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
     }
 
     [Fact]
@@ -294,7 +303,7 @@ public class SteeringLockSectionTests
     {
         Drive(Peterbilt);
 
-        _host.RunAction(SteeringLockSection.SetCarSteeringLock);
+        _host.RunAction(VehicleSetupSection.SetCarSteeringLock);
         _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
         Drive(Peterbilt);
         Drive(Kenworth);
@@ -312,7 +321,7 @@ public class SteeringLockSectionTests
     {
         Drive(CrownVictoria);
 
-        _host.RunAction(SteeringLockSection.SetTruckSteeringLock);
+        _host.RunAction(VehicleSetupSection.SetTruckSteeringLock);
         _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
 
         _base.Writes.Should().Equal(1080, 1800);
@@ -323,7 +332,7 @@ public class SteeringLockSectionTests
     {
         _settings.SteeringLockEnabled = false;
 
-        _host.RunAction(SteeringLockSection.SetCarSteeringLock);
+        _host.RunAction(VehicleSetupSection.SetCarSteeringLock);
         _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
 
         _base.Reads.Should().Be(0);
@@ -335,11 +344,180 @@ public class SteeringLockSectionTests
     public void SetCarAction_ThenGameStopped_PutsTheTruckLockBack()
     {
         Drive(Peterbilt);
-        _host.RunAction(SteeringLockSection.SetCarSteeringLock);
+        _host.RunAction(VehicleSetupSection.SetCarSteeringLock);
         _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
 
         StopGame();
 
         _base.Writes.Should().Equal(1080, 1800);
+    }
+
+    private void ForceFeedbackOnly()
+    {
+        _settings.SteeringLockEnabled = false;
+        _settings.ForceFeedbackEnabled = true;
+    }
+
+    [Fact]
+    public void ForceFeedback_TruckAtTheTruckSet_StepsNothing()
+    {
+        ForceFeedbackOnly();
+
+        Drive(Peterbilt);
+
+        _azom.Steps.Should().BeEmpty();
+        _forceFeedback.Current.Should().Be(ForceFeedbackValues.TruckDefaults());
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Truck");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 0); // the lock is off
+    }
+
+    [Fact]
+    public void ForceFeedback_TruckCarTruck_StepsOnlyWhatDiffers()
+    {
+        ForceFeedbackOnly();
+        Drive(Peterbilt);
+
+        Drive(CrownVictoria);
+
+        _azom.Holds(ForceFeedbackValues.CarDefaults()).Should().BeTrue();
+        _azom.Steps.Should().Equal("Damper++", "Damper+", "Friction+", "Spring++", "Spring++", "Spring++");
+
+        Drive(Peterbilt);
+
+        _azom.Holds(ForceFeedbackValues.TruckDefaults()).Should().BeTrue();
+        _azom.Steps.Should().HaveCount(12);
+        _log.Should().Contain(line => line.Contains("force feedback Damper 35 -> 50, Friction 15 -> 20, Spring 0 -> 30"));
+    }
+
+    [Fact]
+    public void ForceFeedback_EveryTick_AsksOnce()
+    {
+        ForceFeedbackOnly();
+
+        for (var i = 0; i < 50; i++)
+        {
+            Drive(CrownVictoria);
+        }
+
+        _azom.Steps.Should().HaveCount(6);
+    }
+
+    [Fact]
+    public void ForceFeedback_AfterACrashInACar_FirstTruckPutsTheTruckSetBack()
+    {
+        // SimHub stopped while in a car: AZOM saved its profile with the car values and puts them on the base at start.
+        _azom.Set(ForceFeedbackValues.CarDefaults());
+        ForceFeedbackOnly();
+
+        Drive(Peterbilt);
+
+        _azom.Holds(ForceFeedbackValues.TruckDefaults()).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ForceFeedback_GameStoppedInACar_PutsTheTruckSetBack()
+    {
+        ForceFeedbackOnly();
+        Drive(CrownVictoria);
+
+        StopGame();
+
+        _azom.Holds(ForceFeedbackValues.TruckDefaults()).Should().BeTrue();
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
+    }
+
+    [Fact]
+    public void ForceFeedback_GameStoppedInATruck_StepsNothing()
+    {
+        ForceFeedbackOnly();
+        Drive(Peterbilt);
+
+        StopGame();
+
+        _azom.Steps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ForceFeedback_TurnedOffInACar_PutsTheTruckSetBack_TheLockStays()
+    {
+        _settings.ForceFeedbackEnabled = true;
+        Drive(CrownVictoria);
+
+        _settings.ForceFeedbackEnabled = false;
+        Drive(CrownVictoria);
+
+        _azom.Holds(ForceFeedbackValues.TruckDefaults()).Should().BeTrue();
+        _base.Writes.Should().Equal(1080);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Car");
+    }
+
+    [Fact]
+    public void ForceFeedback_CloseInACar_PutsTheTruckSetBack()
+    {
+        ForceFeedbackOnly();
+        Drive(CrownVictoria);
+
+        _section.Close();
+
+        _azom.Holds(ForceFeedbackValues.TruckDefaults()).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ForceFeedback_CarSetEditedInACar_AppliesTheNewValue()
+    {
+        ForceFeedbackOnly();
+        Drive(CrownVictoria);
+
+        _settings.CarForceFeedback.Damper = 60;
+        Drive(CrownVictoria);
+
+        _azom["Damper"].Should().Be(60);
+    }
+
+    [Fact]
+    public void ForceFeedback_AzomNotThere_StepsNothing()
+    {
+        ForceFeedbackOnly();
+        _azom.Available = false;
+
+        Drive(CrownVictoria);
+
+        _azom.Steps.Should().BeEmpty();
+        _log.Should().ContainSingle(line => line.Contains("AZOM is not running"));
+    }
+
+    [Fact]
+    public void ForceFeedbackOnly_NeverTouchesTheLock()
+    {
+        ForceFeedbackOnly();
+
+        Drive(CrownVictoria);
+        StopGame();
+        _section.Close();
+
+        _base.Reads.Should().Be(0);
+        _base.Writes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void LockOnly_NeverTouchesTheForceFeedback()
+    {
+        Drive(CrownVictoria);
+        StopGame();
+        _section.Close();
+
+        _azom.Steps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void BothOn_CarSetsBoth()
+    {
+        _settings.ForceFeedbackEnabled = true;
+
+        Drive(Peterbilt);
+        Drive(CrownVictoria);
+
+        _base.Writes.Should().Equal(1080);
+        _azom.Holds(ForceFeedbackValues.CarDefaults()).Should().BeTrue();
     }
 }

@@ -5,12 +5,18 @@ All notable changes to this project. Versions follow [semantic versioning](https
 ## [Unreleased]
 
 ### Added
-- **Steering lock (MOZA)** (docs/adr/ADR-0016): with *Set the lock for each vehicle* on (Settings, General; off by
-  default), the plugin sets a MOZA wheel base's steering lock for what you drive: the truck lock (default 1800°) in a
+- **Steering lock (MOZA)** (docs/adr/ADR-0016): with *Set the steering lock* on (Settings, General, Trucks and cars
+  (MOZA); off by default), the plugin sets a MOZA wheel base's steering lock for what you drive: the truck lock (default 1800°) in a
   truck, the car lock (default 1080°) in a car, such as an ATS Road Trip car. It goes through MOZA Pit House's or the
   AZOM plugin's UDP control on this PC (port 40288), writes only when the lock must change, and puts the truck lock
   back when the game stops, when the setting is turned off and when SimHub closes. **Cars** lists the vehicles that
   take the car lock (game vehicle ids or whole brands); it starts with the 8 Road Trip cars of ATS 1.62.
+- **Force feedback (AZOM)**: with *Set the force feedback (AZOM)* on (same place, off by default), the plugin also sets
+  the wheel base's FFB strength, damper, friction, spring, steering wheel inertia and game effects from a truck set and
+  a car set (cars start with damper 50 %, friction 20 %, spring 30 %, for weight at any speed). It uses the AZOM
+  plugin's own step buttons, changes only the values that differ when you change between a truck and a car, and puts
+  the truck values back when the game stops, when the setting is turned off and when SimHub closes; after a crash in a
+  car, the next truck gets them back.
 - Properties `SteeringLock.VehicleClass`, `SteeringLock.Target` and `SteeringLock.Applied`; actions
   `SetTruckSteeringLock` and `SetCarSteeringLock`.
 

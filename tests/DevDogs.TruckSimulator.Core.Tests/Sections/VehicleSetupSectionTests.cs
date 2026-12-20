@@ -520,4 +520,28 @@ public class VehicleSetupSectionTests
         _base.Writes.Should().Equal(1080);
         _azom.Holds(ForceFeedbackValues.CarDefaults()).Should().BeTrue();
     }
+
+    [Fact]
+    public void State_FollowsTheVehicleForTools()
+    {
+        _settings.ForceFeedbackEnabled = true;
+        _section.State.Should().Be(VehicleSetupState.None);
+
+        Drive(CrownVictoria);
+
+        _section.State.Should().Be(new VehicleSetupState(CrownVictoria, VehicleClass.Car, 1080, VehicleClass.Car));
+        _section.LockApplied.Should().Be(1080);
+
+        StopGame();
+
+        _section.State.Should().Be(VehicleSetupState.None);
+    }
+
+    [Fact]
+    public void State_LockOnly_HasNoForceFeedbackSet()
+    {
+        Drive(Peterbilt);
+
+        _section.State.Should().Be(new VehicleSetupState(Peterbilt, VehicleClass.Truck, 1800, VehicleClass.Unknown));
+    }
 }

@@ -50,6 +50,13 @@ public sealed class VehicleSetupSection(
     private ForceFeedbackValues? _forceFeedbackAsked;
     private bool _lockActive;
     private bool _forceFeedbackActive;
+    private volatile VehicleSetupState _state = VehicleSetupState.None;
+
+    /// <summary>Gets what the section knows now, for tools on other threads (the wheel data).</summary>
+    public VehicleSetupState State => _state;
+
+    /// <summary>Gets the base's lock as last read or written; <see langword="null"/> when not known.</summary>
+    public int? LockApplied => steeringLock.Current;
 
     /// <summary>Gets the truck lock from the settings, within <see cref="MinimumDegrees"/>..<see cref="MaximumDegrees"/>.</summary>
     public int TruckDegrees => Clamp(settings.SteeringLockTruckDegrees);
@@ -219,8 +226,18 @@ public sealed class VehicleSetupSection(
     private void Publish(ISectionOutput output)
     {
         var known = (_lockActive || _forceFeedbackActive) && _class != VehicleClass.Unknown;
+        var target = known && _lockActive ? (_class == VehicleClass.Car ? CarDegrees : TruckDegrees) : 0;
         output.SetProperty(VehicleClassProperty, known ? _class.ToString() : "");
-        output.SetProperty(Target, known && _lockActive ? (_class == VehicleClass.Car ? CarDegrees : TruckDegrees) : 0);
+        output.SetProperty(Target, target);
         output.SetProperty(Applied, steeringLock.Current ?? 0);
+
+        var state = _state;
+        var vehicleClass = known ? _class : VehicleClass.Unknown;
+        var forceFeedbackClass = known && _forceFeedbackActive ? _class : VehicleClass.Unknown;
+        if (state.Class != vehicleClass || state.LockTarget != target || state.ForceFeedbackClass != forceFeedbackClass
+            || !string.Equals(state.VehicleId, _vehicleId, StringComparison.Ordinal))
+        {
+            _state = new VehicleSetupState(_vehicleId, vehicleClass, target, forceFeedbackClass);
+        }
     }
 }

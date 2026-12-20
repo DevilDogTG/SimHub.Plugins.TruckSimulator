@@ -18,7 +18,7 @@ internal sealed class AzomForceFeedbackControl(PluginManager pluginManager) : IF
     /// The prefix SimHub gives AZOM's properties and actions: its plugin type's name, <c>MozaPlugin</c>, then the
     /// <c>AZOM.</c> AZOM puts before each name.
     /// </summary>
-    private const string Prefix = "MozaPlugin.AZOM.";
+    internal const string Prefix = "MozaPlugin.AZOM.";
 
     /// <inheritdoc />
     public bool Available => pluginManager.GetPropertyValue(Prefix + "BaseConnected") is true;

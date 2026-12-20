@@ -85,6 +85,16 @@ public sealed class PluginSettings
         set => _carForceFeedback = value ?? Steering.ForceFeedbackValues.CarDefaults();
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the plugin serves the wheel data (vehicle class, steering lock, AZOM's force
+    /// feedback settings and the base's live torque, angle and temperatures) as JSON at
+    /// <c>http://127.0.0.1:</c><see cref="WheelDataPort"/><c>/wheel</c>, for logging tools on this PC (docs/adr/ADR-0016).
+    /// </summary>
+    public bool WheelDataEnabled { get; set; }
+
+    /// <summary>Gets or sets the port the wheel data is served on.</summary>
+    public int WheelDataPort { get; set; } = Steering.WheelDataServer.DefaultPort;
+
     private Steering.ForceFeedbackValues _truckForceFeedback = Steering.ForceFeedbackValues.TruckDefaults();
     private Steering.ForceFeedbackValues _carForceFeedback = Steering.ForceFeedbackValues.CarDefaults();
 

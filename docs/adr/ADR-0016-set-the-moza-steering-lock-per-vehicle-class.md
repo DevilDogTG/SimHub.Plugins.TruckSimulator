@@ -112,3 +112,22 @@ What can set them live (AZOM v1.7.9 source, checked on the owner's PC; nothing w
 **Consequences.** AZOM only (Pit House users get the lock, not the FFB sets). Values move in AZOM's steps (5 %, 50 for
 the inertia). A switch is a few base writes and AZOM profile saves (truck to car with the starting sets: 6). The truck
 set in the plugin wins over AZOM's own slider in a truck, so the player tunes the truck set in the plugin.
+
+## Amendment 2026-12-20: re-check after stepping, wheel data for tools
+**Re-check.** In the owner's first drive with 1.17.0-dev.2 the car set logged `Damper 35 -> 50`, but the game-stop
+restore found the damper at 45. Most likely the base's answer to the first of the two quick damper writes (35 -> 45)
+landed after the second (45 -> 50), and AZOM took that old answer as the setting's value. The force feedback writer now
+waits 150 ms between steps and, 500 ms after the last step, reads every setting it reached again and steps again any
+that moved back (once; the log names it). A setting AZOM would not move is not retried.
+
+**Wheel data for tools.** The ATS physics work needs the force feedback numbers next to its telemetry (owner: "I want
+you help to log FFB value to suggest me too"). SimHub's `GetGameData` API has no plugin properties, so the plugin serves
+them: with a setting on (off by default), `GET http://127.0.0.1:8891/wheel` (port setting; 8890 is WebDevices', 8893
+Navigation Dash's) answers one JSON object: time, game, vehicle id and class, steering lock asked and applied, the force
+feedback set asked, and the AZOM plugin's properties by AZOM's names, both measured (`CurrentTorque` /
+`CurrentTorqueRaw` Nm at AZOM's 5 Hz, `MaxTorque`, `SteeringAngle`, `SteeringPosition`, temperatures, `BaseState`,
+`BaseConnected`) and settings (`FfbStrength`, `Torque`, `Rotation`, `Damper`, `Friction`, `Inertia`, `Spring`,
+`NaturalInertia`, `Game*`, `SpeedDamping`, `SpeedDampingPoint`, `RoadSensitivity`, `TorqueLimit`). A plain socket
+listener on 127.0.0.1 (no URL reservation or administrator rights), GET only, one answer per connection, built on the
+listener's thread from the section's snapshot and SimHub's property values. A JSON endpoint over a CSV file, so a tool
+polling SimHub's API can read both in the same loop.

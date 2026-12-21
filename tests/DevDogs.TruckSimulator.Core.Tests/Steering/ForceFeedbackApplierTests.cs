@@ -118,7 +118,9 @@ public class ForceFeedbackApplierTests
             _azom, line => { lock (_log) { _log.Add(line); } }, TimeSpan.Zero, TimeSpan.FromMilliseconds(300), TimeSpan.Zero);
 
         applier.Request(new ForceFeedbackValues { Spring = 100 }, "car"); // ten steps, 300 ms apart
-        Thread.Sleep(100);
+
+        // the car set has started stepping (not a fixed sleep: a busy test run can start the worker late)
+        SpinWait.SpinUntil(() => _azom.Steps.Count > 0, _wait).Should().BeTrue();
         applier.Request(ForceFeedbackValues.TruckDefaults(), "truck");
         Settle(applier);
 

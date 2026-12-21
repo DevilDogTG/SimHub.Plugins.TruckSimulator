@@ -131,3 +131,32 @@ feedback set asked, and the AZOM plugin's properties by AZOM's names, both measu
 listener on 127.0.0.1 (no URL reservation or administrator rights), GET only, one answer per connection, built on the
 listener's thread from the section's snapshot and SimHub's property values. A JSON endpoint over a CSV file, so a tool
 polling SimHub's API can read both in the same loop.
+
+## Amendment 2026-12-21: a Wheel base section, one set per game and vehicle
+**Context.** With the lock, the FFB sets, the car list and the wheel data, the "Trucks and cars (MOZA)" sub-section had
+grown into the longest part of GENERAL, and one set served both games. The owner asked for its own place, per game, and
+marked AZOM only for now ("it per game and can use only for AZOM (in future maybe support MOZA PIT House too)").
+Offered: A, a foldable section on the Settings tab with the games side by side; B, a tab of its own with a game switch.
+Owner: "Go with A".
+
+**Decision.**
+- A fourth foldable section, **WHEEL BASE**, between GENERAL and DATA BUILDER (fold state `WheelBaseSectionExpanded`,
+  folded for a new install). Rows: *Control through* AZOM, with a status line (AZOM not found / base not connected /
+  connected, with the base's lock from AZOM's `Rotation`); *Set for each vehicle*, the two existing switches; one table
+  with a column per set, **ETS2 trucks**, **ATS trucks**, **ATS cars**, and a row per value (lock, then the six FFB
+  values); the column in use marked *now*; the ATS car list as a one-line summary with *Edit list*; *Wheel data for
+  tools* under *Advanced*. All values in sight at once, so the games can be compared; a tab would hide one game behind
+  a switch and split the settings over two tabs.
+- Settings: `WheelSet` (`LockDegrees`, `ForceFeedback`) as `WheelEts2Trucks`, `WheelAtsTrucks`, `WheelAtsCars`, and
+  `WheelAtsCarList` (saved under the old key `SteeringLockCars`). ETS2 has no car column: every ETS2 vehicle takes the
+  ETS2 trucks set (a column can come when a mod brings cars). The single set of 1.17.0-dev.1 to dev.3 is read once into
+  them: its truck values into both games' trucks, its car values into ATS cars; the old keys are never written again.
+- The section takes the set from the telemetry's game and the class; an unknown game asks nothing. It keeps the last
+  game, so the game stop, the switches turned off and `End()` put back that game's truck set. The actions use the last
+  game's sets; ETS2's car lock and any action before a game has run log and set nothing.
+- AZOM only on the page. The lock goes through port 40288, which MOZA Pit House also serves, so Pit House users keep the
+  lock; FFB through Pit House would be a second route behind *Control through*, not a second section. No greyed option
+  until it exists.
+
+**Consequences.** Two truck sets to tune instead of one (they start equal, from the old set). The section is folded for
+new installs, so players without a MOZA base never see the table.

@@ -5,24 +5,25 @@ All notable changes to this project. Versions follow [semantic versioning](https
 ## [Unreleased]
 
 ### Added
-- **Steering lock (MOZA)** (docs/adr/ADR-0016): with *Set the steering lock* on (Settings, General, Trucks and cars
-  (MOZA); off by default), the plugin sets a MOZA wheel base's steering lock for what you drive: the truck lock (default 1800°) in a
-  truck, the car lock (default 1080°) in a car, such as an ATS Road Trip car. It goes through MOZA Pit House's or the
-  AZOM plugin's UDP control on this PC (port 40288), writes only when the lock must change, and puts the truck lock
-  back when the game stops, when the setting is turned off and when SimHub closes. **Cars** lists the vehicles that
-  take the car lock (game vehicle ids or whole brands); it starts with the 8 Road Trip cars of ATS 1.62.
-- **Force feedback (AZOM)**: with *Set the force feedback (AZOM)* on (same place, off by default), the plugin also sets
-  the wheel base's FFB strength, damper, friction, spring, steering wheel inertia and game effects from a truck set and
-  a car set (cars start with damper 50 %, friction 20 %, spring 30 %, for weight at any speed). It uses the AZOM
-  plugin's own step buttons, changes only the values that differ when you change between a truck and a car, and puts
-  the truck values back when the game stops, when the setting is turned off and when SimHub closes; after a crash in a
-  car, the next truck gets them back. It waits a moment between steps and reads the values again afterwards, stepping
-  again any that an old answer of the base moved back.
-- **Wheel data for tools** (off by default): `GET http://127.0.0.1:8891/wheel` (port setting) gives one JSON object with
-  the vehicle and its class, the steering lock, AZOM's force feedback settings and what the wheel base measures
-  (torque, wheel angle, temperatures), for logging tools on this PC.
+- **Wheel base** section on the Settings tab (docs/adr/ADR-0016; folded until you open it): sets a MOZA wheel base for
+  what you drive, through the AZOM plugin for SimHub, from one set per game and vehicle: **ETS2 trucks**, **ATS trucks**
+  and **ATS cars** (such as the ATS Road Trip cars), side by side in one table; the column in use is marked *now*. A
+  line beside *Control through AZOM* says whether AZOM and the base are there and the base's lock.
+- **Steering lock** (off by default): the set's lock to lock (trucks 1800°, ATS cars 1080° to start), through the UDP
+  control AZOM serves on this PC (port 40288). Written only when the lock must change, and the game's truck lock is
+  put back when the game stops, when the setting is turned off and when SimHub closes.
+- **Force feedback** (off by default): the set's FFB strength, damper, friction, spring, steering wheel inertia and
+  game effects (ATS cars start with damper 50 %, friction 20 %, spring 30 %, for weight at any speed), through AZOM's
+  own step buttons: only the values that differ are changed, the game's truck values are put back as for the lock, and
+  after a crash in a car the next truck gets them back. It waits a moment between steps and reads the values again
+  afterwards, stepping again any that an old answer of the base moved back.
+- **ATS cars** lists the ATS vehicles that take the ATS cars set (game vehicle ids or whole brands); it starts with the
+  8 Road Trip cars of ATS 1.62. Every ETS2 vehicle takes the ETS2 trucks set.
+- **Wheel data for tools** (Wheel base, Advanced; off by default): `GET http://127.0.0.1:8891/wheel` (port setting)
+  gives one JSON object with the game, the vehicle and its class, the steering lock, AZOM's force feedback settings and
+  what the wheel base measures (torque, wheel angle, temperatures), for logging tools on this PC.
 - Properties `SteeringLock.VehicleClass`, `SteeringLock.Target` and `SteeringLock.Applied`; actions
-  `SetTruckSteeringLock` and `SetCarSteeringLock`.
+  `SetTruckSteeringLock` and `SetCarSteeringLock` (the running game's sets).
 
 ## [1.16.0] - 2026-12-18
 

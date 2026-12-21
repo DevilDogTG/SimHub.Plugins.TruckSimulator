@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using DevDogs.TruckSimulator.Core.Steering;
+using DevDogs.TruckSimulator.Core.Telemetry;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -37,7 +38,7 @@ public class WheelDataTests
             WheelData.Json(
                 _now,
                 "Ats",
-                state ?? new VehicleSetupState("vehicle.ford.victoria_06", VehicleClass.Car, 900, VehicleClass.Car),
+                state ?? new VehicleSetupState("vehicle.ford.victoria_06", VehicleClass.Car, 900, VehicleClass.Car, TruckGame.Ats),
                 900,
                 azom ?? (name => _azom.TryGetValue(name, out var value) ? value : null)),
             new JsonSerializerSettings { DateParseHandling = DateParseHandling.None })!;

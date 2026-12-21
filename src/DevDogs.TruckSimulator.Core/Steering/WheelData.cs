@@ -13,14 +13,17 @@ namespace DevDogs.TruckSimulator.Core.Steering;
 /// <param name="Class">What the vehicle is; <see cref="VehicleClass.Unknown"/> when both parts are off or not known.</param>
 /// <param name="LockTarget">The steering lock asked for, in degrees; 0 when the lock part is off or not known.</param>
 /// <param name="ForceFeedbackClass">Whose force feedback set is asked for; <see cref="VehicleClass.Unknown"/> when off.</param>
+/// <param name="Game">The game whose set is used; <see cref="Telemetry.TruckGame.Unknown"/> when <paramref name="Class"/> is.</param>
 public sealed record VehicleSetupState(
     string VehicleId,
     VehicleClass Class,
     int LockTarget,
-    VehicleClass ForceFeedbackClass)
+    VehicleClass ForceFeedbackClass,
+    Telemetry.TruckGame Game)
 {
     /// <summary>Gets the state before anything is known.</summary>
-    public static VehicleSetupState None { get; } = new("", VehicleClass.Unknown, 0, VehicleClass.Unknown);
+    public static VehicleSetupState None { get; } =
+        new("", VehicleClass.Unknown, 0, VehicleClass.Unknown, Telemetry.TruckGame.Unknown);
 }
 
 /// <summary>

@@ -5,12 +5,12 @@ using DevDogs.TruckSimulator.Core.Telemetry;
 namespace DevDogs.TruckSimulator.Core.Sections;
 
 /// <summary>
-/// Sets up a MOZA wheel base for the vehicle the player drives (docs/adr/ADR-0016): the truck or car steering lock,
-/// through the PitHouse-compatible UDP control, and the truck or car force feedback set, through AZOM's step actions.
-/// A car is a vehicle in the car list (the ATS Road Trip cars unless changed); any other is a truck. Each part has its own
-/// setting, off by default. A part is asked for when the vehicle's class or its settings change, never per update, and
-/// the truck values are put back when the game stops, when its setting is turned off and when SimHub closes
-/// (<see cref="Close"/>).
+/// Sets up a MOZA wheel base for the vehicle the player drives (docs/adr/ADR-0016): the steering lock, through the
+/// PitHouse-compatible UDP control, and the force feedback, through AZOM's step actions, from the set for the game and
+/// the vehicle: ETS2 trucks, ATS trucks or ATS cars. An ATS car is a vehicle in the ATS car list (the Road Trip cars unless
+/// changed); any other vehicle is a truck, and every ETS2 vehicle is. Each part has its own setting, off by default. A part
+/// is asked for when the game, the vehicle's class or its set change, never per update, and the last game's truck values
+/// are put back when the game stops, when its setting is turned off and when SimHub closes (<see cref="Close"/>).
 /// </summary>
 /// <param name="settings">Supplies the settings.</param>
 /// <param name="steeringLock">Writes the steering lock.</param>
@@ -44,6 +44,7 @@ public sealed class VehicleSetupSection(
     public const int MaximumDegrees = 2000;
 
     private readonly VehicleClassifier _classifier = new();
+    private volatile TruckGame _game = TruckGame.Unknown;
     private string _vehicleId = "";
     private VehicleClass _class = VehicleClass.Unknown;
     private int? _lockAsked;
@@ -52,17 +53,11 @@ public sealed class VehicleSetupSection(
     private bool _forceFeedbackActive;
     private volatile VehicleSetupState _state = VehicleSetupState.None;
 
-    /// <summary>Gets what the section knows now, for tools on other threads (the wheel data).</summary>
+    /// <summary>Gets what the section knows now, for tools on other threads (the wheel data, the plugin page).</summary>
     public VehicleSetupState State => _state;
 
     /// <summary>Gets the base's lock as last read or written; <see langword="null"/> when not known.</summary>
     public int? LockApplied => steeringLock.Current;
-
-    /// <summary>Gets the truck lock from the settings, within <see cref="MinimumDegrees"/>..<see cref="MaximumDegrees"/>.</summary>
-    public int TruckDegrees => Clamp(settings.SteeringLockTruckDegrees);
-
-    /// <summary>Gets the car lock from the settings, within <see cref="MinimumDegrees"/>..<see cref="MaximumDegrees"/>.</summary>
-    public int CarDegrees => Clamp(settings.SteeringLockCarDegrees);
 
     /// <summary>
     /// Keeps a lock within what the UDP control accepts.
@@ -71,14 +66,32 @@ public sealed class VehicleSetupSection(
     /// <returns>The lock within <see cref="MinimumDegrees"/>..<see cref="MaximumDegrees"/>.</returns>
     public static int Clamp(int degrees) => Math.Max(MinimumDegrees, Math.Min(MaximumDegrees, degrees));
 
+    /// <summary>
+    /// Picks the settings' set for a game and a vehicle class.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <param name="game">The game.</param>
+    /// <param name="vehicleClass">What the vehicle is.</param>
+    /// <returns>The set; <see langword="null"/> for an unknown game or class, and for cars in ETS2.</returns>
+    public static WheelSet? SetFor(
+        PluginSettings settings,
+        TruckGame game,
+        VehicleClass vehicleClass) => (game, vehicleClass) switch
+    {
+        (TruckGame.Ets2, VehicleClass.Truck) => settings.WheelEts2Trucks,
+        (TruckGame.Ats, VehicleClass.Truck) => settings.WheelAtsTrucks,
+        (TruckGame.Ats, VehicleClass.Car) => settings.WheelAtsCars,
+        _ => null,
+    };
+
     /// <inheritdoc />
     public void Register(ISectionHost host)
     {
         host.AddProperty(VehicleClassProperty, "");
         host.AddProperty(Target, 0);
         host.AddProperty(Applied, 0);
-        host.AddAction(SetTruckSteeringLock, _ => SetLockNow(TruckDegrees, SetTruckSteeringLock));
-        host.AddAction(SetCarSteeringLock, _ => SetLockNow(CarDegrees, SetCarSteeringLock));
+        host.AddAction(SetTruckSteeringLock, _ => SetLockNow(VehicleClass.Truck, SetTruckSteeringLock));
+        host.AddAction(SetCarSteeringLock, _ => SetLockNow(VehicleClass.Car, SetCarSteeringLock));
     }
 
     /// <summary>
@@ -111,25 +124,33 @@ public sealed class VehicleSetupSection(
 
         _lockActive |= lockOn;
         _forceFeedbackActive |= forceFeedbackOn;
+        if (telemetry.Game != TruckGame.Unknown && telemetry.Game != _game)
+        {
+            _game = telemetry.Game;
+            ForgetVehicle();
+        }
+
         var id = telemetry.Truck.Id ?? "";
-        var found = _classifier.Classify(id, settings.SteeringLockCars);
+        var found = _game == TruckGame.Unknown
+            ? VehicleClass.Unknown
+            : _classifier.Classify(id, _game == TruckGame.Ats ? settings.WheelAtsCarList : "");
         if (found != VehicleClass.Unknown && (found != _class || !string.Equals(id, _vehicleId, StringComparison.Ordinal)))
         {
             if (found != _class)
             {
-                log($"{id} is a {Name(found)}");
+                log($"{id} is a {Name(found)} ({_game})");
             }
 
             _class = found;
             _vehicleId = id;
         }
 
-        if (_class != VehicleClass.Unknown)
+        if (SetFor(settings, _game, _class) is { } set)
         {
-            var reason = $"{_vehicleId} ({Name(_class)})";
+            var reason = $"{_vehicleId} ({Name(_class)}, {_game})";
             if (lockOn)
             {
-                var wanted = _class == VehicleClass.Car ? CarDegrees : TruckDegrees;
+                var wanted = Clamp(set.LockDegrees);
                 if (wanted != _lockAsked)
                 {
                     _lockAsked = wanted;
@@ -139,7 +160,7 @@ public sealed class VehicleSetupSection(
 
             if (forceFeedbackOn)
             {
-                var wanted = (_class == VehicleClass.Car ? settings.CarForceFeedback : settings.TruckForceFeedback).Copy();
+                var wanted = set.ForceFeedback.Copy();
                 if (wanted != _forceFeedbackAsked)
                 {
                     _forceFeedbackAsked = wanted;
@@ -152,7 +173,7 @@ public sealed class VehicleSetupSection(
     }
 
     /// <summary>
-    /// Puts the truck values back once the game has stopped. Call on every update without a running game; only the first
+    /// Puts the game's truck values back once it has stopped. Call on every update without a running game; only the first
     /// after a game does anything.
     /// </summary>
     /// <param name="output">Receives the properties.</param>
@@ -170,18 +191,19 @@ public sealed class VehicleSetupSection(
     }
 
     /// <summary>
-    /// Puts the truck values back at once where this plugin changed them, and stops. For when SimHub closes.
+    /// Puts the last game's truck values back at once where this plugin changed them, and stops. For when SimHub closes.
     /// </summary>
     public void Close()
     {
-        steeringLock.Close(TruckDegrees, "SimHub is closing");
-        forceFeedback.Close(settings.TruckForceFeedback.Copy(), "SimHub is closing");
+        var trucks = SetFor(settings, _game, VehicleClass.Truck);
+        steeringLock.Close(trucks is null ? null : Clamp(trucks.LockDegrees), "SimHub is closing");
+        forceFeedback.Close(trucks?.ForceFeedback.Copy(), "SimHub is closing");
     }
 
     private static string Name(VehicleClass vehicleClass) => vehicleClass == VehicleClass.Car ? "car" : "truck";
 
     private void SetLockNow(
-        int degrees,
+        VehicleClass vehicleClass,
         string action)
     {
         if (!settings.SteeringLockEnabled)
@@ -190,7 +212,16 @@ public sealed class VehicleSetupSection(
             return;
         }
 
-        steeringLock.Request(degrees, action);
+        var game = _game;
+        if (SetFor(settings, game, vehicleClass) is not { } set)
+        {
+            log(game == TruckGame.Unknown
+                ? $"{action}: no game has run yet; nothing set"
+                : $"{action}: {game} has no {Name(vehicleClass)} lock; nothing set");
+            return;
+        }
+
+        steeringLock.Request(Clamp(set.LockDegrees), action);
     }
 
     private void DeactivateLock(string reason)
@@ -202,7 +233,10 @@ public sealed class VehicleSetupSection(
 
         _lockActive = false;
         _lockAsked = null;
-        steeringLock.Restore(TruckDegrees, reason);
+        if (SetFor(settings, _game, VehicleClass.Truck) is { } trucks)
+        {
+            steeringLock.Restore(Clamp(trucks.LockDegrees), reason);
+        }
     }
 
     private void DeactivateForceFeedback(string reason)
@@ -214,7 +248,10 @@ public sealed class VehicleSetupSection(
 
         _forceFeedbackActive = false;
         _forceFeedbackAsked = null;
-        forceFeedback.Restore(settings.TruckForceFeedback.Copy(), reason);
+        if (SetFor(settings, _game, VehicleClass.Truck) is { } trucks)
+        {
+            forceFeedback.Restore(trucks.ForceFeedback.Copy(), reason);
+        }
     }
 
     private void ForgetVehicle()
@@ -225,8 +262,9 @@ public sealed class VehicleSetupSection(
 
     private void Publish(ISectionOutput output)
     {
-        var known = (_lockActive || _forceFeedbackActive) && _class != VehicleClass.Unknown;
-        var target = known && _lockActive ? (_class == VehicleClass.Car ? CarDegrees : TruckDegrees) : 0;
+        var set = _lockActive || _forceFeedbackActive ? SetFor(settings, _game, _class) : null;
+        var known = set is not null;
+        var target = set is not null && _lockActive ? Clamp(set.LockDegrees) : 0;
         output.SetProperty(VehicleClassProperty, known ? _class.ToString() : "");
         output.SetProperty(Target, target);
         output.SetProperty(Applied, steeringLock.Current ?? 0);
@@ -234,10 +272,11 @@ public sealed class VehicleSetupSection(
         var state = _state;
         var vehicleClass = known ? _class : VehicleClass.Unknown;
         var forceFeedbackClass = known && _forceFeedbackActive ? _class : VehicleClass.Unknown;
+        var game = known ? _game : TruckGame.Unknown;
         if (state.Class != vehicleClass || state.LockTarget != target || state.ForceFeedbackClass != forceFeedbackClass
-            || !string.Equals(state.VehicleId, _vehicleId, StringComparison.Ordinal))
+            || state.Game != game || !string.Equals(state.VehicleId, _vehicleId, StringComparison.Ordinal))
         {
-            _state = new VehicleSetupState(_vehicleId, vehicleClass, target, forceFeedbackClass);
+            _state = new VehicleSetupState(_vehicleId, vehicleClass, target, forceFeedbackClass, game);
         }
     }
 }

@@ -9,10 +9,12 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Threading;
 using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Steering;
 using DevDogs.TruckSimulator.Core.Updates;
 using DevDogs.TruckSimulator.Telemetry;
 
@@ -52,6 +54,11 @@ public partial class SettingsControl : UserControl
         new(UpdateChannel.PreRelease, "Pre-release"),
     ];
 
+    /// <summary>
+    /// The text colour of the wheel base status while AZOM has the base connected: the green of the update notice frame.
+    /// </summary>
+    private static readonly SolidColorBrush ConnectedBrush = new(Color.FromRgb(0x51, 0xD3, 0x66));
+
     private readonly SettingsPageModel _model;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly ObservableCollection<LiveRow> _inputs = [];
@@ -66,6 +73,9 @@ public partial class SettingsControl : UserControl
     private readonly RadarDataCard _radarData;
     private readonly CompanyDataCard _companyData;
     private int _addOnCountdown;
+    private int _wheelBaseCountdown;
+    private bool _wheelBaseFailed;
+
     /// <summary>
     /// After Restart SimHub: <see langword="true"/> when SimHub is restarting, <see langword="false"/> when it cannot be
     /// asked to; <see langword="null"/> before.
@@ -111,6 +121,8 @@ public partial class SettingsControl : UserControl
         RoutedEventArgs e)
     {
         RefreshRecordingStatus();
+        RefreshWheelBase();
+        AtsCarsSummary.Text = WheelBaseStatus.AtsCarListSummary(_model.Settings.WheelAtsCarList);
         _addOnUpdates.Attach();
         _dashboardUpdates.Attach();
         SyncAddOns();
@@ -369,9 +381,99 @@ public partial class SettingsControl : UserControl
             SyncAddOns();
         }
 
+        if (--_wheelBaseCountdown <= 0)
+        {
+            _wheelBaseCountdown = 5; // once a second
+            RefreshWheelBase();
+        }
+
         _radarData.Tick();
         _companyData.Tick();
     }
+
+    /// <summary>
+    /// Shows AZOM's and the wheel base's status beside "Control through" and marks the column of the set in use "now"
+    /// (docs/adr/ADR-0016). Logs a failure once instead of throwing into SimHub's dispatcher.
+    /// </summary>
+    private void RefreshWheelBase()
+    {
+        WheelBaseStatus status;
+        try
+        {
+            status = _model.WheelBase();
+        }
+        catch (Exception ex)
+        {
+            if (!_wheelBaseFailed)
+            {
+                _wheelBaseFailed = true;
+                SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: wheel base status: " + ex.Message);
+            }
+
+            return;
+        }
+
+        WheelBaseStatusText.Text = status.Text;
+        if (status.Connected)
+        {
+            WheelBaseStatusText.Foreground = ConnectedBrush;
+            WheelBaseStatusText.Opacity = 1;
+        }
+        else
+        {
+            WheelBaseStatusText.ClearValue(TextBlock.ForegroundProperty);
+            WheelBaseStatusText.Opacity = 0.7;
+        }
+
+        MarkNow(Ets2TrucksHeader, "ETS2 trucks", status.Column == WheelBaseStatus.Ets2TrucksColumn);
+        MarkNow(AtsTrucksHeader, "ATS trucks", status.Column == WheelBaseStatus.AtsTrucksColumn);
+        MarkNow(AtsCarsHeader, "ATS cars", status.Column == WheelBaseStatus.AtsCarsColumn);
+    }
+
+    /// <summary>
+    /// Marks a column header of the wheel base table as the set in use, or not.
+    /// </summary>
+    /// <param name="header">The header.</param>
+    /// <param name="name">The column's name.</param>
+    /// <param name="now"><see langword="true"/> when the column's set is in use.</param>
+    private static void MarkNow(
+        TextBlock header,
+        string name,
+        bool now)
+    {
+        header.Text = now ? name + " · now" : name;
+        header.Opacity = now ? 1 : 0.7;
+        header.FontWeight = now ? FontWeights.SemiBold : FontWeights.Normal;
+    }
+
+    /// <summary>
+    /// Opens or closes the ATS car list box; the summary line stays.
+    /// </summary>
+    /// <param name="sender">The button.</param>
+    /// <param name="e">The event data.</param>
+    private void AtsCarsEditButton_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        var open = AtsCarsBox.Visibility != Visibility.Visible;
+        AtsCarsBox.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        AtsCarsEditButton.Content = open ? "Done" : "Edit list";
+        if (open)
+        {
+            AtsCarsBox.Focus();
+            AtsCarsBox.CaretIndex = AtsCarsBox.Text.Length;
+        }
+    }
+
+    /// <summary>
+    /// Keeps the ATS car list's summary in step with the box while it is edited.
+    /// </summary>
+    /// <param name="sender">The box.</param>
+    /// <param name="e">The event data.</param>
+    private void AtsCarsBox_TextChanged(
+        object sender,
+        TextChangedEventArgs e) =>
+        AtsCarsSummary.Text = WheelBaseStatus.AtsCarListSummary(AtsCarsBox.Text);
 
     /// <summary>
     /// Brings the add-on tabs in step with the slot and names the add-ons, with their versions, on the version line.

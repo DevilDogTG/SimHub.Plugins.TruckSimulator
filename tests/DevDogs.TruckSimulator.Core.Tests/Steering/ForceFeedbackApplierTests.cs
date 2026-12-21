@@ -1,5 +1,4 @@
 using DevDogs.TruckSimulator.Core.Steering;
-using Newtonsoft.Json;
 
 namespace DevDogs.TruckSimulator.Core.Tests.Steering;
 
@@ -258,32 +257,6 @@ public class ForceFeedbackApplierTests
         Settle(applier);
 
         _azom.Steps.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Settings_KeepBothSetsThroughJson()
-    {
-        var settings = new PluginSettings { ForceFeedbackEnabled = true };
-        settings.CarForceFeedback.Damper = 60;
-
-        var read = JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(settings))!;
-
-        read.ForceFeedbackEnabled.Should().BeTrue();
-        read.CarForceFeedback.Should().Be(ForceFeedbackValues.CarDefaults() with { Damper = 60 });
-        read.TruckForceFeedback.Should().Be(ForceFeedbackValues.TruckDefaults());
-        JsonConvert.SerializeObject(settings.TruckForceFeedback).Should().NotContain("EqualityContract");
-    }
-
-    [Fact]
-    public void Settings_OlderFileOrNull_GetTheDefaults()
-    {
-        var older = JsonConvert.DeserializeObject<PluginSettings>("{\"WearWarningLevel\":7}")!;
-        var damaged = JsonConvert.DeserializeObject<PluginSettings>("{\"TruckForceFeedback\":null,\"CarForceFeedback\":null}")!;
-
-        older.TruckForceFeedback.Should().Be(ForceFeedbackValues.TruckDefaults());
-        older.CarForceFeedback.Should().Be(ForceFeedbackValues.CarDefaults());
-        damaged.TruckForceFeedback.Should().Be(ForceFeedbackValues.TruckDefaults());
-        damaged.CarForceFeedback.Should().Be(ForceFeedbackValues.CarDefaults());
     }
 
     [Fact]

@@ -106,6 +106,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private DashboardSection _dashboard = null!; // assigned in Init
     private RecordingSection _recording = null!; // assigned in Init
     private VehicleSetupSection _vehicleSetup = null!; // assigned in Init
+    private AzomForceFeedbackControl _azom = null!; // assigned in Init
     private bool _vehicleSetupFailed;
     private WheelDataServer? _wheelData;
     private int _wheelDataPort; // the port served, 0 when off
@@ -182,10 +183,11 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         // 127.0.0.1:40288, the force feedback through AZOM's own step actions.
         Action<string> steeringLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: steering lock: " + line);
         Action<string> forceFeedbackLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
+        _azom = new AzomForceFeedbackControl(pluginManager);
         _vehicleSetup = new VehicleSetupSection(
             Settings,
             new SteeringLockApplier(PitHouseUdpClient.Local(), steeringLog),
-            new ForceFeedbackApplier(new AzomForceFeedbackControl(pluginManager), forceFeedbackLog),
+            new ForceFeedbackApplier(_azom, forceFeedbackLog),
             steeringLog);
         _wheelData = new WheelDataServer(WheelJson, forceFeedbackLog);
 
@@ -435,7 +437,17 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             RadarLists,
             RadarBuilder,
             SharedDashboardUpdater.Value,
-            Companies));
+            Companies,
+            WheelBase));
+
+    /// <summary>
+    /// Tells the plugin page's Wheel base section what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).
+    /// </summary>
+    /// <returns>The status.</returns>
+    private WheelBaseStatus WheelBase() => new(
+        _azom.Connected,
+        _azom.Read("Rotation") ?? _vehicleSetup.LockApplied,
+        _vehicleSetup.State);
 
     /// <summary>
     /// Creates the shared Trucker Information updater and logs what it does.

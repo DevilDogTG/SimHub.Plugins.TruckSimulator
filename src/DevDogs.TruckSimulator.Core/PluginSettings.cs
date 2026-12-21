@@ -49,41 +49,50 @@ public sealed class PluginSettings
     /// </summary>
     public bool SteeringLockEnabled { get; set; }
 
-    /// <summary>Gets or sets the steering lock in a truck, in degrees lock to lock.</summary>
-    public int SteeringLockTruckDegrees { get; set; } = 1800;
-
-    /// <summary>Gets or sets the steering lock in a car, in degrees lock to lock.</summary>
-    public int SteeringLockCarDegrees { get; set; } = 1080;
-
     /// <summary>
-    /// Gets or sets the vehicles that take the car lock: game vehicle ids (<c>ford.victoria_06</c>) or whole brands
-    /// (<c>ford</c>), separated by commas (<see cref="Steering.VehicleClassifier"/>). Every other vehicle is a truck.
-    /// </summary>
-    public string SteeringLockCars { get; set; } = Steering.VehicleClassifier.DefaultCars;
-
-    /// <summary>
-    /// Gets or sets a value indicating whether the plugin sets the wheel base's force feedback for the vehicle driven
-    /// (<see cref="TruckForceFeedback"/> or <see cref="CarForceFeedback"/>), through the AZOM plugin's step actions
-    /// (docs/adr/ADR-0016). Off by default: it changes the wheel base and AZOM's profile.
+    /// Gets or sets a value indicating whether the plugin sets the wheel base's force feedback for the vehicle driven,
+    /// through the AZOM plugin's step actions (docs/adr/ADR-0016). Off by default: it changes the wheel base and AZOM's
+    /// profile.
     /// </summary>
     public bool ForceFeedbackEnabled { get; set; }
 
-    /// <summary>Gets or sets the force feedback in a truck; <see langword="null"/> (a damaged settings file) sets the defaults.</summary>
-    public Steering.ForceFeedbackValues TruckForceFeedback
+    /// <summary>
+    /// Gets or sets the steering lock and force feedback for every ETS2 vehicle (ETS2 has no cars); <see langword="null"/> (a
+    /// damaged settings file) sets the defaults.
+    /// </summary>
+    public Steering.WheelSet WheelEts2Trucks
     {
-        get => _truckForceFeedback;
-        set => _truckForceFeedback = value ?? Steering.ForceFeedbackValues.TruckDefaults();
+        get => _wheelEts2Trucks;
+        set => _wheelEts2Trucks = value ?? Steering.WheelSet.TruckDefaults();
     }
 
     /// <summary>
-    /// Gets or sets the force feedback in a car (a vehicle in <see cref="SteeringLockCars"/>); <see langword="null"/> (a
-    /// damaged settings file) sets the defaults.
+    /// Gets or sets the steering lock and force feedback for ATS trucks; <see langword="null"/> (a damaged settings file)
+    /// sets the defaults.
     /// </summary>
-    public Steering.ForceFeedbackValues CarForceFeedback
+    public Steering.WheelSet WheelAtsTrucks
     {
-        get => _carForceFeedback;
-        set => _carForceFeedback = value ?? Steering.ForceFeedbackValues.CarDefaults();
+        get => _wheelAtsTrucks;
+        set => _wheelAtsTrucks = value ?? Steering.WheelSet.TruckDefaults();
     }
+
+    /// <summary>
+    /// Gets or sets the steering lock and force feedback for ATS cars (<see cref="WheelAtsCarList"/>); <see langword="null"/>
+    /// (a damaged settings file) sets the defaults.
+    /// </summary>
+    public Steering.WheelSet WheelAtsCars
+    {
+        get => _wheelAtsCars;
+        set => _wheelAtsCars = value ?? Steering.WheelSet.CarDefaults();
+    }
+
+    /// <summary>
+    /// Gets or sets the ATS vehicles that take <see cref="WheelAtsCars"/>: game vehicle ids (<c>ford.victoria_06</c>) or
+    /// whole brands (<c>ford</c>), separated by commas (<see cref="Steering.VehicleClassifier"/>). Every other vehicle is a
+    /// truck. Saved under the key of 1.17.0-dev.1 to dev.3, when the list was for both games.
+    /// </summary>
+    [JsonProperty("SteeringLockCars")]
+    public string WheelAtsCarList { get; set; } = Steering.VehicleClassifier.DefaultCars;
 
     /// <summary>
     /// Gets or sets a value indicating whether the plugin serves the wheel data (vehicle class, steering lock, AZOM's force
@@ -95,8 +104,65 @@ public sealed class PluginSettings
     /// <summary>Gets or sets the port the wheel data is served on.</summary>
     public int WheelDataPort { get; set; } = Steering.WheelDataServer.DefaultPort;
 
-    private Steering.ForceFeedbackValues _truckForceFeedback = Steering.ForceFeedbackValues.TruckDefaults();
-    private Steering.ForceFeedbackValues _carForceFeedback = Steering.ForceFeedbackValues.CarDefaults();
+    private Steering.WheelSet _wheelEts2Trucks = Steering.WheelSet.TruckDefaults();
+    private Steering.WheelSet _wheelAtsTrucks = Steering.WheelSet.TruckDefaults();
+    private Steering.WheelSet _wheelAtsCars = Steering.WheelSet.CarDefaults();
+
+    // The one set for both games of 1.17.0-dev.1 to dev.3, read once into the per-game sets and never written again:
+    // the truck values go to both games' trucks, the car values to ATS cars. Write-only for the JSON reader.
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    private int? SteeringLockTruckDegrees
+    {
+        get => null;
+        set
+        {
+            if (value is { } degrees)
+            {
+                WheelEts2Trucks.LockDegrees = degrees;
+                WheelAtsTrucks.LockDegrees = degrees;
+            }
+        }
+    }
+
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    private int? SteeringLockCarDegrees
+    {
+        get => null;
+        set
+        {
+            if (value is { } degrees)
+            {
+                WheelAtsCars.LockDegrees = degrees;
+            }
+        }
+    }
+
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    private Steering.ForceFeedbackValues? TruckForceFeedback
+    {
+        get => null;
+        set
+        {
+            if (value is not null)
+            {
+                WheelEts2Trucks.ForceFeedback = value.Copy();
+                WheelAtsTrucks.ForceFeedback = value.Copy();
+            }
+        }
+    }
+
+    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+    private Steering.ForceFeedbackValues? CarForceFeedback
+    {
+        get => null;
+        set
+        {
+            if (value is not null)
+            {
+                WheelAtsCars.ForceFeedback = value.Copy();
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets where <c>Lights.AutoHighBeam</c> comes from: the game's option in the loaded profile
@@ -148,6 +214,12 @@ public sealed class PluginSettings
 
     /// <summary>Gets or sets a value indicating whether the Settings tab's General section is unfolded.</summary>
     public bool GeneralSectionExpanded { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the Settings tab's Wheel base section is unfolded; folded for a new install,
+    /// since most players have no MOZA base.
+    /// </summary>
+    public bool WheelBaseSectionExpanded { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the Settings tab's Data builder section is unfolded.</summary>
     public bool DataBuilderSectionExpanded { get; set; } = true;

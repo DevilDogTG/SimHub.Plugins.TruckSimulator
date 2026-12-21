@@ -7,6 +7,7 @@ using DevDogs.TruckSimulator.Core.Companies;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Sections;
+using DevDogs.TruckSimulator.Core.Steering;
 using DevDogs.TruckSimulator.Core.Updates;
 
 namespace DevDogs.TruckSimulator.UI;
@@ -28,6 +29,7 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="RadarBuilder">Runs the radar data builder.</param>
 /// <param name="DashboardUpdater">Installs and updates the Trucker Information dashboard; <see langword="null"/> when it cannot be offered.</param>
 /// <param name="Companies">The company data from the loaded profile's active mods (docs/adr/ADR-0015).</param>
+/// <param name="WheelBase">Tells what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -42,7 +44,8 @@ internal sealed record SettingsPageModel(
     CameraLists RadarLists,
     RadarBuildRunner RadarBuilder,
     DashboardUpdater? DashboardUpdater,
-    CompanyData Companies);
+    CompanyData Companies,
+    Func<WheelBaseStatus> WheelBase);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

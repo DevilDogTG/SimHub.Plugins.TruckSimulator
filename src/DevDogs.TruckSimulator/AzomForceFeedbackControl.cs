@@ -21,7 +21,13 @@ internal sealed class AzomForceFeedbackControl(PluginManager pluginManager) : IF
     internal const string Prefix = "MozaPlugin.AZOM.";
 
     /// <inheritdoc />
-    public bool Available => pluginManager.GetPropertyValue(Prefix + "BaseConnected") is true;
+    public bool Available => Connected == true;
+
+    /// <summary>
+    /// Gets AZOM's <c>BaseConnected</c>: whether the wheel base is connected; <see langword="null"/> when AZOM is not in
+    /// SimHub.
+    /// </summary>
+    public bool? Connected => pluginManager.GetPropertyValue(Prefix + "BaseConnected") as bool?;
 
     /// <inheritdoc />
     public int? Read(string setting)

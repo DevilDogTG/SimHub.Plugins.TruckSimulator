@@ -146,141 +146,184 @@
                                                IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
                     </Grid>
                   </styles:SHSubSection>
+                </StackPanel>
+              </styles:SHSection>
 
-                  <!-- The MOZA wheel base per vehicle class (docs/adr/ADR-0016): the steering lock through the PitHouse UDP
-                       control, the force feedback through AZOM's step actions; the same car list for both. -->
-                  <styles:SHSubSection Title="Trucks and cars (MOZA)">
-                    <StackPanel>
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="248" />
-                          <ColumnDefinition Width="*" />
-                          <ColumnDefinition Width="60" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                          <RowDefinition Height="Auto" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                        </Grid.RowDefinitions>
+              <!-- The MOZA wheel base for each game and vehicle (docs/adr/ADR-0016): the steering lock through the PitHouse UDP
+                   control, the force feedback through AZOM's step actions. Columns: ETS2 trucks, ATS trucks, ATS cars; the one
+                   in use is marked "now" (SettingsControl.RefreshWheelBase). -->
+              <styles:SHSection Title="WHEEL BASE" ShowSeparator="True" Expandable="True"
+                                IsExpanded="{Binding Settings.WheelBaseSectionExpanded, Mode=TwoWay}">
+                <StackPanel>
+                  <Grid Margin="12,0,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="248" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                    </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" VerticalAlignment="Top" Margin="0,6,0,0" Text="Cars"
-                                   ToolTip="The vehicles that take the car lock and the car force feedback; every other vehicle is a truck. A game vehicle id, such as ford.victoria_06 (the Ford Crown Victoria), or a whole brand, such as ford; separated by commas. The vehicle's id is in the Live telemetry tab (Truck.Id) and in SimHub's log when it changes." />
-                        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,4,0,8" MinHeight="48" TextWrapping="Wrap"
-                                 VerticalContentAlignment="Top"
-                                 Text="{Binding Settings.SteeringLockCars, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Set the steering lock"
-                                   ToolTip="Sets the MOZA wheel base's steering lock (lock to lock) for what you drive: the truck lock in a truck, the car lock in a car. It is set when you change between a truck and a car, and the truck lock is put back when the game stops and when SimHub closes. Needs MOZA Pit House, or the AZOM plugin with its UDP control on (port 40288, this PC only). Also the actions SetTruckSteeringLock and SetCarSteeringLock." />
-                        <styles:SHToggleCheckbox Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
-                                                 IsChecked="{Binding Settings.SteeringLockEnabled, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Lock to lock"
-                                   ToolTip="The steering lock in a truck and in a car, in degrees from full left to full right (90 to 2000). The base keeps its settings in memory that wears with writing, so the lock is written only when it must change." />
-                        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
-                          <mah:NumericUpDown Width="100" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
-                                             ToolTip="In a truck (90 to 2000)."
-                                             Value="{Binding Settings.SteeringLockTruckDegrees, Mode=TwoWay}" />
-                          <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="° trucks" />
-                          <mah:NumericUpDown Width="100" Margin="24,0,0,0" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
-                                             ToolTip="In a car (90 to 2000)."
-                                             Value="{Binding Settings.SteeringLockCarDegrees, Mode=TwoWay}" />
-                          <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="° cars" />
-                        </StackPanel>
-
-                        <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Set the force feedback (AZOM)"
-                                   ToolTip="Sets the wheel base's force feedback for what you drive, from the table below: the truck values in a truck, the car values in a car. It uses the AZOM plugin's own step buttons, so each change is what moving AZOM's slider does: AZOM writes the base and saves its profile. Only the values that differ are changed, when you change between a truck and a car; the truck values are put back when the game stops and when SimHub closes. Set the truck values to the ones you use, since they replace AZOM's in a truck." />
-                        <styles:SHToggleCheckbox Grid.Row="3" Grid.Column="1" VerticalAlignment="Center"
-                                                 IsChecked="{Binding Settings.ForceFeedbackEnabled, Mode=TwoWay}" />
-                      </Grid>
-
-                      <!-- Force feedback sets: one row per AZOM setting, trucks and cars side by side. -->
-                      <Grid>
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="248" />
-                          <ColumnDefinition Width="124" />
-                          <ColumnDefinition Width="124" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                          <RowDefinition Height="28" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                          <RowDefinition Height="40" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Bottom" Opacity="0.7" Text="Trucks" />
-                        <TextBlock Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom" Opacity="0.7" Text="Cars" />
-
-                        <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="FFB strength (%)"
-                                   ToolTip="AZOM's game force feedback strength (FfbStrength), 0 to 200 %, in steps of 5." />
-                        <mah:NumericUpDown Grid.Row="1" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="200" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.TruckForceFeedback.FfbStrength, Mode=TwoWay}" />
-                        <mah:NumericUpDown Grid.Row="1" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="200" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.CarForceFeedback.FfbStrength, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="Damper (%)"
-                                   ToolTip="AZOM's wheel damper (Damper), 0 to 100 %, in steps of 5: resistance that grows with how fast you turn." />
-                        <mah:NumericUpDown Grid.Row="2" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.TruckForceFeedback.Damper, Mode=TwoWay}" />
-                        <mah:NumericUpDown Grid.Row="2" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.CarForceFeedback.Damper, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Friction (%)"
-                                   ToolTip="AZOM's wheel friction (Friction), 0 to 100 %, in steps of 5: a steady resistance at any speed." />
-                        <mah:NumericUpDown Grid.Row="3" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.TruckForceFeedback.Friction, Mode=TwoWay}" />
-                        <mah:NumericUpDown Grid.Row="3" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.CarForceFeedback.Friction, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="Spring (%)"
-                                   ToolTip="AZOM's wheel spring (Spring), 0 to 100 %, in steps of 5: the base's own pull back to the centre, at any speed." />
-                        <mah:NumericUpDown Grid.Row="4" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.TruckForceFeedback.Spring, Mode=TwoWay}" />
-                        <mah:NumericUpDown Grid.Row="4" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.CarForceFeedback.Spring, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="5" VerticalAlignment="Center" Text="Steering wheel inertia"
-                                   ToolTip="AZOM's steering wheel inertia (NaturalInertia), 100 to 4000, in steps of 50." />
-                        <mah:NumericUpDown Grid.Row="5" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="100" Maximum="4000" Interval="50" HasDecimals="False"
-                                           Value="{Binding Settings.TruckForceFeedback.NaturalInertia, Mode=TwoWay}" />
-                        <mah:NumericUpDown Grid.Row="5" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="100" Maximum="4000" Interval="50" HasDecimals="False"
-                                           Value="{Binding Settings.CarForceFeedback.NaturalInertia, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="6" VerticalAlignment="Center" Text="Game effects (%)"
-                                   ToolTip="AZOM's four game effect gains together (GameDamper, GameFriction, GameInertia, GameSpring), 0 to 100 %, in steps of 5." />
-                        <mah:NumericUpDown Grid.Row="6" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.TruckForceFeedback.GameEffects, Mode=TwoWay}" />
-                        <mah:NumericUpDown Grid.Row="6" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
-                                           Value="{Binding Settings.CarForceFeedback.GameEffects, Mode=TwoWay}" />
-                      </Grid>
-                      <!-- Wheel data for tools on this PC (docs/adr/ADR-0016): JSON on 127.0.0.1, off by default. -->
-                      <Grid Margin="0,8,0,0">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="248" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                          <RowDefinition Height="40" />
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Wheel data for tools"
-                                   ToolTip="Serves the vehicle and its class, the steering lock, AZOM's force feedback settings and what the wheel base measures (torque, wheel angle, temperatures) as JSON at http://127.0.0.1:&lt;port&gt;/wheel, on this PC only, for logging tools. Read only; off by default." />
-                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                          <styles:SHToggleCheckbox VerticalAlignment="Center"
-                                                   IsChecked="{Binding Settings.WheelDataEnabled, Mode=TwoWay}" />
-                          <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="port" />
-                          <mah:NumericUpDown Width="100" Minimum="1024" Maximum="65535" Interval="1" HasDecimals="False"
-                                             ToolTip="The port (1024 to 65535). 8890 is WebDevices', 8893 Navigation Dash's."
-                                             Value="{Binding Settings.WheelDataPort, Mode=TwoWay}" />
-                          <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.7"
-                                     Text="{Binding Settings.WheelDataPort, StringFormat='http://127.0.0.1:{0}/wheel'}" />
-                        </StackPanel>
-                      </Grid>
+                    <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Control through"
+                               ToolTip="The AZOM plugin for SimHub. The steering lock goes through the UDP control AZOM serves on 127.0.0.1:40288 (turn it on in AZOM); the force feedback through AZOM's own step buttons, so each change is what moving AZOM's slider does: AZOM writes the base and saves its profile." />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock VerticalAlignment="Center" Text="AZOM" />
+                      <TextBlock x:Name="WheelBaseStatusText" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.7" />
                     </StackPanel>
+
+                    <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Set for each vehicle"
+                               ToolTip="What the plugin sets on the wheel base when you change between a truck and a car, and between games, from the table below. The game's truck values are put back when the game stops and when SimHub closes. Both off by default." />
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <styles:SHToggleCheckbox VerticalAlignment="Center"
+                                               ToolTip="Sets the base's steering lock (lock to lock) for what you drive. The base keeps its settings in memory that wears with writing, so the lock is written only when it must change. Also the actions SetTruckSteeringLock and SetCarSteeringLock."
+                                               IsChecked="{Binding Settings.SteeringLockEnabled, Mode=TwoWay}" />
+                      <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Steering lock" />
+                      <styles:SHToggleCheckbox VerticalAlignment="Center" Margin="32,0,0,0"
+                                               ToolTip="Sets the base's force feedback for what you drive. Only the values that differ from AZOM's are changed. Set the truck values to the ones you use, since they replace AZOM's in a truck."
+                                               IsChecked="{Binding Settings.ForceFeedbackEnabled, Mode=TwoWay}" />
+                      <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Force feedback" />
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- One set for each game and vehicle: a row per setting, a column per set. -->
+                  <Grid Margin="12,4,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="248" />
+                      <ColumnDefinition Width="124" />
+                      <ColumnDefinition Width="124" />
+                      <ColumnDefinition Width="124" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="28" />
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="40" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock x:Name="Ets2TrucksHeader" Grid.Row="0" Grid.Column="1" VerticalAlignment="Bottom" Opacity="0.7" Text="ETS2 trucks"
+                               ToolTip="Every ETS2 vehicle." />
+                    <TextBlock x:Name="AtsTrucksHeader" Grid.Row="0" Grid.Column="2" VerticalAlignment="Bottom" Opacity="0.7" Text="ATS trucks"
+                               ToolTip="Every ATS vehicle not in the ATS cars list." />
+                    <TextBlock x:Name="AtsCarsHeader" Grid.Row="0" Grid.Column="3" VerticalAlignment="Bottom" Opacity="0.7" Text="ATS cars"
+                               ToolTip="The ATS vehicles in the ATS cars list below." />
+
+                    <TextBlock Grid.Row="1" VerticalAlignment="Center" Text="Lock to lock (°)"
+                               ToolTip="The steering lock, in degrees from full left to full right (90 to 2000)." />
+                    <mah:NumericUpDown Grid.Row="1" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.LockDegrees, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="1" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.LockDegrees, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="1" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="90" Maximum="2000" Interval="10" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.LockDegrees, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="2" VerticalAlignment="Center" Text="FFB strength (%)"
+                               ToolTip="AZOM's game force feedback strength (FfbStrength), 0 to 200 %, in steps of 5." />
+                    <mah:NumericUpDown Grid.Row="2" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="200" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.ForceFeedback.FfbStrength, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="2" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="200" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.ForceFeedback.FfbStrength, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="2" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="200" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.ForceFeedback.FfbStrength, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="3" VerticalAlignment="Center" Text="Damper (%)"
+                               ToolTip="AZOM's wheel damper (Damper), 0 to 100 %, in steps of 5: resistance that grows with how fast you turn." />
+                    <mah:NumericUpDown Grid.Row="3" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.ForceFeedback.Damper, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="3" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.ForceFeedback.Damper, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="3" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.ForceFeedback.Damper, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="4" VerticalAlignment="Center" Text="Friction (%)"
+                               ToolTip="AZOM's wheel friction (Friction), 0 to 100 %, in steps of 5: a steady resistance at any speed." />
+                    <mah:NumericUpDown Grid.Row="4" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.ForceFeedback.Friction, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="4" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.ForceFeedback.Friction, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="4" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.ForceFeedback.Friction, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="5" VerticalAlignment="Center" Text="Spring (%)"
+                               ToolTip="AZOM's wheel spring (Spring), 0 to 100 %, in steps of 5: the base's own pull back to the centre, at any speed." />
+                    <mah:NumericUpDown Grid.Row="5" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.ForceFeedback.Spring, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="5" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.ForceFeedback.Spring, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="5" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.ForceFeedback.Spring, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="6" VerticalAlignment="Center" Text="Steering wheel inertia"
+                               ToolTip="AZOM's steering wheel inertia (NaturalInertia), 100 to 4000, in steps of 50." />
+                    <mah:NumericUpDown Grid.Row="6" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="100" Maximum="4000" Interval="50" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.ForceFeedback.NaturalInertia, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="6" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="100" Maximum="4000" Interval="50" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.ForceFeedback.NaturalInertia, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="6" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="100" Maximum="4000" Interval="50" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.ForceFeedback.NaturalInertia, Mode=TwoWay}" />
+
+                    <TextBlock Grid.Row="7" VerticalAlignment="Center" Text="Game effects (%)"
+                               ToolTip="AZOM's four game effect gains together (GameDamper, GameFriction, GameInertia, GameSpring), 0 to 100 %, in steps of 5." />
+                    <mah:NumericUpDown Grid.Row="7" Grid.Column="1" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelEts2Trucks.ForceFeedback.GameEffects, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="7" Grid.Column="2" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsTrucks.ForceFeedback.GameEffects, Mode=TwoWay}" />
+                    <mah:NumericUpDown Grid.Row="7" Grid.Column="3" Width="100" HorizontalAlignment="Left" Minimum="0" Maximum="100" Interval="5" HasDecimals="False"
+                                       Value="{Binding Settings.WheelAtsCars.ForceFeedback.GameEffects, Mode=TwoWay}" />
+                  </Grid>
+
+                  <!-- The ATS car list: a one-line summary; Edit list opens the box. -->
+                  <Grid Margin="12,4,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="248" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="40" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="ATS cars"
+                               ToolTip="The ATS vehicles that take the ATS cars column; every other ATS vehicle is a truck. A game vehicle id, such as ford.victoria_06 (the Ford Crown Victoria), or a whole brand, such as ford; separated by commas. The vehicle's id is in the Live telemetry tab (Truck.Id) and in SimHub's log when it changes." />
+                    <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock x:Name="AtsCarsSummary" VerticalAlignment="Center" Opacity="0.7" />
+                      <styles:SHButtonSecondary x:Name="AtsCarsEditButton" Content="Edit list" MinWidth="90" Margin="12,0,0,0"
+                                                Click="AtsCarsEditButton_Click" />
+                    </StackPanel>
+                    <TextBox x:Name="AtsCarsBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" MinHeight="48" TextWrapping="Wrap"
+                             VerticalContentAlignment="Top" Visibility="Collapsed" TextChanged="AtsCarsBox_TextChanged"
+                             Text="{Binding Settings.WheelAtsCarList, Mode=TwoWay}" />
+                  </Grid>
+
+                  <styles:SHSubSection Title="Advanced">
+                    <!-- Wheel data for tools on this PC (docs/adr/ADR-0016): JSON on 127.0.0.1, off by default. -->
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="248" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                      </Grid.RowDefinitions>
+
+                      <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Wheel data for tools"
+                                 ToolTip="Serves the game, the vehicle and its class, the steering lock, AZOM's force feedback settings and what the wheel base measures (torque, wheel angle, temperatures) as JSON at http://127.0.0.1:&lt;port&gt;/wheel, on this PC only, for logging tools. Read only; off by default." />
+                      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <styles:SHToggleCheckbox VerticalAlignment="Center"
+                                                 IsChecked="{Binding Settings.WheelDataEnabled, Mode=TwoWay}" />
+                        <TextBlock VerticalAlignment="Center" Margin="16,0,8,0" Text="port" />
+                        <mah:NumericUpDown Width="100" Minimum="1024" Maximum="65535" Interval="1" HasDecimals="False"
+                                           ToolTip="The port (1024 to 65535). 8890 is WebDevices', 8893 Navigation Dash's."
+                                           Value="{Binding Settings.WheelDataPort, Mode=TwoWay}" />
+                        <TextBlock VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.7"
+                                   Text="{Binding Settings.WheelDataPort, StringFormat='http://127.0.0.1:{0}/wheel'}" />
+                      </StackPanel>
+                    </Grid>
                   </styles:SHSubSection>
                 </StackPanel>
               </styles:SHSection>

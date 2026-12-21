@@ -11,6 +11,7 @@ public class VehicleSetupSectionTests
     private const string Kenworth = "vehicle.kenworth.w900";
     private const string CrownVictoria = "vehicle.ford.victoria_06";
     private const string Mustang = "vehicle.ford.mustang_67";
+    private const string Scania = "vehicle.scania.s_2016";
 
     private static readonly DateTime _now = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
 
@@ -32,11 +33,15 @@ public class VehicleSetupSectionTests
         _section.Register(_host);
     }
 
-    private static TruckTelemetry Driving(string id) => new() { Truck = new TruckState { Id = id } };
+    private static TruckTelemetry Driving(
+        string id,
+        TruckGame game) => new() { Game = game, Truck = new TruckState { Id = id } };
 
-    private void Drive(string id)
+    private void Drive(
+        string id,
+        TruckGame game = TruckGame.Ats)
     {
-        _section.Update(Driving(id), _now, _host);
+        _section.Update(Driving(id, game), _now, _host);
         Settle();
     }
 
@@ -67,9 +72,10 @@ public class VehicleSetupSectionTests
         var settings = new PluginSettings();
 
         settings.SteeringLockEnabled.Should().BeFalse();
-        settings.SteeringLockTruckDegrees.Should().Be(1800);
-        settings.SteeringLockCarDegrees.Should().Be(1080);
-        settings.SteeringLockCars.Should().Be(VehicleClassifier.DefaultCars);
+        settings.WheelEts2Trucks.LockDegrees.Should().Be(1800);
+        settings.WheelAtsTrucks.LockDegrees.Should().Be(1800);
+        settings.WheelAtsCars.LockDegrees.Should().Be(1080);
+        settings.WheelAtsCarList.Should().Be(VehicleClassifier.DefaultCars);
     }
 
     [Fact]
@@ -125,7 +131,7 @@ public class VehicleSetupSectionTests
         _base.Writes.Should().Equal(1080, 1800);
         _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Truck");
         _host.Properties.Should().Contain(VehicleSetupSection.Applied, 1800);
-        _log.Should().Contain($"{CrownVictoria} is a car");
+        _log.Should().Contain($"{CrownVictoria} is a car (Ats)");
     }
 
     [Fact]
@@ -177,7 +183,7 @@ public class VehicleSetupSectionTests
     {
         Drive(CrownVictoria);
 
-        _settings.SteeringLockCarDegrees = 900;
+        _settings.WheelAtsCars.LockDegrees = 900;
         Drive(CrownVictoria);
 
         _base.Writes.Should().Equal(1080, 900);
@@ -188,7 +194,7 @@ public class VehicleSetupSectionTests
     {
         Drive(CrownVictoria);
 
-        _settings.SteeringLockTruckDegrees = 1700;
+        _settings.WheelAtsTrucks.LockDegrees = 1700;
         Drive(CrownVictoria);
 
         _base.Writes.Should().Equal(1080);
@@ -197,8 +203,8 @@ public class VehicleSetupSectionTests
     [Fact]
     public void Update_LocksOutOfRange_AreClamped()
     {
-        _settings.SteeringLockCarDegrees = 10;
-        _settings.SteeringLockTruckDegrees = 5000;
+        _settings.WheelAtsCars.LockDegrees = 10;
+        _settings.WheelAtsTrucks.LockDegrees = 5000;
 
         Drive(CrownVictoria);
         Drive(Peterbilt);
@@ -212,7 +218,7 @@ public class VehicleSetupSectionTests
         Drive("vehicle.ford.ltl9000");
         _base.Writes.Should().BeEmpty();
 
-        _settings.SteeringLockCars = "ford";
+        _settings.WheelAtsCarList = "ford";
         Drive("vehicle.ford.ltl9000");
 
         _base.Writes.Should().Equal(1080);
@@ -468,7 +474,7 @@ public class VehicleSetupSectionTests
         ForceFeedbackOnly();
         Drive(CrownVictoria);
 
-        _settings.CarForceFeedback.Damper = 60;
+        _settings.WheelAtsCars.ForceFeedback.Damper = 60;
         Drive(CrownVictoria);
 
         _azom["Damper"].Should().Be(60);
@@ -529,7 +535,7 @@ public class VehicleSetupSectionTests
 
         Drive(CrownVictoria);
 
-        _section.State.Should().Be(new VehicleSetupState(CrownVictoria, VehicleClass.Car, 1080, VehicleClass.Car));
+        _section.State.Should().Be(new VehicleSetupState(CrownVictoria, VehicleClass.Car, 1080, VehicleClass.Car, TruckGame.Ats));
         _section.LockApplied.Should().Be(1080);
 
         StopGame();
@@ -542,6 +548,124 @@ public class VehicleSetupSectionTests
     {
         Drive(Peterbilt);
 
-        _section.State.Should().Be(new VehicleSetupState(Peterbilt, VehicleClass.Truck, 1800, VehicleClass.Unknown));
+        _section.State.Should().Be(new VehicleSetupState(Peterbilt, VehicleClass.Truck, 1800, VehicleClass.Unknown, TruckGame.Ats));
+    }
+
+    [Fact]
+    public void Ets2_EveryVehicleIsATruck_TakesTheEts2Set()
+    {
+        _settings.WheelEts2Trucks.LockDegrees = 900;
+
+        Drive(CrownVictoria, TruckGame.Ets2); // in the ATS car list, but ETS2 has no cars
+
+        _base.Writes.Should().Equal(900);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "Truck");
+        _host.Properties.Should().Contain(VehicleSetupSection.Target, 900);
+        _section.State.Game.Should().Be(TruckGame.Ets2);
+    }
+
+    [Fact]
+    public void GameChange_TakesTheOtherGamesTruckSet()
+    {
+        _settings.WheelEts2Trucks.LockDegrees = 900;
+
+        Drive(Peterbilt);
+        StopGame();
+        Drive(Scania, TruckGame.Ets2);
+        StopGame();
+        Drive(Peterbilt);
+
+        _base.Writes.Should().Equal(900, 1800);
+    }
+
+    [Fact]
+    public void GameChange_WithoutAStop_TakesTheNewGamesSet()
+    {
+        _settings.WheelEts2Trucks.LockDegrees = 900;
+
+        Drive(CrownVictoria);
+        Drive(Scania, TruckGame.Ets2);
+
+        _base.Writes.Should().Equal(1080, 900);
+        _log.Should().Contain($"{Scania} is a truck (Ets2)");
+    }
+
+    [Fact]
+    public void GameStopped_PutsTheGamesOwnTruckSetBack()
+    {
+        _settings.WheelEts2Trucks.LockDegrees = 900;
+        _settings.WheelAtsTrucks.LockDegrees = 1600;
+
+        Drive(Peterbilt);
+        Drive(CrownVictoria);
+        StopGame();
+
+        _base.Writes.Should().Equal(1600, 1080, 1600);
+    }
+
+    [Fact]
+    public void Close_AfterEts2_LeavesTheEts2TruckLock()
+    {
+        _settings.WheelEts2Trucks.LockDegrees = 900;
+        Drive(Scania, TruckGame.Ets2);
+
+        _section.Close();
+
+        _base.Writes.Should().Equal(900);
+    }
+
+    [Fact]
+    public void Update_UnknownGame_AsksNothing()
+    {
+        Drive(Peterbilt, TruckGame.Unknown);
+
+        _base.Reads.Should().Be(0);
+        _host.Properties.Should().Contain(VehicleSetupSection.VehicleClassProperty, "");
+        _section.State.Should().Be(VehicleSetupState.None);
+    }
+
+    [Fact]
+    public void SetCarAction_InEts2_SetsNothing()
+    {
+        Drive(Scania, TruckGame.Ets2);
+
+        _host.RunAction(VehicleSetupSection.SetCarSteeringLock);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+        _base.Writes.Should().BeEmpty();
+        _log.Should().Contain($"{VehicleSetupSection.SetCarSteeringLock}: Ets2 has no car lock; nothing set");
+    }
+
+    [Fact]
+    public void Actions_BeforeAnyGame_SetNothing()
+    {
+        _host.RunAction(VehicleSetupSection.SetTruckSteeringLock);
+        _applier.WaitIdle(TimeSpan.FromSeconds(10)).Should().BeTrue();
+
+        _base.Reads.Should().Be(0);
+        _log.Should().Contain($"{VehicleSetupSection.SetTruckSteeringLock}: no game has run yet; nothing set");
+    }
+
+    [Fact]
+    public void ForceFeedback_Ets2_TakesTheEts2Set()
+    {
+        ForceFeedbackOnly();
+        _settings.WheelEts2Trucks.ForceFeedback.Damper = 50;
+
+        Drive(Scania, TruckGame.Ets2);
+
+        _azom["Damper"].Should().Be(50);
+        _azom.Holds(ForceFeedbackValues.TruckDefaults() with { Damper = 50 }).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SetFor_PicksTheColumn()
+    {
+        VehicleSetupSection.SetFor(_settings, TruckGame.Ets2, VehicleClass.Truck).Should().BeSameAs(_settings.WheelEts2Trucks);
+        VehicleSetupSection.SetFor(_settings, TruckGame.Ats, VehicleClass.Truck).Should().BeSameAs(_settings.WheelAtsTrucks);
+        VehicleSetupSection.SetFor(_settings, TruckGame.Ats, VehicleClass.Car).Should().BeSameAs(_settings.WheelAtsCars);
+        VehicleSetupSection.SetFor(_settings, TruckGame.Ets2, VehicleClass.Car).Should().BeNull();
+        VehicleSetupSection.SetFor(_settings, TruckGame.Unknown, VehicleClass.Truck).Should().BeNull();
+        VehicleSetupSection.SetFor(_settings, TruckGame.Ats, VehicleClass.Unknown).Should().BeNull();
     }
 }

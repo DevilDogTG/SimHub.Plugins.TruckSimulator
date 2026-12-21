@@ -24,6 +24,9 @@ All notable changes to this project. Versions follow [semantic versioning](https
   what the wheel base measures (torque, wheel angle, temperatures), for logging tools on this PC.
 - Properties `SteeringLock.VehicleClass`, `SteeringLock.Target` and `SteeringLock.Applied`; actions
   `SetTruckSteeringLock` and `SetCarSteeringLock` (the running game's sets).
+- **Old copies** of the Trucker Information dashboard (Settings, Updates, its block; docs/adr/ADR-0013): how many
+  `Trucker Information_<date>_<time>.zip` copies updates have kept in SimHub's `DashTemplates`, and their size;
+  **Delete** moves them all to the Recycle Bin. Only zips named exactly so are taken; the installed dashboard stays.
 
 ## [1.16.0] - 2026-12-18
 

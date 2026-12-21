@@ -87,3 +87,25 @@ needs a download and an import by hand. The copy they had is kept, so their own 
 notice says where it is. If Dash Studio has the dashboard open, the folder cannot be replaced and the install fails
 with nothing changed. The dashboard's releases must keep the package layout and the `DashboardVersion` rule above (the
 dashboard repo's release procedure says so). As in ADR-0009, the checksum proves an undamaged download, not who made it.
+
+## Amendment 2026-12-21: old copies, deleted from the page
+**Context.** Every update keeps the replaced dashboard as a zip in `DashTemplates`, so they pile up (the owner had 7
+Trucker Information zips and 7 of System Monitor, from the SystemInfo plugin, after a week of dev builds). Owner: "please
+make a function to clear old dashboard too (both this and system monitor in another plugin)".
+
+**Decision.** The dashboard's block gets a second row, **Old copies**: the count and size of the zips (`None`,
+`1 zip, 659 KB`, `7 zips, 4.6 MB`) and **Delete**, which moves them all to the Recycle Bin (`Microsoft.VisualBasic`'s
+`FileSystem.DeleteFile`, `SendToRecycleBin`; Windows shows a dialog only when it cannot move one).
+- An old copy is a file named exactly `<Name>_<yyyyMMdd>_<HHmmss>.zip` or `..._<n>.zip`, the names this plugin's backup
+  and SimHub's own import backup give; any case of the name, a valid date and time. Never another dashboard's zip, a
+  look-alike (`Truck Information Test_...`, `Trucker Information Old_...`), a folder or the installed dashboard.
+- All of them, not "all but the newest": the Recycle Bin is the way back. A copy that cannot be moved stays; why is on
+  the line's tooltip and in SimHub's log.
+- Read again when the block reads the dashboard's folder (page open, each check or install) and after Delete; Delete
+  is hidden while an install runs (it writes a new copy) and while there is none. Only in the block of an installed
+  dashboard, not on the install card or the linked line.
+- Nothing automatic: an update still keeps its copy, and nothing limits how many stay.
+- The SystemInfo plugin does the same for System Monitor in its own repo, with the same rule and words.
+
+**Consequences.** Players clear the copies in one click and can still restore one from the Recycle Bin. Copies made by
+hand with other names stay where they are.

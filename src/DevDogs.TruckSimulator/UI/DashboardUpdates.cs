@@ -13,7 +13,7 @@ namespace DevDogs.TruckSimulator.UI;
 
 /// <summary>
 /// The Trucker Information dashboard on the Settings tab (docs/adr/ADR-0013): under UPDATES its block in the one look
-/// of every update block (ADR-0010), with its old copies and a Delete for them, the install card while it is missing, or
+/// of every update block (ADR-0010), with its backups to restore or delete, the install card while it is missing, or
 /// a line when its folder is linked; its news on the bar above the tabs. It follows this plugin's check and channel
 /// settings.
 /// </summary>
@@ -36,7 +36,11 @@ internal sealed class DashboardUpdates
     private readonly TextBlock _blockLink;
     private readonly Run _blockLinkText = new("What's new");
     private readonly TextBlock _backupsText = new() { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
-    private readonly SHButtonSecondary _backupsDelete = Secondary("Delete");
+    private readonly SHButtonSecondary _backupsToggle = Secondary("Show");
+    private readonly SHButtonSecondary _backupsDeleteAll = Secondary("Delete all");
+    private readonly Grid _backupsTable = new() { Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock _backupsMessage = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+    private readonly StackPanel _backupsPanel = new();
     private IReadOnlyList<DashboardBackup> _backups = [];
 
     private readonly SHSubSection _card;
@@ -80,7 +84,8 @@ internal sealed class DashboardUpdates
         // the block: two rows on the left (it has no settings of its own), the notice in a column on its right (ADR-0010)
         var rows = new Grid { VerticalAlignment = VerticalAlignment.Top };
         rows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(248) });
-        rows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+        // the value column widens past 200 px when the Backups row needs it, as SystemInfo's System Monitor block
+        rows.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 200 });
         rows.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
         rows.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
         rows.Children.Add(new TextBlock { Text = "Update settings", VerticalAlignment = VerticalAlignment.Center });
@@ -95,21 +100,24 @@ internal sealed class DashboardUpdates
         Grid.SetColumn(same, 1);
         rows.Children.Add(same);
 
-        // old copies (ADR-0013): the zips updates keep, all moved to the Recycle Bin on Delete
+        // backups (ADR-0013): the zips updates and restores keep; a table to restore or delete each, Delete all
         var backupsLabel = new TextBlock
         {
-            Text = "Old copies",
+            Text = "Backups",
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Each update keeps the dashboard you had as a zip next to it in SimHub's DashTemplates folder ("
-                + _name + "_<date>_<time>.zip). Delete moves them to the Recycle Bin; the installed dashboard stays.",
+            ToolTip = "Each update or restore keeps the dashboard you had as a zip next to it in SimHub's DashTemplates folder ("
+                + _name + "_<date>_<time>.zip). Restore puts one back (the one you have is kept as a backup first); "
+                + "Delete and Delete all move them to the Recycle Bin. The installed dashboard stays.",
         };
         Grid.SetRow(backupsLabel, 1);
         rows.Children.Add(backupsLabel);
-        _backupsDelete.Margin = new Thickness(8, 0, 0, 0);
-        _backupsDelete.MinWidth = 70;
+        _backupsToggle.Margin = new Thickness(12, 0, 0, 0);
+        _backupsToggle.MinWidth = 70;
+        _backupsDeleteAll.Margin = new Thickness(8, 0, 0, 0);
         var backups = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         backups.Children.Add(_backupsText);
-        backups.Children.Add(_backupsDelete);
+        backups.Children.Add(_backupsToggle);
+        backups.Children.Add(_backupsDeleteAll);
         Grid.SetRow(backups, 1);
         Grid.SetColumn(backups, 1);
         rows.Children.Add(backups);
@@ -129,7 +137,12 @@ internal sealed class DashboardUpdates
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         content.Children.Add(rows);
         content.Children.Add(notice);
-        _block = new SHSubSection { Title = _name, Content = content };
+        _backupsPanel.Children.Add(_backupsTable);
+        _backupsPanel.Children.Add(_backupsMessage);
+        var block = new StackPanel();
+        block.Children.Add(content);
+        block.Children.Add(_backupsPanel);
+        _block = new SHSubSection { Title = _name, Content = block };
 
         // the install card, as Navigation Dash's
         var about = new Hyperlink(new Run("About " + _name));
@@ -167,7 +180,12 @@ internal sealed class DashboardUpdates
         _barInstall.Click += (_, _) => Install();
         _cardInstall.Click += (_, _) => Install();
         _blockRestart.Click += (_, _) => Restart();
-        _backupsDelete.Click += (_, _) => DeleteBackups();
+        _backupsToggle.Click += (_, _) =>
+        {
+            _model.Settings.TruckerInformationBackupsShown = !_model.Settings.TruckerInformationBackupsShown;
+            Show();
+        };
+        _backupsDeleteAll.Click += (_, _) => DeleteBackups(_backups);
         _barRestart.Click += (_, _) => Restart();
         _notNow.Click += (_, _) =>
         {
@@ -207,7 +225,7 @@ internal sealed class DashboardUpdates
         {
             _presence = updater.Presence();
             _backups = DashboardBackups.Find(updater.TemplatesFolder, updater.Product);
-            _backupsText.ToolTip = null;
+            _backupsMessage.Text = "";
         }
 
         Show();
@@ -266,18 +284,19 @@ internal sealed class DashboardUpdates
     }
 
     /// <summary>
-    /// Moves the dashboard's old copies to the Recycle Bin (ADR-0013); a copy Windows cannot move stays, and why shows
-    /// on the summary's tooltip and in SimHub's log.
+    /// Moves backups to the Recycle Bin (ADR-0013, backups); a backup Windows cannot move stays, and why shows on a line
+    /// under the table and in SimHub's log.
     /// </summary>
-    private void DeleteBackups()
+    /// <param name="backups">The backups: one row's, or all.</param>
+    private void DeleteBackups(IReadOnlyList<DashboardBackup> backups)
     {
-        if (_model.DashboardUpdater is not { } updater)
+        if (_model.DashboardUpdater is null || backups.Count == 0)
         {
             return;
         }
 
-        var result = DashboardBackups.Delete(DashboardBackups.Find(updater.TemplatesFolder, updater.Product), RecycleBin.Send);
-        var line = $"DevDogs.TruckSimulator: {_name}: {result.Deleted} old copies moved to the Recycle Bin";
+        var result = DashboardBackups.Delete(backups, RecycleBin.Send);
+        var line = $"DevDogs.TruckSimulator: {_name}: {result.Deleted} backups moved to the Recycle Bin";
         if (result.Kept > 0)
         {
             SimHub.Logging.Current.Warn($"{line}; {result.Kept} kept ({result.Error})");
@@ -290,7 +309,20 @@ internal sealed class DashboardUpdates
         Sync();
         if (result.Error is { } error)
         {
-            _backupsText.ToolTip = $"{result.Kept} could not be moved to the Recycle Bin: {error}";
+            _backupsMessage.Text = $"Could not move {result.Kept} of {backups.Count} to the Recycle Bin: {error.TrimEnd('.')}.";
+        }
+    }
+
+    /// <summary>
+    /// Puts a backup back in place of the installed dashboard, off the UI thread (ADR-0013, backups); the block's notice
+    /// says how it went.
+    /// </summary>
+    /// <param name="backup">The backup.</param>
+    private void RestoreBackup(DashboardBackup backup)
+    {
+        if (_model.DashboardUpdater is { } updater)
+        {
+            RunStep(() => Task.Run(() => updater.Restore(backup)));
         }
     }
 
@@ -338,16 +370,92 @@ internal sealed class DashboardUpdates
     private UIElement ShowBlock(DashboardStatus? status)
     {
         _block.Title = Title();
-        _backupsText.Text = DashboardBackups.Summary(_backups);
-        _backupsDelete.Visibility = _backups.Count > 0 && _model.DashboardUpdater?.Status.Stage != UpdateStage.Installing
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        ShowBackups();
         var text = status is null ? null : Text(status, null);
         _blockNotice.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _blockText.Text = text ?? "";
         var buttons = Buttons(status, _blockInstall, _blockRestart, _blockLink, _blockLinkText);
         _blockButtons.Visibility = buttons ? Visibility.Visible : Visibility.Collapsed;
         return _block;
+    }
+
+    /// <summary>
+    /// Lays out the Backups row and, when shown, the table: one row per backup, newest first, with Restore and Delete;
+    /// every button greyed while a check, an install or a restore runs (an install writes a new backup).
+    /// </summary>
+    private void ShowBackups()
+    {
+        var any = _backups.Count > 0;
+        var shown = any && _model.Settings.TruckerInformationBackupsShown;
+        var idle = _model.DashboardUpdater?.Status.Stage is not (UpdateStage.Checking or UpdateStage.Installing);
+        _backupsText.Text = DashboardBackups.Summary(_backups);
+        _backupsToggle.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        _backupsToggle.Content = shown ? "Hide" : "Show";
+        _backupsDeleteAll.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        _backupsDeleteAll.IsEnabled = idle;
+        _backupsTable.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        _backupsMessage.Visibility = _backupsMessage.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        _backupsTable.Children.Clear();
+        _backupsTable.RowDefinitions.Clear();
+        if (!shown)
+        {
+            return;
+        }
+
+        if (_backupsTable.ColumnDefinitions.Count == 0)
+        {
+            foreach (var width in new[] { 248.0, 180, 100 })
+            {
+                _backupsTable.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width) });
+            }
+
+            _backupsTable.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        }
+
+        AddCells(28, 0.7, "Version", "Backed up", "Size", "");
+        foreach (var backup in _backups)
+        {
+            var version = backup.Version?.ToString() ?? "unknown";
+            if (backup.Version is not null && string.Equals(version, _presence.Version?.ToString(), StringComparison.Ordinal))
+            {
+                version += " (the installed version)";
+            }
+
+            AddCells(36, 1, version, DashboardBackups.When(backup.Time), DashboardBackups.Size(backup.Size), "");
+
+            var restore = Secondary("Restore");
+            restore.MinWidth = 80;
+            restore.IsEnabled = idle;
+            restore.ToolTip = "Puts this backup in place of the installed dashboard; the one you have is kept as a backup first.";
+            restore.Click += (_, _) => RestoreBackup(backup);
+            var delete = new Hyperlink(new Run("Delete")) { IsEnabled = idle, ToolTip = "Moves this backup to the Recycle Bin." };
+            delete.Click += (_, _) => DeleteBackups([backup]);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            actions.Children.Add(restore);
+            actions.Children.Add(new TextBlock(delete) { VerticalAlignment = VerticalAlignment.Center });
+            Grid.SetRow(actions, _backupsTable.RowDefinitions.Count - 1);
+            Grid.SetColumn(actions, 3);
+            _backupsTable.Children.Add(actions);
+        }
+    }
+
+    /// <summary>Adds a row of text cells to the backups table.</summary>
+    private void AddCells(double height, double opacity, params string[] cells)
+    {
+        _backupsTable.RowDefinitions.Add(new RowDefinition { Height = new GridLength(height) });
+        for (var column = 0; column < cells.Length; column++)
+        {
+            if (cells[column].Length == 0)
+            {
+                continue;
+            }
+
+            var cell = new TextBlock { Text = cells[column], Opacity = opacity, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(cell, _backupsTable.RowDefinitions.Count - 1);
+            Grid.SetColumn(cell, column);
+            _backupsTable.Children.Add(cell);
+        }
     }
 
     private UIElement ShowCard(DashboardStatus status)
@@ -383,7 +491,7 @@ internal sealed class DashboardUpdates
     /// <summary>Shows the buttons and link that fit a status; returns whether any shows.</summary>
     private bool Buttons(DashboardStatus? status, Button install, Button restart, TextBlock link, Run linkText)
     {
-        var installable = status is { Stage: UpdateStage.InstallFailed }
+        var installable = status is { Stage: UpdateStage.InstallFailed, Restored: null }
             || status is { Stage: UpdateStage.Available, Release.DownloadUrl: not null };
         install.Visibility = installable ? Visibility.Visible : Visibility.Collapsed;
 

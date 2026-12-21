@@ -201,6 +201,12 @@ public sealed class PluginSettings
     public bool SuggestTruckerInformation { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the Trucker Information block shows its table of backups (docs/adr/ADR-0013,
+    /// backups); hidden for a new install.
+    /// </summary>
+    public bool TruckerInformationBackupsShown { get; set; }
+
+    /// <summary>
     /// Gets or sets the ETS2 folder the radar data builder reads, picked on the page when Steam does not have the game;
     /// empty: the one Steam has (docs/adr/ADR-0012).
     /// </summary>

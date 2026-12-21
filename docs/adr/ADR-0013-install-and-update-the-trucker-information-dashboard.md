@@ -88,24 +88,37 @@ notice says where it is. If Dash Studio has the dashboard open, the folder canno
 with nothing changed. The dashboard's releases must keep the package layout and the `DashboardVersion` rule above (the
 dashboard repo's release procedure says so). As in ADR-0009, the checksum proves an undamaged download, not who made it.
 
-## Amendment 2026-12-21: old copies, deleted from the page
-**Context.** Every update keeps the replaced dashboard as a zip in `DashTemplates`, so they pile up (the owner had 7
-Trucker Information zips and 7 of System Monitor, from the SystemInfo plugin, after a week of dev builds). Owner: "please
-make a function to clear old dashboard too (both this and system monitor in another plugin)".
+## Amendment 2026-12-21: backups, restored or deleted from the page
+**Context.** Every update keeps the replaced dashboard as a zip in `DashTemplates`, so they pile up (the owner had 8
+Trucker Information zips, 2.4.0 to 2.6.2-dev.1, and 7 of System Monitor, from the SystemInfo plugin, after a week of dev
+builds). Owner: "please make a function to clear old dashboard too (both this and system monitor in another plugin)",
+then, on 1.17.0-dev.5's one-line "Old copies": "backup versions show as a table instead and has action column to easy
+install too (delete all function still stays)".
 
-**Decision.** The dashboard's block gets a second row, **Old copies**: the count and size of the zips (`None`,
-`1 zip, 659 KB`, `7 zips, 4.6 MB`) and **Delete**, which moves them all to the Recycle Bin (`Microsoft.VisualBasic`'s
-`FileSystem.DeleteFile`, `SendToRecycleBin`; Windows shows a dialog only when it cannot move one).
-- An old copy is a file named exactly `<Name>_<yyyyMMdd>_<HHmmss>.zip` or `..._<n>.zip`, the names this plugin's backup
-  and SimHub's own import backup give; any case of the name, a valid date and time. Never another dashboard's zip, a
-  look-alike (`Truck Information Test_...`, `Trucker Information Old_...`), a folder or the installed dashboard.
-- All of them, not "all but the newest": the Recycle Bin is the way back. A copy that cannot be moved stays; why is on
-  the line's tooltip and in SimHub's log.
-- Read again when the block reads the dashboard's folder (page open, each check or install) and after Delete; Delete
-  is hidden while an install runs (it writes a new copy) and while there is none. Only in the block of an installed
-  dashboard, not on the install card or the linked line.
-- Nothing automatic: an update still keeps its copy, and nothing limits how many stay.
-- The SystemInfo plugin does the same for System Monitor in its own repo, with the same rule and words.
+**Decision.**
+- A backup is a file named exactly `<Name>_<yyyyMMdd>_<HHmmss>.zip` or `..._<n>.zip`, the names this plugin's backup and
+  SimHub's own import backup give; any case of the name, a valid date and time. Never another dashboard's zip, a
+  look-alike (`Truck Information Test_...`, `Trucker Information Old_...`), a folder or the installed dashboard. Its
+  version is the `DashboardVersion` in the zip's own `<Name>.djson.metadata` ("unknown" without one).
+- The dashboard's block gets a second row, **Backups**: count and size (`None`, `1 backup, 660 KB`, `8 backups, 5.2 MB`),
+  **Show** / **Hide** (saved, hidden for a new install) and **Delete all**. Shown, a table under the block's rows, newest
+  first: Version (tagged when it is the installed version), Backed up (`21 Dec 2026 15:51`), Size, and **Restore** /
+  **Delete** per row. The rows' value column may widen past 200 px for the row (as SystemInfo's).
+- **Restore** goes through the install's own steps (`DashboardUpdater.Restore`): the zip's files are read with the
+  package's checks (plain paths, each once, size limits, the `.djson` present; `DashboardInstall.ReadBackup`), the
+  installed dashboard is kept as a new backup, then the backup is put in place and its fonts added. So a restore is
+  undone by restoring that new backup: no confirmation. It shares the install's stage (Installing -> Installed /
+  InstallFailed, `DashboardStatus.Restored` set), so it never runs beside a check or an install; its notice stays in
+  the block (not on the bar), and a failed restore offers no Install button. After restoring an older version, the
+  update check offers the newest again; nothing pins a version.
+- **Delete** (a row) and **Delete all** move zips to the Recycle Bin (`Microsoft.VisualBasic`'s `FileSystem.DeleteFile`,
+  `SendToRecycleBin`; Windows shows a dialog only when it cannot); a zip that cannot be moved stays, and a line under
+  the table says why (as SystemInfo).
+- Read again when the block reads the dashboard's folder (page open, each check, install or restore) and after Delete.
+  Every backup button is greyed while a check, an install or a restore runs. Only in the block of an installed
+  dashboard: not on the install card or the linked line.
+- Nothing automatic: an update still keeps its backup, and nothing limits how many stay.
+- The SystemInfo plugin has the one-line form for System Monitor (its 1.4.0); the table follows there.
 
-**Consequences.** Players clear the copies in one click and can still restore one from the Recycle Bin. Copies made by
-hand with other names stay where they are.
+**Consequences.** Players clear backups in one click, and go back to an earlier version or their own edited copy in one
+click, the one they had kept. Backups made by hand with other names stay where they are.

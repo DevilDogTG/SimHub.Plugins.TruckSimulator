@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.17.0] - 2026-12-21
 
 ### Added
 - **Wheel base** section on the Settings tab (docs/adr/ADR-0016; folded until you open it): sets a MOZA wheel base for

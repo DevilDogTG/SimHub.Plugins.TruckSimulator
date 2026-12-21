@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows;
@@ -12,8 +13,9 @@ namespace DevDogs.TruckSimulator.UI;
 
 /// <summary>
 /// The Trucker Information dashboard on the Settings tab (docs/adr/ADR-0013): under UPDATES its block in the one look
-/// of every update block (ADR-0010), the install card while it is missing, or a line when its folder is linked; its
-/// news on the bar above the tabs. It follows this plugin's check and channel settings.
+/// of every update block (ADR-0010), with its old copies and a Delete for them, the install card while it is missing, or
+/// a line when its folder is linked; its news on the bar above the tabs. It follows this plugin's check and channel
+/// settings.
 /// </summary>
 internal sealed class DashboardUpdates
 {
@@ -33,6 +35,9 @@ internal sealed class DashboardUpdates
     private readonly SHButtonSecondary _blockRestart = Secondary("Restart SimHub");
     private readonly TextBlock _blockLink;
     private readonly Run _blockLinkText = new("What's new");
+    private readonly TextBlock _backupsText = new() { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
+    private readonly SHButtonSecondary _backupsDelete = Secondary("Delete");
+    private IReadOnlyList<DashboardBackup> _backups = [];
 
     private readonly SHSubSection _card;
     private readonly TextBlock _cardText = new() { TextWrapping = TextWrapping.Wrap };
@@ -72,10 +77,11 @@ internal sealed class DashboardUpdates
         _name = model.DashboardUpdater?.Product.Name ?? DashboardProduct.TruckerInformation.Name;
         _cardInstall = Primary("Install " + _name);
 
-        // the block: one row on the left (it has no settings of its own), the notice in a column on its right (ADR-0010)
+        // the block: two rows on the left (it has no settings of its own), the notice in a column on its right (ADR-0010)
         var rows = new Grid { VerticalAlignment = VerticalAlignment.Top };
         rows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(248) });
         rows.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+        rows.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
         rows.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
         rows.Children.Add(new TextBlock { Text = "Update settings", VerticalAlignment = VerticalAlignment.Center });
         var same = new TextBlock
@@ -88,6 +94,25 @@ internal sealed class DashboardUpdates
         };
         Grid.SetColumn(same, 1);
         rows.Children.Add(same);
+
+        // old copies (ADR-0013): the zips updates keep, all moved to the Recycle Bin on Delete
+        var backupsLabel = new TextBlock
+        {
+            Text = "Old copies",
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = "Each update keeps the dashboard you had as a zip next to it in SimHub's DashTemplates folder ("
+                + _name + "_<date>_<time>.zip). Delete moves them to the Recycle Bin; the installed dashboard stays.",
+        };
+        Grid.SetRow(backupsLabel, 1);
+        rows.Children.Add(backupsLabel);
+        _backupsDelete.Margin = new Thickness(8, 0, 0, 0);
+        _backupsDelete.MinWidth = 70;
+        var backups = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        backups.Children.Add(_backupsText);
+        backups.Children.Add(_backupsDelete);
+        Grid.SetRow(backups, 1);
+        Grid.SetColumn(backups, 1);
+        rows.Children.Add(backups);
 
         _blockLink = LinkBlock(_blockLinkText);
         _blockButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -142,6 +167,7 @@ internal sealed class DashboardUpdates
         _barInstall.Click += (_, _) => Install();
         _cardInstall.Click += (_, _) => Install();
         _blockRestart.Click += (_, _) => Restart();
+        _backupsDelete.Click += (_, _) => DeleteBackups();
         _barRestart.Click += (_, _) => Restart();
         _notNow.Click += (_, _) =>
         {
@@ -180,6 +206,8 @@ internal sealed class DashboardUpdates
         if (_model.DashboardUpdater is { } updater)
         {
             _presence = updater.Presence();
+            _backups = DashboardBackups.Find(updater.TemplatesFolder, updater.Product);
+            _backupsText.ToolTip = null;
         }
 
         Show();
@@ -237,6 +265,35 @@ internal sealed class DashboardUpdates
         }
     }
 
+    /// <summary>
+    /// Moves the dashboard's old copies to the Recycle Bin (ADR-0013); a copy Windows cannot move stays, and why shows
+    /// on the summary's tooltip and in SimHub's log.
+    /// </summary>
+    private void DeleteBackups()
+    {
+        if (_model.DashboardUpdater is not { } updater)
+        {
+            return;
+        }
+
+        var result = DashboardBackups.Delete(DashboardBackups.Find(updater.TemplatesFolder, updater.Product), RecycleBin.Send);
+        var line = $"DevDogs.TruckSimulator: {_name}: {result.Deleted} old copies moved to the Recycle Bin";
+        if (result.Kept > 0)
+        {
+            SimHub.Logging.Current.Warn($"{line}; {result.Kept} kept ({result.Error})");
+        }
+        else
+        {
+            SimHub.Logging.Current.Info(line);
+        }
+
+        Sync();
+        if (result.Error is { } error)
+        {
+            _backupsText.ToolTip = $"{result.Kept} could not be moved to the Recycle Bin: {error}";
+        }
+    }
+
     private void Restart()
     {
         _restarting = _model.RestartSimHub();
@@ -281,6 +338,10 @@ internal sealed class DashboardUpdates
     private UIElement ShowBlock(DashboardStatus? status)
     {
         _block.Title = Title();
+        _backupsText.Text = DashboardBackups.Summary(_backups);
+        _backupsDelete.Visibility = _backups.Count > 0 && _model.DashboardUpdater?.Status.Stage != UpdateStage.Installing
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         var text = status is null ? null : Text(status, null);
         _blockNotice.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
         _blockText.Text = text ?? "";

@@ -103,6 +103,9 @@ public sealed record TruckState
     /// <summary>Gets the estimated fuel range in kilometres; 0 when the game has no value yet.</summary>
     public float FuelRange { get; init; }
 
+    /// <summary>Gets the brakes' air pressure in psi; 0 when the game has no value.</summary>
+    public float AirPressure { get; init; }
+
     /// <summary>Gets the truck's position in the game world, in metres.</summary>
     public WorldPosition Position { get; init; } = new();
 

@@ -31,6 +31,7 @@ internal static class TelemetryReader
         ["Truck.SpeedMph"] = "GameRawData.Drivetrain.SpeedMph",
         ["Truck.FuelAverageConsumption"] = "GameRawData.TruckValues.CurrentValues.DashboardValues.FuelValue.AverageConsumption",
         ["Truck.FuelRange"] = "GameRawData.TruckValues.CurrentValues.DashboardValues.FuelValue.Range",
+        ["Truck.AirPressure"] = "GameRawData.TruckValues.CurrentValues.MotorValues.BrakeValues.AirPressure",
         ["Truck.Position.X"] = "GameRawData.TruckValues.CurrentValues.PositionValue.Position.X",
         ["Truck.Position.Y"] = "GameRawData.TruckValues.CurrentValues.PositionValue.Position.Y",
         ["Truck.Position.Z"] = "GameRawData.TruckValues.CurrentValues.PositionValue.Position.Z",
@@ -180,6 +181,7 @@ internal static class TelemetryReader
                 SpeedMph = legacy?.Drivetrain?.SpeedMph ?? 0f,
                 FuelAverageConsumption = dashboard?.FuelValue?.AverageConsumption ?? 0f,
                 FuelRange = dashboard?.FuelValue?.Range ?? 0f,
+                AirPressure = current?.MotorValues?.BrakeValues?.AirPressure ?? 0f,
                 Position = new WorldPosition
                 {
                     X = placement?.Position?.X ?? 0d,

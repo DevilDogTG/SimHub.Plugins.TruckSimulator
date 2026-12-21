@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using DevDogs.TruckSimulator.Core;
 using DevDogs.TruckSimulator.Core.AddOns;
+using DevDogs.TruckSimulator.Core.Air;
 using DevDogs.TruckSimulator.Core.Companies;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
@@ -98,6 +99,9 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         "DevDogs.TruckSimulator " + InformationalVersion,
         line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: simulator " + line));
 
+    private static readonly object AirTanksGate = new();
+    private static (AirTankMemory Memory, AirTankSaver Saver)? _sharedAirTanks;
+
     private readonly HashSet<string> _failingSections = [];
     private readonly LiveTelemetryMonitor _monitor = new();
     private readonly ProfileConfigWatcher _profileConfig = new();
@@ -107,6 +111,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private RecordingSection _recording = null!; // assigned in Init
     private VehicleSetupSection _vehicleSetup = null!; // assigned in Init
     private AzomForceFeedbackControl _azom = null!; // assigned in Init
+    private AirTankMemory _airTanks = new(); // replaced in Init by the shared memory
+    private AirTankSaver? _airTankSaver;
     private bool _vehicleSetupFailed;
     private WheelDataServer? _wheelData;
     private int _wheelDataPort; // the port served, 0 when off
@@ -179,6 +185,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             "Recordings"));
         _recording = new RecordingSection(new TelemetryRecorder(), new FileRecordingTarget(_recordingsFolder), InformationalVersion);
 
+        // Each truck model's full air pressure, learned in play and kept in a file of its own beside the recordings
+        // (docs/adr/ADR-0017); one memory for every instance SimHub makes in this session.
+        (_airTanks, _airTankSaver) = SharedAirTanks(Path.Combine(Path.GetDirectoryName(_recordingsFolder)!, AirTankSaver.FileName));
+
         // The MOZA wheel base per vehicle class (docs/adr/ADR-0016): the steering lock through the PitHouse UDP control on
         // 127.0.0.1:40288, the force feedback through AZOM's own step actions.
         Action<string> steeringLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: steering lock: " + line);
@@ -193,6 +203,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
 
         _sections =
         [
+            new AirSection(Settings, _airTanks),
             new DamageSection(Settings),
             new DrivetrainSection(),
             new EngineSection(),
@@ -250,6 +261,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         if (running == TruckGame.Unknown)
         {
             StopVehicleSetup();
+            _airTankSaver?.SaveSoon(DateTime.UtcNow);
+        }
+        else
+        {
+            // A learned air tank is written at most every 10 s, off this thread (docs/adr/ADR-0017).
+            _airTankSaver?.Tick(DateTime.UtcNow);
         }
 
         SyncWheelData();
@@ -324,6 +341,15 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         catch (Exception ex)
         {
             SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: wheel data: stopping failed: " + ex.Message);
+        }
+
+        try
+        {
+            _airTankSaver?.Flush();
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: air tanks: saving failed: " + ex.Message);
         }
 
         RadarSlot.Unregister(_radarSlot);
@@ -438,7 +464,9 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             RadarBuilder,
             SharedDashboardUpdater.Value,
             Companies,
-            WheelBase));
+            WheelBase,
+            _airTanks,
+            ForgetAirTanks));
 
     /// <summary>
     /// Tells the plugin page's Wheel base section what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).
@@ -448,6 +476,48 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         _azom.Connected,
         _azom.Read("Rotation") ?? _vehicleSetup.LockApplied,
         _vehicleSetup.State);
+
+    /// <summary>
+    /// Gets the learned air tanks and their saver, read from the file the first time SimHub creates this plugin in a session
+    /// (docs/adr/ADR-0017); later instances share them, so two never write the file at once.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <returns>The memory and its saver.</returns>
+    private static (AirTankMemory Memory, AirTankSaver Saver) SharedAirTanks(string path)
+    {
+        lock (AirTanksGate)
+        {
+            if (_sharedAirTanks is { } shared)
+            {
+                return shared;
+            }
+
+            Action<string> warn = line => SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: " + line);
+            var memory = AirTankSaver.Load(path, warn);
+            var saver = new AirTankSaver(
+                memory,
+                json => AirTankSaver.WriteFile(path, json),
+                write => ThreadPool.QueueUserWorkItem(_ => write()),
+                AirTankSaver.DefaultInterval,
+                warn);
+            SimHub.Logging.Current.Info(
+                $"DevDogs.TruckSimulator: air tanks: {memory.Count(TruckGame.Ets2)} ETS2 and {memory.Count(TruckGame.Ats)} ATS models learned, in {path}");
+            _sharedAirTanks = (memory, saver);
+            return (memory, saver);
+        }
+    }
+
+    /// <summary>
+    /// Forgets every learned air tank and saves at once (the plugin page's Forget all, docs/adr/ADR-0017).
+    /// </summary>
+    private void ForgetAirTanks()
+    {
+        if (_airTanks.Forget())
+        {
+            SimHub.Logging.Current.Info("DevDogs.TruckSimulator: air tanks: every learned value forgotten");
+            _airTankSaver?.SaveSoon(DateTime.UtcNow);
+        }
+    }
 
     /// <summary>
     /// Creates the shared Trucker Information updater and logs what it does.

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using DevDogs.TruckSimulator.Core;
 using DevDogs.TruckSimulator.Core.AddOns;
+using DevDogs.TruckSimulator.Core.Air;
 using DevDogs.TruckSimulator.Core.Companies;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.Radar;
@@ -30,6 +31,8 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="DashboardUpdater">Installs and updates the Trucker Information dashboard; <see langword="null"/> when it cannot be offered.</param>
 /// <param name="Companies">The company data from the loaded profile's active mods (docs/adr/ADR-0015).</param>
 /// <param name="WheelBase">Tells what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).</param>
+/// <param name="AirTanks">Each truck model's learned full air pressure (docs/adr/ADR-0017).</param>
+/// <param name="ForgetAirTanks">Forgets every learned air tank and saves.</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -45,7 +48,9 @@ internal sealed record SettingsPageModel(
     RadarBuildRunner RadarBuilder,
     DashboardUpdater? DashboardUpdater,
     CompanyData Companies,
-    Func<WheelBaseStatus> WheelBase);
+    Func<WheelBaseStatus> WheelBase,
+    AirTankMemory AirTanks,
+    Action ForgetAirTanks);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

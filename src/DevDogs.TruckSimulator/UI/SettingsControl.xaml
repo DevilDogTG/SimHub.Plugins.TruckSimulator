@@ -146,6 +146,27 @@
                                                IsChecked="{Binding Settings.RadarFacingFilter, Mode=TwoWay}" />
                     </Grid>
                   </styles:SHSubSection>
+
+                  <!-- Each truck model's full air pressure, learned in play (docs/adr/ADR-0017). -->
+                  <styles:SHSubSection Title="Air pressure">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="248" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="40" />
+                      </Grid.RowDefinitions>
+
+                      <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Learned air tanks"
+                                 ToolTip="Air.TankMax: each truck model's full air pressure, for a dashboard's air gauge. The game does not report it, so the plugin learns it as the tank fills (a higher reading raises it, a fill that stops lower lowers it) and keeps it after SimHub restarts. A model not learned yet has the game's tank: ETS2 10 bar, ATS 8.5 bar. Forget all starts every model again from the game's tank." />
+                      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="AirTanksSummary" VerticalAlignment="Center" Opacity="0.7" />
+                        <styles:SHButtonSecondary x:Name="ForgetAirTanksButton" Content="Forget all" MinWidth="90" Margin="12,0,0,0"
+                                                  Click="ForgetAirTanksButton_Click" />
+                      </StackPanel>
+                    </Grid>
+                  </styles:SHSubSection>
                 </StackPanel>
               </styles:SHSection>
 
@@ -289,7 +310,7 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="ATS cars"
-                               ToolTip="The ATS vehicles that take the ATS cars column; every other ATS vehicle is a truck. A game vehicle id, such as ford.victoria_06 (the Ford Crown Victoria), or a whole brand, such as ford; separated by commas. The vehicle's id is in the Live telemetry tab (Truck.Id) and in SimHub's log when it changes." />
+                               ToolTip="The ATS vehicles that take the ATS cars column; every other ATS vehicle is a truck. These vehicles also have no air system (Air.HasAir false). A game vehicle id, such as ford.victoria_06 (the Ford Crown Victoria), or a whole brand, such as ford; separated by commas. The vehicle's id is in the Live telemetry tab (Truck.Id) and in SimHub's log when it changes." />
                     <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                       <TextBlock x:Name="AtsCarsSummary" VerticalAlignment="Center" Opacity="0.7" />
                       <styles:SHButtonSecondary x:Name="AtsCarsEditButton" Content="Edit list" MinWidth="90" Margin="12,0,0,0"

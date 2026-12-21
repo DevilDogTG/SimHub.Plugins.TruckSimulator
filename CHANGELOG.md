@@ -2,6 +2,21 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Air pressure** (docs/adr/ADR-0017): `Air.TankMax`, the full air pressure of the truck you drive, in psi, for a
+  dashboard's air gauge (the game reports the pressure but not what the tank holds). Learned per game and truck model
+  as you drive and kept after SimHub restarts: a higher reading raises it at once, and a fill that stops lower (the
+  pressure rose with the engine running, then stayed level for 10 seconds of play) lowers it, so it follows parts you
+  change. Until a model is learned it is the game's tank: ETS2 10 bar (145.04 psi), ATS 8.5 bar (123.28 psi), so an
+  ATS gauge reads full. Readings of 250 psi or more and one-update spikes are ignored; nothing is learned while paused.
+- `Air.HasAir`: false for the ATS cars (the Wheel base section's **ATS cars** list: the Road Trip cars, which have no
+  air), true otherwise.
+- **Learned air tanks** on the Settings tab (General, *Air pressure*): how many truck models each game has learned
+  (each value in the tooltip), and **Forget all**. Kept in `PluginsData\Common\DevDogs.TruckSimulator\air-tanks.json`.
+- `Truck.AirPressure` on the Live telemetry tab and in recordings.
+
 ## [1.17.0] - 2026-12-21
 
 ### Added

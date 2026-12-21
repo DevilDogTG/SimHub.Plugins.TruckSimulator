@@ -75,8 +75,8 @@ Open **Truck Simulator** in SimHub's left menu:
 - **Settings**, in four sections that can each be folded away:
   - **General:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level,
     automatic high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA, also metric
-    or imperial dashboard units), and the speed-camera radar's alert distance, cone angle and "only cameras facing my
-    direction" filter.
+    or imperial dashboard units), the speed-camera radar's alert distance, cone angle and "only cameras facing my
+    direction" filter, and the learned air tanks with **Forget all** (see [Air pressure](#air-pressure)).
   - **Wheel base:** a MOZA wheel base's steering lock and force feedback for ETS2 trucks, ATS trucks and ATS cars,
     through the AZOM plugin (see [Wheel base (MOZA)](#wheel-base-moza)). Folded until you open it.
   - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)) and
@@ -132,6 +132,21 @@ learns the profile from the game's `game.log.txt` and re-reads the file whenever
 it does as soon as Options is applied. It is `false` when the game is not running or the profile can't be
 found. If the plugin picks the wrong profile, set **Automatic high beams** on the Settings tab to
 **Always on** or **Always off**.
+
+### Air pressure
+| Property | Type | Meaning |
+|---|---|---|
+| `Air.TankMax` | number | The truck model's full air pressure, in psi (multiply by `Units.PressureFactor` for the game's unit): learned as you drive, else the game's tank (ETS2 10 bar = 145.04 psi, ATS 8.5 bar = 123.28 psi). Never 0. |
+| `Air.HasAir` | bool | The vehicle has an air system: false for the ATS cars (the **ATS cars** list of the Wheel base section, the Road Trip cars unless changed), true otherwise and while the vehicle is not known yet. |
+
+The game reports the air pressure but not how much the tank holds, so a dashboard's air gauge can scale to
+`Air.TankMax`. The plugin learns it per game and truck model (`Truck.Id`, for example `man.tgx_euro6`) and keeps it
+after SimHub restarts: a reading above the value raises it at once, and a fill that stops lower (the pressure rose with
+the engine running, then stayed level for 10 seconds of play) lowers it, so it follows parts you change in a garage.
+Readings of 250 psi or more and one-update spikes are ignored, and nothing is learned while the game is paused. The
+values are in `PluginsData\Common\DevDogs.TruckSimulator\air-tanks.json` in SimHub's folder; **Learned air tanks** on
+the Settings tab counts them (each value in its tooltip) and **Forget all** starts every model again from the game's
+tank. Design: [ADR-0017](docs/adr/ADR-0017-learn-each-truck-models-air-tank.md).
 
 ### Units
 How the game shows values (Options, Regional settings), so a dashboard can show metric telemetry the same

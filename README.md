@@ -60,9 +60,10 @@ dashboard. While it is not in SimHub, a card offers **Install Trucker Informatio
 Once it is installed, its block shows its version and offers newer ones, with the same check and channel as this
 plugin (it has no settings of its own). The page puts the dashboard straight into SimHub's `DashTemplates` folder
 and SimHub shows it at once; the copy you had is kept next to it as `Trucker Information_<date>_<time>.zip`, so
-changes you made in Dash Studio are not lost (close the dashboard in Dash Studio before updating). The block's
-**Old copies** line counts those zips and their size; **Delete** moves them all to the Recycle Bin (from 1.17.0; only
-zips named exactly so, never another dashboard's, and never the installed dashboard). Fonts it brings
+changes you made in Dash Studio are not lost (close the dashboard in Dash Studio before updating). From 1.17.0
+the block's **Backups** row counts those zips and their size: **Show** lists them with the version each holds, and
+**Restore** puts one back (the dashboard you have is kept as a backup first); **Delete** and **Delete all** move them to
+the Recycle Bin. Only zips named exactly so count: never another dashboard's, and never the installed dashboard. Fonts it brings
 that SimHub does not have are added to SimHub's `DashFonts`, which SimHub loads after a restart. A dashboard folder
 that links to another folder is never changed. Design:
 [ADR-0013](docs/adr/ADR-0013-install-and-update-the-trucker-information-dashboard.md).

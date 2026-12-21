@@ -159,7 +159,37 @@ public static class DashboardInstall
     /// <exception cref="UpdateException">The package is damaged, holds anything else, or is another version.</exception>
     public static IReadOnlyList<PackageFile> Read(byte[] zip, DashboardProduct product, SemanticVersion version)
     {
-        var root = product.Name + "/";
+        var files = ReadFiles(zip, product, product.Name + "/", "package");
+        var metadata = files.FirstOrDefault(f => string.Equals(f.Name, product.MetadataName, StringComparison.OrdinalIgnoreCase))
+            ?? throw new UpdateException($"the package has no {product.MetadataName}");
+        var packaged = ReadVersion(Encoding.UTF8.GetString(metadata.Content))
+            ?? throw new UpdateException("the package does not say which version it is");
+        if (packaged.CompareTo(version) != 0)
+        {
+            throw new UpdateException($"the package is version {packaged}, the update channel says {version}");
+        }
+
+        return files;
+    }
+
+    /// <summary>
+    /// Reads a backup of a dashboard (docs/adr/ADR-0013, backups): its files at the zip's root, as this plugin's and
+    /// SimHub's own backups hold them, with the same checks as a package (plain paths, each once, size limits) and the
+    /// <c>.djson</c> present. Its version is not checked: a backup may hold the player's own edits.
+    /// </summary>
+    /// <param name="zip">The backup's bytes.</param>
+    /// <param name="product">The dashboard.</param>
+    /// <returns>The files, for <see cref="Install"/>.</returns>
+    /// <exception cref="UpdateException">The backup is damaged or holds no dashboard.</exception>
+    public static IReadOnlyList<PackageFile> ReadBackup(byte[] zip, DashboardProduct product) =>
+        ReadFiles(zip, product, "", "backup");
+
+    /// <summary>
+    /// Reads a zip's files under <paramref name="root"/>: plain relative paths, each once, within the size limits, the
+    /// <c>.djson</c> present.
+    /// </summary>
+    private static IReadOnlyList<PackageFile> ReadFiles(byte[] zip, DashboardProduct product, string root, string what)
+    {
         try
         {
             using var archive = new ZipArchive(new MemoryStream(zip, writable: false), ZipArchiveMode.Read);
@@ -171,7 +201,7 @@ public static class DashboardInstall
                 var path = entry.FullName.Replace('\\', '/');
                 if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new UpdateException($"the package holds {entry.FullName}, outside the {product.Name} folder");
+                    throw new UpdateException($"the {what} holds {entry.FullName}, outside the {product.Name} folder");
                 }
 
                 var relative = path.Substring(root.Length);
@@ -182,24 +212,24 @@ public static class DashboardInstall
 
                 if (!IsPlainPath(relative))
                 {
-                    throw new UpdateException($"the package holds {entry.FullName}, which is not a plain file name");
+                    throw new UpdateException($"the {what} holds {entry.FullName}, which is not a plain file name");
                 }
 
                 if (!names.Add(relative))
                 {
-                    throw new UpdateException($"the package holds {relative} twice");
+                    throw new UpdateException($"the {what} holds {relative} twice");
                 }
 
                 if (files.Count == MaxFiles)
                 {
-                    throw new UpdateException("the package holds more files than expected");
+                    throw new UpdateException($"the {what} holds more files than expected");
                 }
 
-                var content = ReadEntry(entry, relative);
+                var content = ReadEntry(entry, relative, what);
                 total += content.LongLength;
                 if (total > MaxTotalSize)
                 {
-                    throw new UpdateException("the package is larger than expected");
+                    throw new UpdateException($"the {what} is larger than expected");
                 }
 
                 files.Add(new PackageFile(relative, content));
@@ -207,23 +237,14 @@ public static class DashboardInstall
 
             if (files.FirstOrDefault(f => string.Equals(f.Name, product.DjsonName, StringComparison.OrdinalIgnoreCase)) is null)
             {
-                throw new UpdateException($"the package has no {product.DjsonName}");
-            }
-
-            var metadata = files.FirstOrDefault(f => string.Equals(f.Name, product.MetadataName, StringComparison.OrdinalIgnoreCase))
-                ?? throw new UpdateException($"the package has no {product.MetadataName}");
-            var packaged = ReadVersion(Encoding.UTF8.GetString(metadata.Content))
-                ?? throw new UpdateException("the package does not say which version it is");
-            if (packaged.CompareTo(version) != 0)
-            {
-                throw new UpdateException($"the package is version {packaged}, the update channel says {version}");
+                throw new UpdateException($"the {what} has no {product.DjsonName}");
             }
 
             return files;
         }
         catch (InvalidDataException ex)
         {
-            throw new UpdateException("the package is damaged", ex);
+            throw new UpdateException($"the {what} is damaged", ex);
         }
     }
 
@@ -397,11 +418,11 @@ public static class DashboardInstall
             && !part.EndsWith(" ", StringComparison.Ordinal));
 
     /// <summary>Reads one entry, refusing one larger than <see cref="MaxFileSize"/> whatever its header says.</summary>
-    private static byte[] ReadEntry(ZipArchiveEntry entry, string name)
+    private static byte[] ReadEntry(ZipArchiveEntry entry, string name, string what)
     {
         if (entry.Length > MaxFileSize)
         {
-            throw new UpdateException($"{name} in the package is larger than expected");
+            throw new UpdateException($"{name} in the {what} is larger than expected");
         }
 
         using var stream = entry.Open();
@@ -412,7 +433,7 @@ public static class DashboardInstall
         {
             if (content.Length + read > MaxFileSize)
             {
-                throw new UpdateException($"{name} in the package is larger than expected");
+                throw new UpdateException($"{name} in the {what} is larger than expected");
             }
 
             content.Write(buffer, 0, read);

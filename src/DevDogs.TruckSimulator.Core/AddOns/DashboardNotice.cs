@@ -18,6 +18,11 @@ public static class DashboardNotice
     /// <returns>The text.</returns>
     public static string? Text(DashboardStatus status, string? product = null)
     {
+        if (status.Restored is { } restored)
+        {
+            return RestoreText(status, restored, product);
+        }
+
         var name = Name(status.Release, product);
         var of = product is null ? "" : product + " ";
         return status.Stage switch
@@ -46,7 +51,7 @@ public static class DashboardNotice
     /// </summary>
     /// <param name="status">The status.</param>
     /// <returns><see langword="true"/> to show it on the bar.</returns>
-    public static bool OnBar(DashboardStatus status) => status.Stage switch
+    public static bool OnBar(DashboardStatus status) => status.Restored is null && status.Stage switch
     {
         UpdateStage.Available => !status.IsFirstInstall,
         UpdateStage.Installing or UpdateStage.Installed or UpdateStage.InstallFailed => true,
@@ -75,6 +80,27 @@ public static class DashboardNotice
     /// <returns><see langword="true"/> when a restart is needed.</returns>
     public static bool NeedsRestart(DashboardStatus status) =>
         status.Stage == UpdateStage.Installed && status.Result?.FontsAdded.Count > 0;
+
+    /// <summary>
+    /// The notice for a restore (docs/adr/ADR-0013, backups): only in the block, where the player clicked Restore.
+    /// </summary>
+    private static string? RestoreText(DashboardStatus status, DashboardBackup restored, string? product)
+    {
+        var held = restored.Version is { } version
+            ? (product is null ? "" : product + " ") + (version.IsPreRelease ? "pre-release " : "version ") + version
+            : product ?? "the dashboard";
+        var from = "the backup of " + DashboardBackups.When(restored.Time);
+        return status.Stage switch
+        {
+            UpdateStage.Installing => $"Restoring {held} from {from}...",
+            UpdateStage.Installed => $"{Capitalised(held)} is restored from {from}, and SimHub shows it already."
+                + (status.Result?.Backup is not null ? " The one you had is kept as a backup." : "")
+                + (status.Result?.FontsAdded.Count > 0 ? " Restart SimHub to load the fonts it added." : "")
+                + (status.Result?.FontsError is { } fonts ? $" Some of its fonts could not be added ({fonts.TrimEnd('.')})." : ""),
+            UpdateStage.InstallFailed => $"Could not restore {from}: {Sentence(status.Error)}",
+            _ => null,
+        };
+    }
 
     /// <summary>
     /// How the notice names a release: <c>version 2.4.0</c>, or <c>pre-release 2.5.0-dev.1</c>; with the dashboard's name in

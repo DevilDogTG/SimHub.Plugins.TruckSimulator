@@ -323,7 +323,11 @@ not reachable from other PCs):
           "SteeringAngle": -45.2, "SteeringPosition": 47.5, "MotorTemp": 41, "MosfetTemp": 38, "McuTemp": 35, "BaseState": 1,
           "FfbStrength": 115, "Torque": 100, "Rotation": 900, "Damper": 50, "Friction": 20, "Inertia": 100, "Spring": 30,
           "NaturalInertia": 1500, "GameDamper": 100, "GameFriction": 100, "GameInertia": 100, "GameSpring": 100,
-          "SpeedDamping": 0, "SpeedDampingPoint": 0, "RoadSensitivity": 5}}
+          "SpeedDamping": 0, "SpeedDampingPoint": 0, "RoadSensitivity": 5},
+ "cabin": {"x": 0.0012, "y": -0.0031, "z": 0.0008, "heading": -0.05, "pitch": -0.62, "roll": 0.41,
+           "angularVelocityX": -2.1, "angularVelocityY": 0.3, "angularVelocityZ": 1.2,
+           "angularAccelerationX": -15.4, "angularAccelerationY": 0.8, "angularAccelerationZ": 6.7},
+ "head": {"x": 0.004, "y": -0.002, "z": 0.001, "heading": 0, "pitch": 0, "roll": 0}}
 ```
 
 - `vehicleClass` / `ffbSet`: `Truck`, `Car`, or empty when not known or off; `lockTarget` / `lockApplied`: degrees, 0
@@ -334,6 +338,22 @@ not reachable from other PCs):
   50 = centre) from the wheel's own input; the temperatures, in AZOM's unit. `TorqueLimit` is the base's rated torque
   (Nm). The others are AZOM's Base-tab settings in its units (-1 when the base does not support one).
 - Not given by AZOM: clipping and wheel speed (work them out from the torque and the angle over time).
+- `cabin` and `head` (1.20.0): the truck's cab and the driver's head from the game's telemetry, as of SimHub's last data
+  update (SCS SDK channels `truck.cabin.offset`, `truck.cabin.velocity.angular`, `truck.cabin.acceleration.angular` and
+  `truck.head.offset`; in SimHub `GameRawData.TruckValues.Positioning.CabinOffset` / `.HeadOffset` and
+  `GameRawData.TruckValues.CurrentValues.AccelerationValues.CabinAngularVelocity` / `.CabinAngularAcceleration`). Every
+  key is always there, `null` when no game runs or the game does not give the value.
+  - Axes are the SDK's: x to the right, y up, z backwards. Positions in **metres**; angles in **degrees** (the SDK gives
+    fractions of a full turn; the plugin multiplies by 360). `heading`: -180..180, turning left is positive; `pitch`:
+    the front going up is positive (so the cab pitching forward under braking reads negative); `roll`: as the SDK
+    measures it, counterclockwise looking along the roll axis.
+  - `cabin.x` ... `cabin.roll`: the cab's offset from its rest position on the chassis (vehicle space).
+  - `cabin.angularVelocityX/Y/Z` in **degrees per second** and `cabin.angularAccelerationX/Y/Z` in **degrees per
+    second²** (the SDK gives rotations per second): the cab's rotation in cab space, about x (pitch), y (yaw) and z
+    (roll). The SDK does not spell out their signs; by the right-hand rule a positive x is the front going up and a
+    positive z the right side going up. Check the sign against a braking test before fitting to it.
+  - `head`: the driver's head offset from its default position in the cab (cab space). It jumps when you switch cameras
+    or camera presets.
 
 ### Recording
 | Property | Type | Meaning |

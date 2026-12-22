@@ -2,6 +2,16 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Wheel data for tools** also carries the truck's cab and the driver's head from the game (docs/adr/ADR-0016
+  amendment), for logging cab suspension and seat motion: `cabin` (the cab's offset on the chassis in metres and
+  degrees, its angular velocity in degrees per second and angular acceleration in degrees per second²) and `head` (the
+  driver's head offset in the cab, metres and degrees), after the fields tools already read, which are unchanged. Every
+  key is always there, `null` when no game runs. The game gives angles in fractions of a turn; they are served in
+  degrees.
+
 ## [1.19.0] - 2026-12-22
 
 ### Added

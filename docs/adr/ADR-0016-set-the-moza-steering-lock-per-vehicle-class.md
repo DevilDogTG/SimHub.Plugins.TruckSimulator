@@ -160,3 +160,29 @@ Owner: "Go with A".
 
 **Consequences.** Two truck sets to tune instead of one (they start equal, from the old set). The section is folded for
 new installs, so players without a MOZA base never see the table.
+
+## Amendment 2026-12-22: the cab and the driver's head in the wheel data (1.20.0)
+**Context.** The DriveDogs Vehicles physics work goes on to the cab suspension and the driver's seat and head (its
+`physics.sii` cabin keys and `physics_interior_camera.sii`), fitted to measured data. Its logger reads SimHub's
+`GetGameData`, which has no cab or head values (and its suspension values are 0 for ATS), and this endpoint already.
+SimHub's ETS2/ATS reader has them: `TruckValues.Positioning.CabinOffset` / `.HeadOffset` (SDK `truck.cabin.offset`,
+`truck.head.offset`) and `TruckValues.CurrentValues.AccelerationValues.CabinAngularVelocity` /
+`.CabinAngularAcceleration` (`truck.cabin.velocity.angular`, `truck.cabin.acceleration.angular`), the SDK's raw floats.
+
+**Decision.**
+- Two objects after `azom`, so every field a tool reads stays as it was: `cabin` (`x`, `y`, `z`, `heading`, `pitch`,
+  `roll`, `angularVelocityX/Y/Z`, `angularAccelerationX/Y/Z`) and `head` (`x`, `y`, `z`, `heading`, `pitch`, `roll`).
+  Flat keys, as `azom`'s, so a logger's two-level paths reach them. Every key is always written, `null` when no game
+  runs or a value is missing (or not a number); 5 decimals.
+- Metres as the SDK gives them; angles and rates turned from the SDK's fractions of a turn (`scssdk_value.h`: heading
+  0..1, pitch -0.25..0.25, roll -0.5..0.5; rates in rotations per second and per second²) into degrees, the heading
+  wrapped to -180..180 so a small turn to the right is a small negative number. Axes and signs are the SDK's (x right,
+  y up, z backwards); the SDK does not spell out the rates' signs, so the README gives the right-hand rule and asks for
+  a braking test before fitting.
+- Read on SimHub's data thread, only while the wheel data is served, into an immutable `CabMotion` the listener's
+  thread puts in the next answer. A SimHub whose reader lacks the values (missing member) gets `null` and is not asked
+  again, as the job kinds are read (ADR-0014).
+
+**Consequences.** The endpoint is no longer only the wheel's, but its name and path stay: tools already poll it, and a
+second endpoint would mean a second request per sample. The cab values come at SimHub's data rate; a tool polling
+faster gets the same values twice.

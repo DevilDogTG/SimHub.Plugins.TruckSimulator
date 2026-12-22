@@ -10,7 +10,7 @@ All notable changes to this project. Versions follow [semantic versioning](https
   degrees, its angular velocity in degrees per second and angular acceleration in degrees per second²) and `head` (the
   driver's head offset in the cab, metres and degrees), after the fields tools already read, which are unchanged. Every
   key is always there, `null` when no game runs. The game gives angles in fractions of a turn; they are served in
-  degrees.
+  degrees. ATS 1.62 sends 0 for every cab value and only the seat position as the head (checked in game; README).
 
 ## [1.19.0] - 2026-12-22
 

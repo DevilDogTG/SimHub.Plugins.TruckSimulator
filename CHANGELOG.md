@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.19.0] - 2026-12-22
 
 ### Added
 - **Learned air tanks** table on the Settings tab (General, *Air pressure*; docs/adr/ADR-0017 amendment): **Show**

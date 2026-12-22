@@ -176,6 +176,29 @@ public sealed class AirTankMemory
     }
 
     /// <summary>
+    /// Forgets one model's learned value: it has the game's default tank again, and learns again as its tank fills.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="vehicleId">The game's vehicle id, with or without <c>vehicle.</c>.</param>
+    /// <returns><see langword="true"/> when the model had a value.</returns>
+    public bool Forget(
+        TruckGame game,
+        string? vehicleId)
+    {
+        var model = Model(vehicleId);
+        lock (_gate)
+        {
+            if (For(game) is not { } values || !values.Remove(model))
+            {
+                return false;
+            }
+
+            _version++;
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Counts a game's learned models.
     /// </summary>
     /// <param name="game">The game.</param>

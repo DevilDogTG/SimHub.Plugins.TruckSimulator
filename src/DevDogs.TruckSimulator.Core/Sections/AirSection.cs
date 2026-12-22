@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using DevDogs.TruckSimulator.Core.Air;
 using DevDogs.TruckSimulator.Core.Steering;
 using DevDogs.TruckSimulator.Core.Telemetry;
@@ -24,6 +25,13 @@ public sealed class AirSection(
 
     private readonly VehicleClassifier _classifier = new();
     private readonly AirTankLearner _learner = new(memory);
+    private AirTank? _driven;
+
+    /// <summary>
+    /// Gets the truck model driven at the last update and its published tank, for the plugin page's table; <see langword="null"/>
+    /// when the vehicle has no air or no id. Safe to read from any thread.
+    /// </summary>
+    public AirTank? Driven => Volatile.Read(ref _driven);
 
     /// <inheritdoc />
     public void Register(ISectionHost host)
@@ -45,7 +53,25 @@ public sealed class AirSection(
         var id = telemetry.Truck.Id;
         var hasAir = !(game == TruckGame.Ats && _classifier.Classify(id, settings.WheelAtsCarList) == VehicleClass.Car);
         _learner.Observe(game, id, hasAir, telemetry.Truck.EngineEnabled, telemetry.Truck.AirPressure, telemetry.Sdk.Timestamp);
-        output.SetProperty(TankMax, hasAir ? memory.TankMax(game, id) : AirTankMemory.DefaultPsi(game));
+        var tankMax = hasAir ? memory.TankMax(game, id) : AirTankMemory.DefaultPsi(game);
+        output.SetProperty(TankMax, tankMax);
         output.SetProperty(HasAir, hasAir);
+        Remember(game, hasAir ? AirTankMemory.Model(id) : "", tankMax);
+    }
+
+    private void Remember(
+        TruckGame game,
+        string model,
+        double tankMax)
+    {
+        var driven = Volatile.Read(ref _driven);
+        if (game == TruckGame.Unknown || model.Length == 0)
+        {
+            Volatile.Write(ref _driven, null);
+        }
+        else if (driven is null || driven.Game != game || !string.Equals(driven.Model, model, StringComparison.Ordinal) || driven.Psi != tankMax)
+        {
+            Volatile.Write(ref _driven, new AirTank(game, model, tankMax));
+        }
     }
 }

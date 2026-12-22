@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.20.0] - 2026-12-22
 
 ### Added
 - **Wheel data for tools** also carries the truck's cab and the driver's head from the game (docs/adr/ADR-0016

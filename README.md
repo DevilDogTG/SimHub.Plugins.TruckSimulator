@@ -354,12 +354,16 @@ not reachable from other PCs):
     positive z the right side going up. Check the sign against a braking test before fitting to it.
   - `head`: the driver's head offset from its default position in the cab (cab space). It jumps when you switch cameras
     or camera presets.
-  - **What ATS 1.62 actually sends** (checked in game on 2026-12-22, SimHub's game plugin): every `cabin` value is 0
-    while driving, through hard stops and lane changes, with modded or stock truck physics and with "reduced cabin
-    movement" off. `head` holds only the seat position you set (it changes when you adjust the seat), not the head
-    motion you see in the interior camera. The plugin passes on what the game gives. SimHub's game plugin registers
-    these channels as it registers the ones that work, so the zeros come from the game. Cab and head motion cannot be
-    logged from the telemetry today.
+  - **`cabin` is 0 when the truck's cab has no suspension in the game** (checked in ATS 1.62 on 2026-12-22): its cab
+    file, `/def/vehicle/truck/<truck>/cabin/<cab>.sii`, then has `suspension: false`, which fixes the cab to the frame.
+    In the base game that is 20 of the 61 cabs, every cab of `volvo.vnl` (the 2014 VNL), `kenworth.t680` (the older
+    T680), `peterbilt.389`, `peterbilt.579`, `intnational.9900i`, `westernstar.5700xe` and `westernstar.57x`; a mod can
+    change it. With the suspension on (`suspension: true`, `suspension_type: hinge2air`) the VNL day cab's values move:
+    pitch and roll up to about 2.5 degrees, position up to about 3 cm, and `pitch` about -0.4 while braking at 0.55 to
+    0.59 g (front down). The other trucks' cabs use `hinge2air` in the base game; they have not been logged yet, and
+    neither has ETS2.
+  - **`head` holds only the seat position you set** in ATS 1.62 (it changes when you adjust the seat), not the head
+    motion you see in the interior camera, so head motion cannot be logged from the telemetry today.
 
 ### Recording
 | Property | Type | Meaning |

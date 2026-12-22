@@ -10,7 +10,9 @@ All notable changes to this project. Versions follow [semantic versioning](https
   degrees, its angular velocity in degrees per second and angular acceleration in degrees per second²) and `head` (the
   driver's head offset in the cab, metres and degrees), after the fields tools already read, which are unchanged. Every
   key is always there, `null` when no game runs. The game gives angles in fractions of a turn; they are served in
-  degrees. ATS 1.62 sends 0 for every cab value and only the seat position as the head (checked in game; README).
+  degrees. The cab values are 0 when the truck's cab has no suspension in the game (20 of the 61 cabs in base ATS
+  1.62), and ATS 1.62 sends only the seat position as the head (checked in game; README). Corrected after the release:
+  this entry said ATS 1.62 sends 0 for every cab value, which came from drives in one truck without cab suspension.
 
 ## [1.19.0] - 2026-12-22
 

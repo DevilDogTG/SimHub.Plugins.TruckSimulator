@@ -194,3 +194,25 @@ every cab value stayed exactly 0 while the truck's own accelerations moved; the 
 (-0.10 m, -3 degrees). SimHub's game plugin registers the four channels at the same offsets and with the same flags and
 store as the channels that work, so the game sends 0. The fields stay (a later game version may fill them); the README
 says what ATS 1.62 sends.
+
+## Amendment 2026-12-22: the cab values are 0 only for a cab without suspension (corrects the 1.20.0 check)
+**Context.** The check above concluded that ATS 1.62 sends 0 for every cab value. That was wrong: all its drives used one
+truck, the 2014 Volvo VNL day cab, whose base game file `/def/vehicle/truck/volvo.vnl/cabin/duty.sii` has
+`suspension: false`. The game then fixes the cab to the frame, so 0 was the true value, with modded and stock physics
+alike.
+
+**Checked in game (2026-12-22).** The same cab with `suspension: true` and `suspension_type: hinge2air` set by a test
+mod, and the plugin's unchanged 1.20.0 fields, 2,200 samples: `cabin.pitch` -2.21 to +2.31 degrees, `cabin.roll` -1.65 to
++2.46 degrees, `cabin.x/y/z` up to about 3 cm, and angular rates that are not 0. Braking at 0.55 to 0.59 g read
+`cabin.pitch` -0.41 to -0.43 degrees, so negative is the front down, as documented. `head` still held only the seat
+position.
+
+In base ATS 1.62, 20 of the 61 cabs have `suspension: false`: every cab of `volvo.vnl`, `kenworth.t680`,
+`peterbilt.389`, `peterbilt.579`, `intnational.9900i`, `westernstar.5700xe` and `westernstar.57x`. The other trucks' cabs
+use `hinge2air`; they have not been logged yet, and ETS2 has not been checked.
+
+**Decision.** No code change: the fields were right and stay as they are. The README and the 1.20.0 changelog entry now
+say when the cab values are 0.
+
+**Consequences.** A tool that reads only zeros from `cabin` should look at the truck's cab file before it takes the data
+as missing.

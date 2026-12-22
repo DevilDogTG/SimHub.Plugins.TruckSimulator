@@ -186,3 +186,11 @@ SimHub's ETS2/ATS reader has them: `TruckValues.Positioning.CabinOffset` / `.Hea
 **Consequences.** The endpoint is no longer only the wheel's, but its name and path stay: tools already poll it, and a
 second endpoint would mean a second request per sample. The cab values come at SimHub's data rate; a tool polling
 faster gets the same values twice.
+
+**Checked in game (2026-12-22).** Three drives in ATS 1.62 with 1.20.0-dev.1 and a read-only recorder on SimHub's
+shared memory (`Local\SHSCSTelemetry`): the DriveDogs Vehicles physics (a cab with 2 degrees of pitch and 0.09 m of
+travel), the same with the VR option `g_hmd_reduced_cabin_movement` off, and stock physics. Through stops of up to 1 g,
+every cab value stayed exactly 0 while the truck's own accelerations moved; the head offset held only the seat position
+(-0.10 m, -3 degrees). SimHub's game plugin registers the four channels at the same offsets and with the same flags and
+store as the channels that work, so the game sends 0. The fields stay (a later game version may fill them); the README
+says what ATS 1.62 sends.

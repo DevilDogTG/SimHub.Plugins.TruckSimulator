@@ -2,6 +2,15 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Learned air tanks** table on the Settings tab (General, *Air pressure*; docs/adr/ADR-0017 amendment): **Show**
+  lists every truck model learned per game with its full pressure, in the game's pressure unit (the Units setting; a
+  game not running: ETS2 bar, ATS psi) with the other in brackets, and marks the truck you drive. **Edit** types a
+  correction (Enter saves, Esc cancels; play can still raise or lower it); **Forget** sends one model back to the
+  game's tank to learn again. Show / Hide is remembered; the count's tooltip no longer lists the values.
+
 ## [1.18.0] - 2026-12-22
 
 ### Added

@@ -74,3 +74,26 @@ Option C, in this plugin (owner, 2026-12-21: "trust value during play").
 - The fill thresholds (1 psi rise, 0.1 psi flat, 10 s, 1 psi to lower, 60 % of the game's tank) are first guesses; the
   beta is checked in game (ETS2 MAN TGX, an ATS truck, an ATS Road Trip car) before the release.
 - The ATS car list now also decides `Air.HasAir`; a player who adds a modded car to it gets both.
+
+## Amendment (1.19.0, 2026-12-22): a table to edit or forget each model
+The owner asked for the learned values in a table, each one to edit or forget, in place of the count's tooltip.
+Asked: whether an edit stops learning for that model (pinned) or is a correction that play can still change; which
+unit the edit box takes (bar, psi, or the game's); inline under the row or in a window. The owner chose a correction,
+the game's units, and inline.
+
+- **Row.** *Learned air tanks*: the count per game, **Show / Hide** (once anything is learned; remembered in the
+  setting `AirTanksShown`, hidden for a new install) and **Forget all**. The tooltip says how learning works; the
+  table replaces its list of values.
+- **Table.** Under the row, as Trucker Information's backups: *Game*, *Truck model*, *Full pressure*, one row per
+  learned model (ETS2 first, each game by model). The pressure is in the row's unit, the other in brackets
+  (`11.5 bar (166.8 psi)`); the model driven now is marked *now*.
+- **Unit per game.** The "Units" setting: Europe bar; UK and USA psi; Auto-detect the running game's profile for that
+  game's rows, else the game's own default region (ETS2 Continental Europe, bar; ATS USA, psi), since only the running
+  game's profile is read.
+- **Edit = a correction.** The pressure becomes a box with the value in the row's unit (`.` or `,` as the decimal
+  sign), **Save** / **Cancel**, Enter / Esc. A value must be a tank's (above 0, below 250 psi = 17.2 bar), else a line
+  says so and the box stays. Saved to 0.01 psi as a learned value: learning goes on, so a higher reading raises it and
+  a fill that stops lower lowers it. Nothing is pinned, so the file keeps its format (`version` 1).
+- **Forget (one row).** That model has the game's tank again and learns again as it fills. No confirmation, as Forget
+  all.
+- Each change is saved at once, off the page's thread, as Forget all.

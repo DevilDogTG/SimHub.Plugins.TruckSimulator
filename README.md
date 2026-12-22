@@ -76,7 +76,8 @@ Open **Truck Simulator** in SimHub's left menu:
   - **General:** over-speed margin (one in km/h, one in mph; the Units speed unit picks which), wear warning level,
     automatic high beams (Auto-detect / Always on / Always off), units (Auto-detect / Europe / UK / USA, also metric
     or imperial dashboard units), the speed-camera radar's alert distance, cone angle and "only cameras facing my
-    direction" filter, and the learned air tanks with **Forget all** (see [Air pressure](#air-pressure)).
+    direction" filter, and the learned air tanks: a table to edit or forget each, and **Forget all** (see
+    [Air pressure](#air-pressure)).
   - **Wheel base:** a MOZA wheel base's steering lock and force feedback for ETS2 trucks, ATS trucks and ATS cars,
     through the AZOM plugin (see [Wheel base (MOZA)](#wheel-base-moza)). Folded until you open it.
   - **Data builder:** the radar's camera lists (see [Camera lists from your game](#camera-lists-from-your-game)) and
@@ -144,9 +145,11 @@ The game reports the air pressure but not how much the tank holds, so a dashboar
 after SimHub restarts: a reading above the value raises it at once, and a fill that stops lower (the pressure rose with
 the engine running, then stayed level for 10 seconds of play) lowers it, so it follows parts you change in a garage.
 Readings of 250 psi or more and one-update spikes are ignored, and nothing is learned while the game is paused. The
-values are in `PluginsData\Common\DevDogs.TruckSimulator\air-tanks.json` in SimHub's folder; **Learned air tanks** on
-the Settings tab counts them (each value in its tooltip) and **Forget all** starts every model again from the game's
-tank. Design: [ADR-0017](docs/adr/ADR-0017-learn-each-truck-models-air-tank.md).
+values are in `PluginsData\Common\DevDogs.TruckSimulator\air-tanks.json` in SimHub's folder. **Learned air tanks** on
+the Settings tab counts them; **Show** lists every model learned with its full pressure in the game's unit (the Units
+setting; a game not running: ETS2 bar, ATS psi), marks the truck you drive, and has for each **Edit** (type a
+correction; play can still raise or lower it) and **Forget** (back to the game's tank, learned again as it fills).
+**Forget all** does that for every model. Design: [ADR-0017](docs/adr/ADR-0017-learn-each-truck-models-air-tank.md).
 
 ### Units
 How the game shows values (Options, Regional settings), so a dashboard can show metric telemetry the same

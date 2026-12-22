@@ -207,6 +207,12 @@ public sealed class PluginSettings
     public bool TruckerInformationBackupsShown { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the Air pressure rows show the table of learned air tanks (docs/adr/ADR-0017,
+    /// table); hidden for a new install.
+    /// </summary>
+    public bool AirTanksShown { get; set; }
+
+    /// <summary>
     /// Gets or sets the ETS2 folder the radar data builder reads, picked on the page when Steam does not have the game;
     /// empty: the one Steam has (docs/adr/ADR-0012).
     /// </summary>

@@ -9,6 +9,7 @@ using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.Radar;
 using DevDogs.TruckSimulator.Core.Sections;
 using DevDogs.TruckSimulator.Core.Steering;
+using DevDogs.TruckSimulator.Core.Telemetry;
 using DevDogs.TruckSimulator.Core.Updates;
 
 namespace DevDogs.TruckSimulator.UI;
@@ -31,8 +32,7 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="DashboardUpdater">Installs and updates the Trucker Information dashboard; <see langword="null"/> when it cannot be offered.</param>
 /// <param name="Companies">The company data from the loaded profile's active mods (docs/adr/ADR-0015).</param>
 /// <param name="WheelBase">Tells what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).</param>
-/// <param name="AirTanks">Each truck model's learned full air pressure (docs/adr/ADR-0017).</param>
-/// <param name="ForgetAirTanks">Forgets every learned air tank and saves.</param>
+/// <param name="AirTanks">Each truck model's learned full air pressure, to list, edit and forget (docs/adr/ADR-0017).</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -49,8 +49,24 @@ internal sealed record SettingsPageModel(
     DashboardUpdater? DashboardUpdater,
     CompanyData Companies,
     Func<WheelBaseStatus> WheelBase,
-    AirTankMemory AirTanks,
-    Action ForgetAirTanks);
+    AirTankPage AirTanks);
+
+/// <summary>
+/// What the Air pressure rows of the plugin page need from the plugin (docs/adr/ADR-0017). Each change is saved soon.
+/// </summary>
+/// <param name="Memory">The learned values.</param>
+/// <param name="Set">Sets a model's full pressure, in psi, as typed on the page: a correction that play can still change.</param>
+/// <param name="Forget">Forgets one model's value: it has the game's tank again and learns again.</param>
+/// <param name="ForgetAll">Forgets every learned value.</param>
+/// <param name="InPsi">Tells whether a game's rows are in psi rather than bar (<see cref="AirTankUnits"/>).</param>
+/// <param name="Driven">The model driven now; <see langword="null"/> when none (no game, no air, no id).</param>
+internal sealed record AirTankPage(
+    AirTankMemory Memory,
+    Action<TruckGame, string, double> Set,
+    Action<TruckGame, string> Forget,
+    Action ForgetAll,
+    Func<TruckGame, bool> InPsi,
+    Func<AirTank?> Driven);
 
 /// <summary>
 /// One choice of a setting shown in a drop-down.

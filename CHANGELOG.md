@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.18.0] - 2026-12-22
 
 ### Added
 - **Air pressure** (docs/adr/ADR-0017): `Air.TankMax`, the full air pressure of the truck you drive, in psi, for a

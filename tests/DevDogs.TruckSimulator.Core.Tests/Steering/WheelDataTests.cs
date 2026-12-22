@@ -102,6 +102,78 @@ public class WheelDataTests
         azom["BaseState"]!.Value<string>().Should().Be("Ready");
     }
 
+    [Fact]
+    public void Json_CabAndHead_AfterTheFieldsToolsAlreadyRead()
+    {
+        Read().Properties().Select(property => property.Name).Should().Equal(
+            "time", "unixMs", "game", "vehicleId", "vehicleClass", "lockTarget", "lockApplied", "ffbSet", "azom", "cabin", "head");
+    }
+
+    [Fact]
+    public void Json_NoCab_EveryCabAndHeadKeyIsNull()
+    {
+        var json = Read();
+
+        var cabin = (JObject)json["cabin"]!;
+        var head = (JObject)json["head"]!;
+        cabin.Properties().Select(property => property.Name).Should().Equal(WheelData.CabinKeys);
+        head.Properties().Select(property => property.Name).Should().Equal(WheelData.HeadKeys);
+        cabin.Properties().Concat(head.Properties()).Should().OnlyContain(property => property.Value.Type == JTokenType.Null);
+    }
+
+    [Fact]
+    public void Json_Cab_InMetresAndDegrees()
+    {
+        var cab = new CabMotion(
+            CabPlacement.FromSdk(0.001f, -0.02f, 0.0035f, 0.99f, 0.002f, -0.004f),
+            CabVector.FromSdkTurns(0.01f, 0f, -0.05f),
+            CabVector.FromSdkTurns(-0.5f, 0.25f, 1f),
+            CabPlacement.FromSdk(-0.05f, 0.01f, 0.1f, 0.25f, -0.03f, 0f));
+
+        var json = JsonConvert.DeserializeObject<JObject>(
+            WheelData.Json(_now, "Ats", VehicleSetupState.None, null, _ => null, cab))!;
+
+        var cabin = (JObject)json["cabin"]!;
+        cabin.Properties().Select(property => property.Name).Should().Equal(WheelData.CabinKeys);
+        cabin["x"]!.Value<double>().Should().Be(0.001);
+        cabin["y"]!.Value<double>().Should().Be(-0.02);
+        cabin["z"]!.Value<double>().Should().Be(0.0035);
+        cabin["heading"]!.Value<double>().Should().Be(-3.6); // 0.99 turn: a little to the right
+        cabin["pitch"]!.Value<double>().Should().Be(0.72);
+        cabin["roll"]!.Value<double>().Should().Be(-1.44);
+        cabin["angularVelocityX"]!.Value<double>().Should().Be(3.6);
+        cabin["angularVelocityY"]!.Value<double>().Should().Be(0);
+        cabin["angularVelocityZ"]!.Value<double>().Should().Be(-18);
+        cabin["angularAccelerationX"]!.Value<double>().Should().Be(-180);
+        cabin["angularAccelerationY"]!.Value<double>().Should().Be(90);
+        cabin["angularAccelerationZ"]!.Value<double>().Should().Be(360);
+
+        var head = (JObject)json["head"]!;
+        head.Properties().Select(property => property.Name).Should().Equal(WheelData.HeadKeys);
+        head["x"]!.Value<double>().Should().Be(-0.05);
+        head["y"]!.Value<double>().Should().Be(0.01);
+        head["z"]!.Value<double>().Should().Be(0.1);
+        head["heading"]!.Value<double>().Should().Be(90); // looking left
+        head["pitch"]!.Value<double>().Should().Be(-10.8);
+        head["roll"]!.Value<double>().Should().Be(0);
+    }
+
+    [Fact]
+    public void Json_CabPartMissingOrNotANumber_IsNull()
+    {
+        var cab = new CabMotion(new CabPlacement(double.NaN, 0, 0, 0, 0, 0), null, CabVector.FromSdkTurns(float.PositiveInfinity, 0f, 0f), null);
+
+        var json = JsonConvert.DeserializeObject<JObject>(
+            WheelData.Json(_now, "Ets2", VehicleSetupState.None, null, _ => null, cab))!;
+
+        json["cabin"]!["x"]!.Type.Should().Be(JTokenType.Null);
+        json["cabin"]!["y"]!.Value<double>().Should().Be(0);
+        json["cabin"]!["angularVelocityX"]!.Type.Should().Be(JTokenType.Null);
+        json["cabin"]!["angularAccelerationX"]!.Type.Should().Be(JTokenType.Null);
+        json["cabin"]!["angularAccelerationY"]!.Value<double>().Should().Be(0);
+        ((JObject)json["head"]!).Properties().Should().OnlyContain(property => property.Value.Type == JTokenType.Null);
+    }
+
     [Theory]
     [InlineData("GET /wheel HTTP/1.1", "200 OK")]
     [InlineData("GET / HTTP/1.1", "200 OK")]

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using DevDogs.TruckSimulator.Core.Telemetry;
 using Newtonsoft.Json;
 
 namespace DevDogs.TruckSimulator.Core.Steering;
@@ -28,8 +29,8 @@ public sealed record VehicleSetupState(
 
 /// <summary>
 /// The wheel data the plugin serves to tools on this PC (docs/adr/ADR-0016, wheel data for tools): one JSON object with
-/// the time, the game, the vehicle and its class, the steering lock, and the AZOM plugin's values by AZOM's own names,
-/// its settings and what the wheel base measures.
+/// the time, the game, the vehicle and its class, the steering lock, the AZOM plugin's values by AZOM's own names, its
+/// settings and what the wheel base measures, and the truck's cab and the driver's head from the game (1.20.0).
 /// </summary>
 public static class WheelData
 {
@@ -57,6 +58,20 @@ public static class WheelData
     ];
 
     /// <summary>
+    /// Gets the keys of the <c>cabin</c> object, in order: the cab's offset on the chassis (metres, degrees), its angular
+    /// velocity (degrees per second) and its angular acceleration (degrees per second²).
+    /// </summary>
+    public static IReadOnlyList<string> CabinKeys { get; } =
+    [
+        "x", "y", "z", "heading", "pitch", "roll",
+        "angularVelocityX", "angularVelocityY", "angularVelocityZ",
+        "angularAccelerationX", "angularAccelerationY", "angularAccelerationZ",
+    ];
+
+    /// <summary>Gets the keys of the <c>head</c> object, in order: the driver's head offset in the cab (metres, degrees).</summary>
+    public static IReadOnlyList<string> HeadKeys { get; } = ["x", "y", "z", "heading", "pitch", "roll"];
+
+    /// <summary>
     /// Writes the wheel data as one JSON object.
     /// </summary>
     /// <param name="utcNow">The time, UTC.</param>
@@ -64,13 +79,18 @@ public static class WheelData
     /// <param name="state">The vehicle setup's state.</param>
     /// <param name="lockApplied">The base's lock as last read or written; <see langword="null"/> when not known.</param>
     /// <param name="azom">Reads one of AZOM's values by name; <see langword="null"/> when AZOM does not have it.</param>
+    /// <param name="cab">
+    /// The cab and head from the game's last update; <see langword="null"/> when no game runs. Each value missing is
+    /// written as <c>null</c>, every key always there.
+    /// </param>
     /// <returns>The JSON.</returns>
     public static string Json(
         DateTime utcNow,
         string game,
         VehicleSetupState state,
         int? lockApplied,
-        Func<string, object?> azom)
+        Func<string, object?> azom,
+        CabMotion? cab = null)
     {
         using var text = new StringWriter(CultureInfo.InvariantCulture);
         using (var json = new JsonTextWriter(text))
@@ -105,10 +125,65 @@ public static class WheelData
             }
 
             json.WriteEndObject();
+
+            json.WritePropertyName("cabin");
+            json.WriteStartObject();
+            WritePlacement(json, cab?.Cabin);
+            WriteVector(json, "angularVelocity", cab?.CabinAngularVelocity);
+            WriteVector(json, "angularAcceleration", cab?.CabinAngularAcceleration);
+            json.WriteEndObject();
+
+            json.WritePropertyName("head");
+            json.WriteStartObject();
+            WritePlacement(json, cab?.Head);
+            json.WriteEndObject();
+
             json.WriteEndObject();
         }
 
         return text.ToString();
+    }
+
+    private static void WritePlacement(
+        JsonTextWriter json,
+        CabPlacement? placement)
+    {
+        WriteNumber(json, "x", placement?.X);
+        WriteNumber(json, "y", placement?.Y);
+        WriteNumber(json, "z", placement?.Z);
+        WriteNumber(json, "heading", placement?.Heading);
+        WriteNumber(json, "pitch", placement?.Pitch);
+        WriteNumber(json, "roll", placement?.Roll);
+    }
+
+    private static void WriteVector(
+        JsonTextWriter json,
+        string name,
+        CabVector? vector)
+    {
+        WriteNumber(json, name + "X", vector?.X);
+        WriteNumber(json, name + "Y", vector?.Y);
+        WriteNumber(json, name + "Z", vector?.Z);
+    }
+
+    /// <summary>
+    /// Writes a cab or head value to 5 decimals (0.01 mm, 0.00001°): enough for a cab that moves millimetres, without the
+    /// float's noise in the last digits. Missing, NaN or infinite is <c>null</c>.
+    /// </summary>
+    private static void WriteNumber(
+        JsonTextWriter json,
+        string name,
+        double? value)
+    {
+        json.WritePropertyName(name);
+        if (value is { } number && !double.IsNaN(number) && !double.IsInfinity(number))
+        {
+            json.WriteValue(Math.Round(number, 5));
+        }
+        else
+        {
+            json.WriteNull();
+        }
     }
 
     private static string ClassName(VehicleClass vehicleClass) =>

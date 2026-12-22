@@ -118,6 +118,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private bool _vehicleSetupFailed;
     private WheelDataServer? _wheelData;
     private int _wheelDataPort; // the port served, 0 when off
+    private volatile CabMotion? _cab; // the cab and head of the last update, for the wheel data; null when off or no game
     private string _recordingsFolder = "";
     private ITelemetrySection[] _sections = [];
     private JobTracker _jobs = new(); // replaced in Init
@@ -274,6 +275,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
 
         SyncWheelData();
 
+        // The cab and head for the wheel data, only while it is served: read from the game here, put in the JSON on the
+        // server's thread.
+        _cab = _wheelDataPort != 0 ? TelemetryReader.ReadCab(ref data) : null;
+
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
         if (_monitor.Enabled)
         {
@@ -394,8 +399,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     }
 
     /// <summary>
-    /// Builds the wheel data JSON for one request, on the wheel data server's thread: the vehicle setup's state and the
-    /// AZOM plugin's values read from SimHub's properties.
+    /// Builds the wheel data JSON for one request, on the wheel data server's thread: the vehicle setup's state, the
+    /// AZOM plugin's values read from SimHub's properties, and the cab and head of SimHub's last update.
     /// </summary>
     /// <returns>The JSON.</returns>
     private string WheelJson() => WheelData.Json(
@@ -403,7 +408,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         ((TruckGame)_runningGame).ToString(),
         _vehicleSetup.State,
         _vehicleSetup.LockApplied,
-        name => PluginManager.GetPropertyValue(AzomForceFeedbackControl.Prefix + name));
+        name => PluginManager.GetPropertyValue(AzomForceFeedbackControl.Prefix + name),
+        _cab);
 
     /// <summary>
     /// Tells the vehicle setup that no game runs, so it puts the truck lock and force feedback back after a game

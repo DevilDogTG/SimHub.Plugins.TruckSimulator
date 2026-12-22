@@ -243,6 +243,7 @@ internal static class TelemetryReader
     private static bool _carJobMissing;
     private static bool _busJobMissing;
     private static bool _dlcEndsMissing;
+    private static bool _cabMissing; // the cab and head of the wheel data for tools, read the same way
 
     private static bool SpecialJob(SCSSdkClient.Object.SCSTelemetry sdk)
     {
@@ -535,4 +536,55 @@ internal static class TelemetryReader
     }
 
     private static long ToLong(ulong value) => value > long.MaxValue ? long.MaxValue : (long)value;
+
+    /// <summary>
+    /// Reads the truck's cab and the driver's head for the wheel data for tools (docs/adr/ADR-0016, amendment 1.20.0):
+    /// <c>GameRawData.TruckValues.Positioning.CabinOffset</c> / <c>.HeadOffset</c> and
+    /// <c>GameRawData.TruckValues.CurrentValues.AccelerationValues.CabinAngularVelocity</c> /
+    /// <c>.CabinAngularAcceleration</c>, in metres and degrees.
+    /// </summary>
+    /// <param name="data">SimHub's game data for this tick.</param>
+    /// <returns>The cab and head; <see langword="null"/> when no supported game runs or it has no data.</returns>
+    public static CabMotion? ReadCab(ref GameData data)
+    {
+        if (_cabMissing
+            || !data.GameRunning
+            || TruckGames.FromSimHubName(data.GameName) == TruckGame.Unknown
+            || data.NewData?.GetRawDataObject() is not TelemetryEx raw
+            || raw.Telemetry?.TruckValues is not { } truck)
+        {
+            return null;
+        }
+
+        try
+        {
+            return ReadCabValues(truck);
+        }
+        catch (Exception ex) when (ex is MissingMemberException or TypeLoadException)
+        {
+            // A SimHub whose reader has no cab values: stop asking.
+            _cabMissing = true;
+            return null;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static CabMotion ReadCabValues(SCSSdkClient.Object.SCSTelemetry.Truck truck)
+    {
+        var positioning = truck.Positioning;
+        var acceleration = truck.CurrentValues?.AccelerationValues;
+        return new CabMotion(
+            Placement(positioning?.CabinOffset),
+            Rate(acceleration?.CabinAngularVelocity),
+            Rate(acceleration?.CabinAngularAcceleration),
+            Placement(positioning?.HeadOffset));
+    }
+
+    private static CabPlacement? Placement(SCSSdkClient.Object.SCSTelemetry.FPlacement? placement) =>
+        placement?.Position is { } position && placement.Orientation is { } orientation
+            ? CabPlacement.FromSdk(position.X, position.Y, position.Z, orientation.Heading, orientation.Pitch, orientation.Roll)
+            : null;
+
+    private static CabVector? Rate(SCSSdkClient.Object.SCSTelemetry.FVector? vector) =>
+        vector is null ? null : CabVector.FromSdkTurns(vector.X, vector.Y, vector.Z);
 }

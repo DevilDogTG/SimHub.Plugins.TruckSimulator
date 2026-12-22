@@ -96,7 +96,7 @@ public sealed class PluginSettings
 
     /// <summary>
     /// Gets or sets a value indicating whether the plugin serves the wheel data (vehicle class, steering lock, AZOM's force
-    /// feedback settings and the base's live torque, angle and temperatures) as JSON at
+    /// feedback settings, the base's live torque, angle and temperatures, and the truck's cab and driver's head) as JSON at
     /// <c>http://127.0.0.1:</c><see cref="WheelDataPort"/><c>/wheel</c>, for logging tools on this PC (docs/adr/ADR-0016).
     /// </summary>
     public bool WheelDataEnabled { get; set; }

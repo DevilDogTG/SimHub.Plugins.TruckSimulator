@@ -336,7 +336,7 @@
                       </Grid.RowDefinitions>
 
                       <TextBlock Grid.Row="0" VerticalAlignment="Center" Text="Wheel data for tools"
-                                 ToolTip="Serves the game, the vehicle and its class, the steering lock, AZOM's force feedback settings and what the wheel base measures (torque, wheel angle, temperatures) as JSON at http://127.0.0.1:&lt;port&gt;/wheel, on this PC only, for logging tools. Read only; off by default." />
+                                 ToolTip="Serves the game, the vehicle and its class, the steering lock, AZOM's force feedback settings, what the wheel base measures (torque, wheel angle, temperatures) and the truck's cab and driver's head motion from the game (metres, degrees, degrees per second) as JSON at http://127.0.0.1:&lt;port&gt;/wheel, on this PC only, for logging tools. Read only; off by default." />
                       <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <styles:SHToggleCheckbox VerticalAlignment="Center"
                                                  IsChecked="{Binding Settings.WheelDataEnabled, Mode=TwoWay}" />

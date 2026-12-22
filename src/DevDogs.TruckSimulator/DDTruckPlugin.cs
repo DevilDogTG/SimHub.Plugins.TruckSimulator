@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -113,6 +114,7 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private AzomForceFeedbackControl _azom = null!; // assigned in Init
     private AirTankMemory _airTanks = new(); // replaced in Init by the shared memory
     private AirTankSaver? _airTankSaver;
+    private AirSection _air = null!; // assigned in Init
     private bool _vehicleSetupFailed;
     private WheelDataServer? _wheelData;
     private int _wheelDataPort; // the port served, 0 when off
@@ -201,9 +203,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             steeringLog);
         _wheelData = new WheelDataServer(WheelJson, forceFeedbackLog);
 
+        _air = new AirSection(Settings, _airTanks);
         _sections =
         [
-            new AirSection(Settings, _airTanks),
+            _air,
             new DamageSection(Settings),
             new DrivetrainSection(),
             new EngineSection(),
@@ -465,8 +468,13 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             SharedDashboardUpdater.Value,
             Companies,
             WheelBase,
-            _airTanks,
-            ForgetAirTanks));
+            new AirTankPage(
+                _airTanks,
+                SetAirTank,
+                ForgetAirTank,
+                ForgetAirTanks,
+                game => AirTankUnits.InPsi(Settings.Units, game, (TruckGame)_runningGame, _profileConfig.Units),
+                () => (TruckGame)_runningGame == TruckGame.Unknown ? null : _air.Driven)));
 
     /// <summary>
     /// Tells the plugin page's Wheel base section what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).
@@ -504,6 +512,42 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
                 $"DevDogs.TruckSimulator: air tanks: {memory.Count(TruckGame.Ets2)} ETS2 and {memory.Count(TruckGame.Ats)} ATS models learned, in {path}");
             _sharedAirTanks = (memory, saver);
             return (memory, saver);
+        }
+    }
+
+    /// <summary>
+    /// Sets a model's full air pressure as typed in the plugin page's table and saves at once (docs/adr/ADR-0017, table): a
+    /// correction, which play can still raise or lower.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="model">The model.</param>
+    /// <param name="psi">The full pressure, in psi.</param>
+    private void SetAirTank(
+        TruckGame game,
+        string model,
+        double psi)
+    {
+        if (_airTanks.Set(game, model, psi))
+        {
+            var value = _airTanks.Learned(game, model)?.ToString("0.00", CultureInfo.InvariantCulture);
+            SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: air tanks: {AirTankText.Game(game)} {model} set to {value} psi on the plugin page");
+            _airTankSaver?.SaveSoon(DateTime.UtcNow);
+        }
+    }
+
+    /// <summary>
+    /// Forgets one model's learned air tank and saves at once (the plugin page's table, docs/adr/ADR-0017).
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <param name="model">The model.</param>
+    private void ForgetAirTank(
+        TruckGame game,
+        string model)
+    {
+        if (_airTanks.Forget(game, model))
+        {
+            SimHub.Logging.Current.Info($"DevDogs.TruckSimulator: air tanks: {AirTankText.Game(game)} {model} forgotten");
+            _airTankSaver?.SaveSoon(DateTime.UtcNow);
         }
     }
 

@@ -12,7 +12,6 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using DevDogs.TruckSimulator.Core.AddOns;
-using DevDogs.TruckSimulator.Core.Air;
 using DevDogs.TruckSimulator.Core.Diagnostics;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Steering;
@@ -73,9 +72,9 @@ public partial class SettingsControl : UserControl
     private readonly DashboardUpdates _dashboardUpdates;
     private readonly RadarDataCard _radarData;
     private readonly CompanyDataCard _companyData;
+    private readonly AirTanksTable _airTanks;
     private int _addOnCountdown;
     private int _wheelBaseCountdown;
-    private long _airTanksShown = -1; // the memory's version the air tank row shows
     private bool _wheelBaseFailed;
 
     /// <summary>
@@ -110,6 +109,7 @@ public partial class SettingsControl : UserControl
         _dashboardUpdates = new DashboardUpdates(DashboardUpdatesPanel, DashboardNoticePanel, (Style)FindResource("UpdateNoticeFrame"), model);
         _radarData = new RadarDataCard(RadarDataPanel, model);
         _companyData = new CompanyDataCard(RadarDataPanel, model);
+        _airTanks = new AirTanksTable(AirTanksSummary, AirTanksToggle, ForgetAirTanksButton, AirTanksPanel, model);
         _timer.Tick += (_, _) => OnTimer();
     }
 
@@ -124,7 +124,7 @@ public partial class SettingsControl : UserControl
     {
         RefreshRecordingStatus();
         RefreshWheelBase();
-        RefreshAirTanks();
+        _airTanks.Refresh();
         AtsCarsSummary.Text = WheelBaseStatus.AtsCarListSummary(_model.Settings.WheelAtsCarList);
         _addOnUpdates.Attach();
         _dashboardUpdates.Attach();
@@ -388,7 +388,7 @@ public partial class SettingsControl : UserControl
         {
             _wheelBaseCountdown = 5; // once a second
             RefreshWheelBase();
-            RefreshAirTanks();
+            _airTanks.Refresh();
         }
 
         _radarData.Tick();
@@ -448,37 +448,6 @@ public partial class SettingsControl : UserControl
         header.Text = now ? name + " · now" : name;
         header.Opacity = now ? 1 : 0.7;
         header.FontWeight = now ? FontWeights.SemiBold : FontWeights.Normal;
-    }
-
-    /// <summary>
-    /// Shows how many air tanks are learned, with every value in the tooltip (docs/adr/ADR-0017), when they changed.
-    /// </summary>
-    private void RefreshAirTanks()
-    {
-        var memory = _model.AirTanks;
-        var version = memory.Version;
-        if (version == _airTanksShown)
-        {
-            return;
-        }
-
-        _airTanksShown = version;
-        AirTanksSummary.Text = AirTankText.Summary(memory);
-        AirTanksSummary.ToolTip = AirTankText.Details(memory);
-        ForgetAirTanksButton.IsEnabled = memory.Entries().Count > 0;
-    }
-
-    /// <summary>
-    /// Forgets every learned air tank: each model starts again from the game's tank.
-    /// </summary>
-    /// <param name="sender">The button.</param>
-    /// <param name="e">The event data.</param>
-    private void ForgetAirTanksButton_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        _model.ForgetAirTanks();
-        RefreshAirTanks();
     }
 
     /// <summary>

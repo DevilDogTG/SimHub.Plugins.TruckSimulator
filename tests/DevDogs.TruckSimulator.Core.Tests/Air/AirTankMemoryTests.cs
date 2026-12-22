@@ -92,6 +92,42 @@ public class AirTankMemoryTests
     }
 
     [Fact]
+    public void Forget_OneModel_LeavesTheOthers()
+    {
+        var memory = new AirTankMemory();
+        memory.Set(TruckGame.Ets2, "man.tgx", 166.8);
+        memory.Set(TruckGame.Ets2, "volvo.fh16", 150);
+        memory.Set(TruckGame.Ats, "man.tgx", 130);
+        var version = memory.Version;
+
+        memory.Forget(TruckGame.Ets2, "vehicle.man.tgx").Should().BeTrue();
+
+        memory.Version.Should().BeGreaterThan(version);
+        memory.TankMax(TruckGame.Ets2, "man.tgx").Should().Be(AirTankMemory.Ets2DefaultPsi);
+        memory.Entries().Should().Equal(
+            new AirTank(TruckGame.Ets2, "volvo.fh16", 150),
+            new AirTank(TruckGame.Ats, "man.tgx", 130));
+    }
+
+    [Theory]
+    [InlineData(TruckGame.Ets2, "scania.r_2016")]
+    [InlineData(TruckGame.Ats, "man.tgx")]
+    [InlineData(TruckGame.Unknown, "man.tgx")]
+    public void Forget_OneModelNotLearned_IsNoChange(
+        TruckGame game,
+        string model)
+    {
+        var memory = new AirTankMemory();
+        memory.Set(TruckGame.Ets2, "man.tgx", 166.8);
+        var version = memory.Version;
+
+        memory.Forget(game, model).Should().BeFalse();
+
+        memory.Version.Should().Be(version);
+        memory.Count(TruckGame.Ets2).Should().Be(1);
+    }
+
+    [Fact]
     public void Entries_ListsEts2FirstThenAtsByModel()
     {
         var memory = new AirTankMemory();

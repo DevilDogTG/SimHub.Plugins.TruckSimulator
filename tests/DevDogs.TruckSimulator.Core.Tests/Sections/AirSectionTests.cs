@@ -96,6 +96,34 @@ public class AirSectionTests
         host.Properties.Should().Contain(AirSection.HasAir, true);
     }
 
+    [Fact]
+    public void Driven_IsTheModelAndItsTank()
+    {
+        var memory = new AirTankMemory();
+        memory.Set(TruckGame.Ets2, "man.tgx_euro6", 166.79);
+        var section = new AirSection(new PluginSettings(), memory);
+
+        section.Driven.Should().BeNull();
+        section.Update(Truck(TruckGame.Ets2, "vehicle.MAN.tgx_euro6", 120), DateTime.UnixEpoch, new FakeSectionHost());
+
+        section.Driven.Should().Be(new AirTank(TruckGame.Ets2, "man.tgx_euro6", 166.79));
+    }
+
+    [Theory]
+    [InlineData(TruckGame.Ats, "vehicle.ford.f150_23")]
+    [InlineData(TruckGame.Ets2, "")]
+    public void Driven_NoAirOrNoId_IsNull(
+        TruckGame game,
+        string id)
+    {
+        var section = new AirSection(new PluginSettings(), new AirTankMemory());
+        section.Update(Truck(game, "vehicle.man.tgx", 100), DateTime.UnixEpoch, new FakeSectionHost());
+
+        section.Update(Truck(game, id, 100), DateTime.UnixEpoch, new FakeSectionHost());
+
+        section.Driven.Should().BeNull();
+    }
+
     private static TruckTelemetry Truck(
         TruckGame game,
         string id,

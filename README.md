@@ -184,7 +184,7 @@ an ETS2 Coaches bus line (docs/adr/ADR-0014). Use `Job.Kind` to show a dash laye
 | `Job.Status` | text | `None`, `Taken`, `Loading`, `Ongoing`, `Completed` or `Abandoned`, from the game's own signals. A freight job or special transport is `Taken` until its cargo is on the truck (your own trailer loaded, or a company trailer attached at the pickup), `Loading` at the pickup, then `Ongoing`; it is `Completed` or `Abandoned` when the game delivers or cancels it, which SimHub sees once you leave the results screen. A car job or bus line has no `Loading`; it is `Ongoing` once it has a route, and completed or abandoned when the game ends it. `Completed` and `Abandoned` show for 2 seconds. |
 | `Job.InProgress` | bool | A job is under way: a freight job while the game reports one, a car job or bus line until the game ends it. |
 | `Job.Source.Company` / `Job.Source.City` | text | Where the job starts. A bus line: the stop of the current leg (no city). |
-| `Job.Destination.Company` / `Job.Destination.City` | text | Where it goes. A bus line: the next stop. A special transport's companies come from your game's save and map, named as your active mods name them; `Special transport` until they are known. |
+| `Job.Destination.Company` / `Job.Destination.City` | text | Where it goes. A bus line: the next stop. A special transport's companies come from your game's save and map, named as your active mods name them; `Special transport` until they are known. The company it starts from is found when you take the job and kept across restarts; if SimHub was off then, it may stay `Special transport`. |
 | `Job.Cargo` | text | The cargo's name (its id when the game gives no name); empty for a bus line. |
 | `Job.Income` | number | The job's pay in the game's base currency (euro in ETS2, dollar in ATS), as the game reports it. |
 | `Job.RemainingDeliveryTime.Minutes` | number | The whole time left, in in-game minutes. A bus line: to the next stop's arrival. |
@@ -417,7 +417,8 @@ dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --from-ga
 dotnet run --project tools/DevDogs.TruckSimulator.DataTools -- cameras --base <extracted game root> --game ets2 --out src/DevDogs.TruckSimulator.Core/Radar/Data/ets2
 ```
 
-The game files are read by `src/DevDogs.TruckSimulator.GameData`; its archive readers credit the works in
+The game files are scanned by `src/DevDogs.TruckSimulator.GameData`, through the archive readers in
+`src/DevDogs.TruckSimulator.Core/GameFiles`, which credit the works in
 [build/THIRD-PARTY-NOTICES.txt](build/THIRD-PARTY-NOTICES.txt).
 
 The same code builds a player's own list: `DevDogs.TruckSimulator.DataBuilder.exe` (in the release zip, needs the .NET

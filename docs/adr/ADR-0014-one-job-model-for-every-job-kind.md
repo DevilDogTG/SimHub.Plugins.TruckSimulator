@@ -5,7 +5,8 @@
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0012 (the radar data builder also builds the company depot list)
 **Amended:** 2026-12-18 (every job's status from the game's signals; the end flags flip and stay set); 1.16.0 by ADR-0015
-(special transport's company names from the company data)
+(special transport's company names from the company data); 1.20.1 (special transport's source is remembered across
+restarts)
 
 ## Context
 The plugin's job properties came from SimHub's `JobValues` only: `Job.InProgress` was `SpecialEventsValues.OnJob`,
@@ -78,7 +79,8 @@ library is the place for it later.
   takes its place. Completed when `Delivered` changed while it was followed (from its second update on, as the flags
   that change as a job appears belong to the one before), Abandoned when `Cancelled` changed; it waits 0.5 s after it
   is gone for one of them. Without either: Completed if it got within 30 m of its destination with the cargo on and a
-  speed limit seen (the old rule, now only a fallback), Abandoned if another job took its place, else it is gone
+  speed limit seen (the old rule; it is what ended an ETS2 special transport on 2026-12-23, which gave no end flag),
+  Abandoned if another job took its place, else it is gone
   without an end (kept in case it comes back, which carries on without events). The freight key adds the deadline
   (`JobValues.DeliveryTime`). The route no longer completes a job that is still on.
 - **Ended job shown:** any kind keeps its kind and its last values for 2 s with `Job.InProgress` false (as `Job.Status`
@@ -112,6 +114,14 @@ library is the place for it later.
     true (loaded and trailer attached; without trailer values, `CargoLoaded`), or, for a job seen with it on from its
     start, while the route left is still 95% of the planned distance. A job first seen with it on later (SimHub
     restarted mid-job) leaves the source unknown;
+    **Amended 1.20.1:** what was found at the start is remembered, and a job first seen with its cargo on names a depot
+    only within 100 m. The route test alone let a resumed job through: a route can be much longer than the planned
+    distance (603 km for 456 planned), so it held for about 170 km. The same job (Plymouth to Dover) started 20 m from
+    Stokes on 2026-12-22 and, resumed 285 m on a day later, named Trameri (256 m; Stokes 266 m). Each game's last special
+    transport is kept by the job's key (cargo, cities, planned distance, deadline) in
+    `PluginsData\Common\DevDogs.TruckSimulator\special-jobs.json`, with its depot or that none was found, so a
+    restart neither changes nor guesses it. A job seen loading (its cargo turns on) keeps the 1 km. 100 m is a choice:
+    one start is measured (20 m), and the first five targets measured were 10 to 68 m from their depots;
   - a side not found: `Special transport`.
 - **Company names:** the depot list's names are the game's own; the loaded profile's active mods win, as in the game
   (added after 1.15.0-dev.1, when a mod's names showed in Navigation Dash but not here). `profile.sii`'s

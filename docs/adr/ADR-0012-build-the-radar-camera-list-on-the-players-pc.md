@@ -5,6 +5,7 @@
 **Deciders:** DevilDogTG (maintainer)
 **Amends:** ADR-0001 (a .NET 10 program ships), ADR-0004 and ADR-0005 (where the camera list comes from), ADR-0009 (the
 update allow-list)
+**Amended:** 1.15.0 (the archive readers moved to Core)
 
 ## Context
 The radar's camera list is made by the maintainer: `tools/DevDogs.TruckSimulator.DataTools` (`cameras`) reads an
@@ -71,7 +72,8 @@ Option C.
   `src/DevDogs.TruckSimulator.GameData` (netstandard2.0). The readers were moved there from Navigation Dash's
   `GameFiles` (owner, 2026-12-08: this repo is Navigation Dash's parent, and Navigation Dash may use them from here):
   HashFS v2, CityHash and GDeflate, without HashFS v1, zip and texture reading, which only mods and Navigation Dash
-  need. Their credits are in `build/THIRD-PARTY-NOTICES.txt`, which goes into the zip's license file with the builder.
+  need. **Amended 1.15.0:** the archive readers live in Core (`GameFiles/`), as the plugin itself reads mods and the
+  updater installs only the files it knows (ADR-0014); GameData keeps the scan. Their credits are in `build/THIRD-PARTY-NOTICES.txt`, which goes into the zip's license file with the builder.
 - **Store:** `%LOCALAPPDATA%\DevDogs\TruckSimulator\radar\<game>\camera_db.csv` + `camera_db.meta.json`, the embedded
   format; the meta adds `source: built`, the build time, the builder version and the archives it read. A build writes
   to a temporary folder and moves the files in place only when complete, so a failed or cancelled build leaves the

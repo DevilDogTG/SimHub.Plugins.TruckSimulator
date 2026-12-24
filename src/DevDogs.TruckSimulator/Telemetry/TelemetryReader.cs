@@ -286,6 +286,17 @@ internal static class TelemetryReader
         }
     }
 
+    /// <summary>
+    /// Whether the cargo is loaded, for the drive history, which leaves a value nobody knows empty.
+    /// </summary>
+    /// <param name="sdk">The raw telemetry.</param>
+    /// <returns>The value; <see langword="null"/> when this SimHub does not have it.</returns>
+    internal static bool? ReadCargoLoadedIfKnown(SCSSdkClient.Object.SCSTelemetry sdk)
+    {
+        var loaded = CargoLoaded(sdk);
+        return _cargoLoadedMissing ? null : loaded;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static bool ReadCargoLoaded(SCSSdkClient.Object.SCSTelemetry sdk) => sdk.JobValues?.CargoLoaded ?? false;
 

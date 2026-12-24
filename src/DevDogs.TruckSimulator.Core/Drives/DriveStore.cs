@@ -14,7 +14,7 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// <param name="SizeBytes">The size of both its files.</param>
 public sealed record DriveEntry(
     string InfoPath,
-    DriveInfo Info,
+    DriveDetails Info,
     long SizeBytes)
 {
     /// <summary>Gets the profile's name, or <see langword="null"/> when it was not known.</summary>

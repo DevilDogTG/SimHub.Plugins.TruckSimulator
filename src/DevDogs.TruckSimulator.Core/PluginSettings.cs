@@ -224,6 +224,24 @@ public sealed class PluginSettings
     /// </summary>
     public string AtsGameFolder { get; set; } = "";
 
+    /// <summary>
+    /// Gets or sets a value indicating whether every ETS2 and ATS drive is recorded for the drive history (docs/adr/ADR-0018);
+    /// off for a new install: the files name the player's profile and mods, and take disk space.
+    /// </summary>
+    public bool DriveHistoryEnabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the drive history's folder, picked on the History tab; empty: <c>Drives</c> in the plugin's folder of
+    /// SimHub's common storage.
+    /// </summary>
+    public string DriveHistoryFolder { get; set; } = "";
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the History tab's Advanced section is unfolded: the telemetry recording for
+    /// tests, which few players need.
+    /// </summary>
+    public bool HistoryAdvancedSectionExpanded { get; set; }
+
     /// <summary>Gets or sets a value indicating whether the Settings tab's General section is unfolded.</summary>
     public bool GeneralSectionExpanded { get; set; } = true;
 

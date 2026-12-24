@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using DevDogs.TruckSimulator.Core.Drives;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Telemetry;
 using Microsoft.Win32;
@@ -42,6 +43,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
     private bool? _value;
     private volatile int _published = Unknown;
     private volatile UnitOptions? _units;
+    private volatile DriveProfile? _loadedProfile;
     private bool _retried;
     private bool _errorLogged;
     private bool _disposed;
@@ -79,6 +81,12 @@ internal sealed class ProfileConfigWatcher : IDisposable
     public string? ProfileFolder => Volatile.Read(ref _configPath) is { } config ? Path.GetDirectoryName(config) : null;
 
     /// <summary>
+    /// Gets the profile the game's log named, for the drive history, or <see langword="null"/> when none is known. The same
+    /// object as long as the profile does not change; read from any thread.
+    /// </summary>
+    public DriveProfile? LoadedProfile => _loadedProfile;
+
+    /// <summary>
     /// Follows the running game. Cheap when the game has not changed; call it on every update.
     /// </summary>
     /// <param name="game">The running game, or <see cref="TruckGame.Unknown"/> when none runs.</param>
@@ -98,7 +106,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
 
             Stop();
             _game = game;
-            _folders = GameFolders.For(game, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SteamRoot());
+            _folders = Folders(game);
             if (_folders is null)
             {
                 return;
@@ -108,6 +116,14 @@ internal sealed class ProfileConfigWatcher : IDisposable
             _logTimer.Change(TimeSpan.Zero, _logPoll);
         }
     }
+
+    /// <summary>
+    /// Gets where a game keeps its files on this PC.
+    /// </summary>
+    /// <param name="game">The game.</param>
+    /// <returns>The folders, or <see langword="null"/> for an unsupported game.</returns>
+    public static GameFolders? Folders(TruckGame game) =>
+        GameFolders.For(game, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), SteamRoot());
 
     /// <summary>
     /// Stops watching.
@@ -162,6 +178,7 @@ internal sealed class ProfileConfigWatcher : IDisposable
         _logOffset = 0;
         _profile.Reset();
         _lastProfile = null;
+        _loadedProfile = null;
         Publish(null, null);
     }
 
@@ -187,6 +204,12 @@ internal sealed class ProfileConfigWatcher : IDisposable
 
             _lastProfile = profile;
             WatchConfig(ProfileConfigLocator.Find(_folders, profile, DiskProbe.Instance));
+
+            var loaded = profile is null ? null : new DriveProfile(profile.Name, profile.Storage, ProfileFolder);
+            if (loaded != _loadedProfile)
+            {
+                _loadedProfile = loaded;
+            }
         }
     }
 

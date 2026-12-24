@@ -41,7 +41,7 @@ public static class DriveEnds
 /// A drive's information file (docs/adr/ADR-0018), format 1. A value not known is <c>null</c>. Fields may be added, never
 /// renamed or dropped: tools read them by name.
 /// </summary>
-public sealed class DriveInfo
+public sealed class DriveDetails
 {
     /// <summary>What <see cref="Format"/> says in a file of this format.</summary>
     public const string FormatName = "ddtruck-drive";

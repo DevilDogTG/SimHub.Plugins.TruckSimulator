@@ -20,7 +20,7 @@ public static class DriveRepair
     /// <param name="reason">Why the drive ended, one of <see cref="DriveEnds"/>.</param>
     /// <returns>The information written, or <see langword="null"/> when the file is not one of this format.</returns>
     /// <exception cref="IOException">A file cannot be opened or written; a drive still being recorded is such a one.</exception>
-    public static DriveInfo? Close(
+    public static DriveDetails? Close(
         string infoPath,
         string reason)
     {

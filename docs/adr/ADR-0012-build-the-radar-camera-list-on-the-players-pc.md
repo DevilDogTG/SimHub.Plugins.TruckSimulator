@@ -73,7 +73,8 @@ Option C.
   `GameFiles` (owner, 2026-12-08: this repo is Navigation Dash's parent, and Navigation Dash may use them from here):
   HashFS v2, CityHash and GDeflate, without HashFS v1, zip and texture reading, which only mods and Navigation Dash
   need. **Amended 1.15.0:** the archive readers live in Core (`GameFiles/`), as the plugin itself reads mods and the
-  updater installs only the files it knows (ADR-0014); GameData keeps the scan. Their credits are in `build/THIRD-PARTY-NOTICES.txt`, which goes into the zip's license file with the builder.
+  updater installs only the files it knows (ADR-0014); GameData keeps the scan. Their credits are in
+  `build/THIRD-PARTY-NOTICES.txt`, which goes into the zip's license file with the builder.
 - **Store:** `%LOCALAPPDATA%\DevDogs\TruckSimulator\radar\<game>\camera_db.csv` + `camera_db.meta.json`, the embedded
   format; the meta adds `source: built`, the build time, the builder version and the archives it read. A build writes
   to a temporary folder and moves the files in place only when complete, so a failed or cancelled build leaves the

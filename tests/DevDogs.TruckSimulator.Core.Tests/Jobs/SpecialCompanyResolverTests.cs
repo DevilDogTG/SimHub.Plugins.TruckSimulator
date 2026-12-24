@@ -97,11 +97,13 @@ public sealed class SpecialCompanyResolverTests : IDisposable
     {
         public Dictionary<string, string> Ats { get; } = [];
 
+        public Dictionary<string, string> Ets2 { get; } = [];
+
         public List<TruckGame> Refreshes { get; } = [];
 
         public bool Reads { get; set; } = true;
 
-        public IReadOnlyDictionary<string, string> Names(TruckGame game) => game == TruckGame.Ats ? Ats : new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> Names(TruckGame game) => game == TruckGame.Ats ? Ats : Ets2;
 
         public bool Refresh(TruckGame game)
         {
@@ -188,6 +190,95 @@ public sealed class SpecialCompanyResolverTests : IDisposable
         resolver.Find(Yakima(46500, -56000, loaded: true, route: 180_000)).Source.Should().BeEmpty();
         resolver.Find(Yakima(46500, -56000, loaded: true, route: 179_000)).Source.Should().BeEmpty();
         _log.Should().BeEmpty();
+    }
+
+    /// <summary>Plymouth's depots in ETS2 1.62.4.2.</summary>
+    private const string Plymouth = """
+        company,city,x,z,name
+        euroacres,plymouth,-59728.61,-8371.09,EuroAcres
+        eurogoodies,plymouth,-60083.51,-7665.55,EuroGoodies
+        stokes,plymouth,-59664.54,-7822.62,Stokes
+        trameri,plymouth,-59883.72,-7867.09,Trameri
+        """;
+
+    /// <summary>
+    /// The ETS2 special transport Plymouth - Dover of 2026-12-22, 456 km planned and a route of 603 km.
+    /// </summary>
+    private static SpecialJobQuery Dover(
+        double x,
+        double z,
+        string key = "dover-1") => new(TruckGame.Ets2, key, "dumper_tire", 456, "plymouth", "dover", x, z, true, 603_000);
+
+    /// <summary>The truck as the job was taken: 20 m from Stokes.</summary>
+    private static SpecialJobQuery DoverTaken(string key = "dover-1") => Dover(-59654.7, -7805.6, key);
+
+    /// <summary>The truck a day later, 285 m on: 256 m from Trameri, 266 m from Stokes.</summary>
+    private static SpecialJobQuery DoverResumed(string key = "dover-1") => Dover(-59739.2, -8077.9, key);
+
+    /// <summary>A resolver as SimHub makes one at each start, with what the last one left in the file.</summary>
+    private SpecialCompanyResolver Restarted() => new(
+        _ => DepotList.Parse(new StringReader(Plymouth)),
+        () => _profile,
+        _log.Add,
+        () => _now,
+        work => work(),
+        sources: SpecialJobSources.Load(Path.Combine(_profile, SpecialJobSources.FileName), _log.Add));
+
+    [Fact]
+    public void Find_SameJobAfterARestart_KeepsTheSourceFoundAtItsStart()
+    {
+        Restarted().Find(DoverTaken()).Source.Should().Be("Stokes");
+
+        var resumed = Restarted().Find(DoverResumed());
+
+        resumed.SourceId.Should().Be("stokes");
+        resumed.Source.Should().Be("Stokes");
+        _log.Should().HaveCount(2);
+        _log[1].Should().Contain("Stokes (stokes), as found when the job started");
+    }
+
+    [Fact]
+    public void Find_FirstSeenAFewHundredMetresOn_SourceStaysUnknown()
+    {
+        // The job was taken while SimHub was off: Trameri is the nearest depot now, but not where the job started.
+        Restarted().Find(DoverResumed()).Source.Should().BeEmpty();
+
+        _log.Should().ContainSingle().Which.Should().Contain("no depot within 100 m");
+    }
+
+    [Fact]
+    public void Find_SourceNotKnownAtFirst_NotGuessedAfterARestart()
+    {
+        Restarted().Find(DoverResumed());
+
+        // Restarted again beside Trameri's depot, still near the start of the route.
+        Restarted().Find(Dover(-59880, -7870)).Source.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Find_AnotherJobAfterARestart_FindsItsOwnSource()
+    {
+        Restarted().Find(DoverTaken());
+
+        Restarted().Find(Dover(-59880, -7870, "dover-2")).Source.Should().Be("Trameri");
+    }
+
+    [Fact]
+    public void Find_RememberedSource_NamedAsTheModsNameIt()
+    {
+        Restarted().Find(DoverTaken());
+        var mods = new FakeModNames();
+        mods.Ets2["stokes"] = "DHL";
+        var resolver = new SpecialCompanyResolver(
+            _ => null,
+            () => _profile,
+            _log.Add,
+            () => _now,
+            work => work(),
+            modNames: mods,
+            sources: SpecialJobSources.Load(Path.Combine(_profile, SpecialJobSources.FileName), _log.Add));
+
+        resolver.Find(DoverResumed()).Source.Should().Be("DHL");
     }
 
     [Fact]

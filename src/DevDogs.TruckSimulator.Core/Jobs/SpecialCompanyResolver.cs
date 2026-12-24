@@ -13,17 +13,25 @@ namespace DevDogs.TruckSimulator.Core.Jobs;
 ///   destination city's depot nearest it, within <see cref="DepotRadius"/>. ETS2 saves the job the moment it is
 ///   taken, ATS about a minute later, so the newest save of the loaded profile is checked every
 ///   <see cref="SaveCheckInterval"/>, in the background, until it holds this job;</item>
-///   <item>the source: the save names none, so the source city's depot nearest the truck when the cargo is loaded,
-///   within <see cref="DepotRadius"/>: the update the cargo turns loaded, or, for a job seen loaded from its start,
-///   while the route left is still most of the job (<see cref="StartShare"/>). Seen loaded later (SimHub restarted
-///   mid-job), the truck may be anywhere, so the source stays unknown.</item>
+///   <item>the source: the save names none, so the source city's depot nearest the truck at the start, remembered for
+///   the job (<see cref="SpecialJobSources"/>), as a restart later in the job cannot find it again: within
+///   <see cref="DepotRadius"/> the update the cargo turns loaded, or, for a job first seen loaded, within
+///   <see cref="StartRadius"/> while the route left is still most of the job (<see cref="StartShare"/>). Such a job may
+///   have been driven before it was seen, so a truck further from every depot leaves the source unknown.</item>
 /// </list>
 /// A side not found stays unknown for the rest of the job.
 /// </summary>
 public sealed class SpecialCompanyResolver : ISpecialJobCompanies
 {
-    /// <summary>How far, in metres, a depot may be from the save's target, or the truck, to be the company.</summary>
+    /// <summary>How far, in metres, a depot may be from the save's target, or the truck as it loads, to be the
+    /// company.</summary>
     public const double DepotRadius = 1000;
+
+    /// <summary>
+    /// How far, in metres, a depot may be from the truck of a job first seen with its cargo on. A special transport starts
+    /// at its depot (measured: 20 m), and a few hundred metres on another company's depot can be the nearest.
+    /// </summary>
+    public const double StartRadius = 100;
 
     /// <summary>How often the newest save is checked while the destination is not known.</summary>
     public static readonly TimeSpan SaveCheckInterval = TimeSpan.FromSeconds(5);
@@ -38,6 +46,7 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     private readonly Action<Action> _runInBackground;
     private readonly Func<string, SaveJob?> _readSave;
     private readonly IModCompanyNames? _modNames;
+    private readonly SpecialJobSources? _sources;
     private readonly object _gate = new();
 
     private string _key = "";
@@ -65,6 +74,8 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     /// <param name="readSave">Reads a save's job; <see cref="SaveJobFile.Read(string)"/> when <see langword="null"/>.</param>
     /// <param name="modNames">The company names the profile's mods give, which win over the list's; read again (in the
     /// background) when a special transport job starts. None when <see langword="null"/>.</param>
+    /// <param name="sources">Remembers where a job started across restarts. Nothing is remembered when
+    /// <see langword="null"/>.</param>
     public SpecialCompanyResolver(
         Func<TruckGame, DepotList?> depots,
         Func<string?> profileFolder,
@@ -72,7 +83,8 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
         Func<DateTime>? utcNow = null,
         Action<Action>? runInBackground = null,
         Func<string, SaveJob?>? readSave = null,
-        IModCompanyNames? modNames = null)
+        IModCompanyNames? modNames = null,
+        SpecialJobSources? sources = null)
     {
         _depots = depots;
         _profileFolder = profileFolder;
@@ -81,6 +93,7 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
         _runInBackground = runInBackground ?? (work => Task.Run(work));
         _readSave = readSave ?? SaveJobFile.Read;
         _modNames = modNames;
+        _sources = sources;
     }
 
     /// <inheritdoc />
@@ -88,6 +101,7 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
     {
         var startCheck = false;
         var readModNames = false;
+        var saveSource = false;
         SpecialCompanies found;
         lock (_gate)
         {
@@ -100,6 +114,11 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
                 _sourceDone = _destinationDone = _seenUnloaded = false;
                 _nextCheck = DateTime.MinValue;
                 _lastSave = null; // the save read for the last job may hold this one
+                if (_sources?.TryGet(query.Game, query.Key, out _source) == true)
+                {
+                    _sourceDone = true;
+                    _log($"Special transport from {query.SourceCityId}: {Describe(_source, query.Game)}, as found when the job started.");
+                }
             }
 
             _seenUnloaded |= !query.CargoLoaded;
@@ -107,10 +126,13 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
             if (!_sourceDone && query.CargoLoaded && (_seenUnloaded || atStart))
             {
                 _sourceDone = true;
-                _source = _depots(query.Game)?.Nearest(query.SourceCityId, query.TruckX, query.TruckZ, DepotRadius);
+                var radius = _seenUnloaded ? DepotRadius : StartRadius;
+                _source = _depots(query.Game)?.Nearest(query.SourceCityId, query.TruckX, query.TruckZ, radius);
+                _sources?.Remember(query.Game, query.Key, _source);
+                saveSource = _sources is not null;
                 _log(_source is null
-                    ? $"Special transport from {query.SourceCityId}: no depot within {DepotRadius:0} m of the truck with the cargo loaded."
-                    : $"Special transport from {query.SourceCityId}: {Name(_source, query.Game)} ({_source.Company}), the depot nearest the truck with the cargo loaded.");
+                    ? $"Special transport from {query.SourceCityId}: no depot within {radius:0} m of the truck with the cargo loaded."
+                    : $"Special transport from {query.SourceCityId}: {Describe(_source, query.Game)}, the depot nearest the truck with the cargo loaded.");
             }
 
             var now = _utcNow();
@@ -135,6 +157,11 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
                 Name(_source, query.Game),
                 _destination?.Company ?? "",
                 Name(_destination, query.Game));
+        }
+
+        if (saveSource)
+        {
+            _runInBackground(_sources!.Save); // set only when there are sources
         }
 
         if (readModNames)
@@ -192,6 +219,16 @@ public sealed class SpecialCompanyResolver : ISpecialJobCompanies
 
         return _modNames?.Names(game).TryGetValue(depot.Company, out var name) == true ? name : depot.Name;
     }
+
+    /// <summary>
+    /// A depot for the log: its company's name and token.
+    /// </summary>
+    /// <param name="depot">The depot, or <see langword="null"/>.</param>
+    /// <param name="game">The game.</param>
+    /// <returns>The text.</returns>
+    private string Describe(
+        Depot? depot,
+        TruckGame game) => depot is null ? "company not known" : $"{Name(depot, game)} ({depot.Company})";
 
     /// <summary>
     /// Finds the newest save of a profile: its newest <c>save/&lt;slot&gt;/game.sii</c> (autosaves, quick save,

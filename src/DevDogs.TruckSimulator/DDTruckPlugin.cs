@@ -161,9 +161,18 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
 
         _dashboard = new DashboardSection(Settings, () => _profileConfig.Units);
 
+        // SimHub returns its storage path relative to its install folder; resolve it so the log and the
+        // settings page show where recordings really are.
+        _recordingsFolder = Path.GetFullPath(Path.Combine(
+            AppDomain.CurrentDomain.BaseDirectory,
+            pluginManager.GetCommonStoragePath(),
+            "DevDogs.TruckSimulator",
+            "Recordings"));
+
         // Special transport's companies: the save's target and the truck at loading, matched to the depot list built
         // beside the radar's camera list, else the one that comes with the plugin, named as the profile's active mods
-        // name them (docs/adr/ADR-0014), from the company data (docs/adr/ADR-0015).
+        // name them (docs/adr/ADR-0014), from the company data (docs/adr/ADR-0015). Where the job started is kept in a file
+        // of its own beside the recordings, for a restart later in the job.
         var depots = new DepotLists(RadarLists.GameFolder, DepotList.LoadEmbedded);
         Action<string> jobLog = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
         _companyNames = new ProfileCompanyNames(
@@ -176,16 +185,10 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
                 depots.For,
                 () => _profileConfig.ProfileFolder,
                 jobLog,
-                modNames: _companyNames),
+                modNames: _companyNames,
+                sources: SpecialJobSources.Load(Path.Combine(Path.GetDirectoryName(_recordingsFolder)!, SpecialJobSources.FileName), jobLog)),
             jobLog);
 
-        // SimHub returns its storage path relative to its install folder; resolve it so the log and the
-        // settings page show where recordings really are.
-        _recordingsFolder = Path.GetFullPath(Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory,
-            pluginManager.GetCommonStoragePath(),
-            "DevDogs.TruckSimulator",
-            "Recordings"));
         _recording = new RecordingSection(new TelemetryRecorder(), new FileRecordingTarget(_recordingsFolder), InformationalVersion);
 
         // Each truck model's full air pressure, learned in play and kept in a file of its own beside the recordings

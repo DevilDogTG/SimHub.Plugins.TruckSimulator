@@ -212,7 +212,7 @@ public sealed class DriveStore(
             }
         }
 
-        log($"drive history: {deleted.Count} drives ({DriveText.Size(bytes)}) moved to the Recycle Bin, {kept.Count} kept"
+        log($"drive history: {DriveText.Count(deleted.Count)} ({DriveText.Size(bytes)}) moved to the Recycle Bin, {kept.Count} kept"
             + string.Concat(kept.Select(drive => $"; {drive.InfoPath}: {drive.Reason}")));
         return new DriveDeletion(deleted, bytes, kept);
     }

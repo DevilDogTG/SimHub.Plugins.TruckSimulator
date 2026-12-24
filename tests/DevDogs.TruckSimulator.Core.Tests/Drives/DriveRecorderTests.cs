@@ -130,6 +130,25 @@ public class DriveRecorderTests
     }
 
     [Fact]
+    public void Dispose_AnEndedDriveStillWaitsForItsFile_IsFinishedAtOnce()
+    {
+        var clock = 1000.0;
+        using var drive = new SimulatedDrive(options => options with { InUseSeconds = 1000 });
+        using var recorder = new DriveRecorder(drive.Session, drive.Log.Add, capacity: 5000, clock: () => clock) { Enabled = true };
+        Send(recorder, drive, 1300, value => clock = value);
+        Wait(() => drive.InfoFiles().Length == 1);
+        using (new FileStream(drive.InfoFiles()[0], FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            recorder.Enabled = false;
+            Wait(() => drive.Session.HasWork && !drive.Session.HasDrive);
+        }
+
+        recorder.Dispose();
+
+        drive.Infos().Single().EndReason.Should().Be("switched-off");
+    }
+
+    [Fact]
     public void StartNewDrive_InADrive_EndsItAtTheNextRow()
     {
         var clock = 1000.0;

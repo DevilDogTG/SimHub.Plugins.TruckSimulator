@@ -235,10 +235,12 @@ public sealed class DriveStore(
             .SelectMany(folder => Files(folder, DriveFolders.InfoExtension))
             .Where(path => DriveFolders.IsInfoPath(root, path));
 
-    // Where the information file of a data file without one belongs.
+    // Where the information file of a data file without one belongs; also of a repaired data file not put in its place yet.
     private static IEnumerable<string> LoneDataFiles(string root) =>
         TruckFolders(root)
-            .SelectMany(folder => Files(folder, DriveFolders.DataExtension))
+            .SelectMany(folder => Files(folder, DriveFolders.DataExtension)
+                .Concat(Files(folder, DriveFolders.DataExtension + ".tmp").Select(path => path.Substring(0, path.Length - ".tmp".Length))))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(DriveFolders.InfoPath)
             .Where(path => DriveFolders.IsInfoPath(root, path) && !File.Exists(path));
 

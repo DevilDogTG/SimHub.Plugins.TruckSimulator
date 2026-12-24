@@ -29,7 +29,9 @@ public static class DriveRepair
             return null;
         }
 
-        var (rows, length) = RepairData(DriveFolders.DataPath(infoPath));
+        var dataPath = DriveFolders.DataPath(infoPath);
+        TakeUp(dataPath);
+        var (rows, length) = RepairData(dataPath);
         Finish(info, rows, length, reason);
         DriveInfoFile.Write(infoPath, info);
         return info;
@@ -49,6 +51,7 @@ public static class DriveRepair
         string reason)
     {
         var dataPath = DriveFolders.DataPath(infoPath);
+        TakeUp(dataPath);
         if (!File.Exists(dataPath) || !HasRows(dataPath))
         {
             return null;
@@ -76,7 +79,7 @@ public static class DriveRepair
                 DriveSurroundings.OptionNames.ToDictionary(name => name, _ => (string?)null),
                 StringComparer.Ordinal),
         };
-        Finish(info, rows, length, reason);
+        Finish(info, rows, length, info.Complete ? info.EndReason ?? reason : reason);
 
         var damaged = infoPath + DriveFolders.DamagedExtension;
         if (File.Exists(infoPath) && !File.Exists(damaged) && File.ReadAllBytes(infoPath).Any(value => value != 0))
@@ -110,6 +113,18 @@ public static class DriveRepair
     {
         var folder = Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(infoPath) ?? ""));
         return folder is null or "" or DriveFolders.UnknownProfile ? null : folder;
+    }
+
+    // A crash between the two renames of a repair leaves no data file, but the repaired one under its first name, and that was
+    // written whole before; or, where that was lost too, the damaged one.
+    private static void TakeUp(string dataPath)
+    {
+        if (!File.Exists(dataPath)
+            && new[] { dataPath + ".tmp", dataPath + DriveFolders.DamagedExtension }
+                .FirstOrDefault(path => File.Exists(path) && HasRows(path)) is { } left)
+        {
+            File.Move(left, dataPath);
+        }
     }
 
     private static bool HasRows(string dataPath)

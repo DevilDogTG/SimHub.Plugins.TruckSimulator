@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.GameFiles;
 using DevDogs.TruckSimulator.Core.Jobs;
@@ -16,6 +18,10 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// </summary>
 public sealed class DriveSetupReader
 {
+    private static readonly Regex ModCount = new(
+        @"^\s*active_mods\s*:\s*(?<count>\d+)",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
     private readonly Dictionary<string, WatchedFile> _files = new(StringComparer.OrdinalIgnoreCase);
     private string? _logRead;
     private IReadOnlyList<DriveInfoMod> _logged = [];
@@ -88,11 +94,17 @@ public sealed class DriveSetupReader
         return options;
     }
 
-    // The file always says how many mods there are, also when there are none: without that it is not whole.
-    private static IReadOnlyList<ActiveMod>? ReadMods(string path) =>
-        SiiText.Read(SharedFile.ReadAllBytes(path)) is { } text && text.IndexOf("active_mods", StringComparison.Ordinal) >= 0
-            ? ActiveMods.Parse(text)
-            : null;
+    // The file always says how many mods there are, also when there are none: without that many it is not whole.
+    private static IReadOnlyList<ActiveMod>? ReadMods(string path)
+    {
+        if (SiiText.Read(SharedFile.ReadAllBytes(path)) is not { } text)
+        {
+            return null;
+        }
+
+        var mods = ActiveMods.Parse(text);
+        return ModCount.Match(text).Groups["count"].Value == mods.Count.ToString(CultureInfo.InvariantCulture) ? mods : null;
+    }
 
     private static (DateTime Written, long Length)? Stamp(string path)
     {

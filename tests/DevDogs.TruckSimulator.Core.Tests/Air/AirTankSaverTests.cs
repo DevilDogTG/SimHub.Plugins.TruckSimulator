@@ -174,6 +174,26 @@ public class AirTankSaverTests
     }
 
     [Fact]
+    public void Replace_NewFileGone_KeepsTheOldOne()
+    {
+        // A virus scanner can take the new file away between writing it and putting it in place.
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "old");
+
+            var replace = () => WholeFile.Replace(path + ".tmp", path, null);
+
+            replace.Should().Throw<IOException>();
+            File.ReadAllText(path).Should().Be("old");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Load_MissingFile_IsEmpty()
     {
         var log = new List<string>();

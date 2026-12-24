@@ -166,6 +166,24 @@ public class DriveCrashTests
         drive.Infos().Single().Complete.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(".tmp")]
+    [InlineData(".damaged")]
+    public void Close_CutOffWhileTheRepairedFileWasPutInPlace_TakesItUp(string extension)
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(100);
+        var copy = Cut(drive, 0);
+        var data = DriveFolders.DataPath(copy);
+        File.Move(data, data + extension);
+
+        var details = DriveRepair.Close(copy, DriveEnds.Interrupted);
+
+        details!.Rows.Should().BeGreaterThan(80 * DriveRecorder.RowsPerSecond); // a drive of this format
+        SimulatedDrive.LinesOf(data).Should().HaveCount((int)details.Rows + 1);
+        File.Exists(data + extension).Should().BeFalse();
+    }
+
     [Fact]
     public void Close_DataFileMissing_ClosesTheInformationWithoutRows()
     {

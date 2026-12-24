@@ -281,10 +281,14 @@ public sealed class DriveRecorder : IDisposable
                 {
                     _session.Add(row);
                 }
-                else if (stopping || !enabled)
+                else if (stopping)
                 {
                     // The rows that were waiting are written: now the drive can end.
-                    _session.End(stopping ? DriveEnds.SimHubClosed : DriveEnds.SwitchedOff, _clock());
+                    _session.Stop(_clock());
+                }
+                else if (!enabled)
+                {
+                    _session.End(DriveEnds.SwitchedOff, _clock());
                 }
 
                 var now = _clock();

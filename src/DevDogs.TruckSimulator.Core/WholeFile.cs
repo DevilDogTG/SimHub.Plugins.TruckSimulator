@@ -83,9 +83,11 @@ internal static class WholeFile
                 File.Replace(temp, path, backup);
                 return;
             }
-            catch (Exception ex) when (ex is PlatformNotSupportedException || (ex is IOException && ex.HResult is not (InUse or Locked)))
+            catch (Exception ex) when (File.Exists(temp)
+                && (ex is PlatformNotSupportedException || (ex is IOException && ex.HResult is not (InUse or Locked))))
             {
-                // A volume without replace support: out of the way first, then move.
+                // A volume without replace support: out of the way first, then move. Not when the new file is gone, for example
+                // taken by a virus scanner: then the old one is all there is.
                 if (backup is null)
                 {
                     File.Delete(path);

@@ -21,7 +21,7 @@ public sealed class DriveSetupReaderTests : IDisposable
         File.WriteAllText(Path.Combine(_profile, "profile.sii"), """
             SiiNunit
             {
-             active_mods: 2
+             active_mods: 3
              active_mods[0]: "example_physics_v1|Example physics"
              active_mods[1]: "mod_workshop_package.0000000026A8C2A4|Example sounds"
              active_mods[2]: "example_missing|Example missing"
@@ -90,6 +90,50 @@ public sealed class DriveSetupReaderTests : IDisposable
         File.WriteAllText(Path.Combine(_profile, "profile.sii"), "SiiNunit\n{\n active_mods: 0\n}\n");
 
         new DriveSetupReader().Read(new GameFolders(_documents, null, 227300), _profile, logToo: true).Mods.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Read_ProfileWithoutMods_DoesNotTakeTheOnesLoggedBefore()
+    {
+        File.WriteAllText(Path.Combine(_profile, "profile.sii"), "SiiNunit\n{\n active_mods: 0\n}\n");
+        File.WriteAllLines(Path.Combine(_documents, "game.log.txt"),
+            ["00:01:09.000 : [mods] Active local mod other (name: Other, version: 2, author: Nobody)"]);
+
+        new DriveSetupReader().Read(new GameFolders(_documents, null, 227300), _profile, logToo: true).Mods.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Read_ModListCaughtHalfWritten_IsNoChange()
+    {
+        var file = Path.Combine(_profile, "profile.sii");
+        var whole = "SiiNunit\n{\n active_mods: 2\n active_mods[0]: \"one|One\"\n active_mods[1]: \"two|Two\"\n}\n";
+        File.WriteAllText(file, whole);
+        var folders = new GameFolders(_documents, null, 227300);
+        var reader = new DriveSetupReader();
+        var before = reader.Read(folders, _profile, logToo: true);
+
+        File.WriteAllText(file, whole.Substring(0, whole.IndexOf("two", StringComparison.Ordinal)));
+        reader.Read(folders, _profile, logToo: false);
+
+        before.EndedBy(reader.Read(folders, _profile, logToo: false)).Should().BeNull();
+    }
+
+    [Fact]
+    public void Session_OptionWrittenJustBeforeDrivingOn_NoRowOfItIsInTheOldDrive()
+    {
+        var folders = new GameFolders(_documents, null, 227300);
+        var file = Path.Combine(_profile, "config_local.cfg");
+        Put(file, Local("0.70"));
+        var reader = new DriveSetupReader();
+        using var drive = new SimulatedDrive(options => options with { Setup = (_, _, logToo) => reader.Read(folders, _profile, logToo) });
+        drive.Drive(65).Pause(20);
+
+        Put(file, Local("0.80") + "\n");
+        drive.Drive(65);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+
+        drive.Infos().Select(details => details.Rows).Should().Equal(65 * DriveRecorder.RowsPerSecond, 65 * DriveRecorder.RowsPerSecond);
+        drive.Infos().Select(details => details.GameOptions!["g_brake_intensity"]).Should().Equal("0.70", "0.80"); // always written
     }
 
     [Theory]

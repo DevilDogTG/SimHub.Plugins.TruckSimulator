@@ -53,8 +53,10 @@ Option C, off until the player switches it on (*Record every drive* on the Histo
   `config.cfg`. Never another profile's: while the profile is not known, neither are its options.
 - Options and mods are taken at the drive's first row and looked at again once a second and after each pause, on the
   recorder's thread. A file is read only when its time or size changed, and only once it stayed the same for two looks, so
-  not while the game writes it. A value that cannot be read any more is not a change; the same mods in another load order or
-  version are one. An option the game writes only as it closes cannot be placed in the drive: `gameOptionsAtEnd` then has
+  not while the game writes it; after a pause the two looks come at once, so what was changed in the pause holds from the
+  next drive's first row. What the game writes while the truck already drives is noticed within about two seconds, and
+  those rows stay in the old drive. A value that cannot be read any more is not a change, nor is a mod list with fewer mods
+  than it says; the same mods in another load order or version are one. An option the game writes only as it closes cannot be placed in the drive: `gameOptionsAtEnd` then has
   the new value, and says that some of the rows may have run with it.
 - When SimHub reports no game, the game's program is looked for. While it runs the drive goes on, up to ten minutes without
   data; then it ends.

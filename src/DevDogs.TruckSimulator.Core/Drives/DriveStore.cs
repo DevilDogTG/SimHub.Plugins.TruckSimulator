@@ -11,7 +11,7 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// </summary>
 /// <param name="InfoPath">Its information file.</param>
 /// <param name="Info">What the file says.</param>
-/// <param name="SizeBytes">The size of both its files.</param>
+/// <param name="SizeBytes">The size of both its files, and of a damaged copy kept beside them.</param>
 public sealed record DriveEntry(
     string InfoPath,
     DriveDetails Info,
@@ -83,7 +83,7 @@ public sealed class DriveStore(
     }
 
     /// <summary>
-    /// Closes the drives a crash cut off.
+    /// Closes the drives a crash cut off, and gives a drive that lost its information file in it a new one.
     /// </summary>
     /// <param name="root">The history's folder.</param>
     /// <param name="startedBefore">Only drives started before this, UTC: a newer one may still be being recorded.</param>
@@ -93,21 +93,34 @@ public sealed class DriveStore(
         DateTime startedBefore)
     {
         var closed = 0;
-        foreach (var infoPath in InfoFiles(root))
+        foreach (var infoPath in InfoFiles(root).Concat(LoneDataFiles(root)))
         {
             try
             {
-                if (IsRunning(infoPath)
-                    || DriveInfoFile.Read(infoPath) is not { Complete: false } info
-                    || info.StartedAt >= startedBefore)
+                if (IsRunning(infoPath))
                 {
                     continue;
                 }
 
-                if (DriveRepair.Close(infoPath, DriveEnds.Interrupted) is { } repaired)
+                var info = File.Exists(infoPath) ? DriveInfoFile.Read(infoPath) : null;
+                if (info is { Complete: true } || (info is null ? DriveFolders.StartOf(infoPath) : info.StartedAt) >= startedBefore)
+                {
+                    continue;
+                }
+
+                if (info is not null && DriveRepair.Close(infoPath, DriveEnds.Interrupted) is { } repaired)
                 {
                     closed++;
                     log($"drive history: closed a drive that was cut off, {repaired.Rows} rows: {infoPath}");
+                }
+                else if (info is null && DriveRepair.Rebuild(infoPath, DriveEnds.Interrupted) is { } rebuilt)
+                {
+                    closed++;
+                    log($"drive history: the information file of a drive was damaged or missing and is made again from its {rebuilt.Rows} rows: {infoPath}");
+                }
+                else if (info is null)
+                {
+                    log($"drive history: damaged, or not a drive of this plugin; left as it is: {infoPath}");
                 }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -194,12 +207,12 @@ public sealed class DriveStore(
             try
             {
                 var dataPath = DriveFolders.DataPath(infoPath);
-                var size = Length(infoPath) + Length(dataPath);
+                var size = Length(infoPath) + DataLength(infoPath);
 
-                // The data first: without its information file it would be a file that belongs to nothing.
-                if (File.Exists(dataPath))
+                // The information file last: without it the others would belong to nothing.
+                foreach (var path in new[] { dataPath, dataPath + DriveFolders.DamagedExtension, infoPath + DriveFolders.DamagedExtension }.Where(File.Exists))
                 {
-                    recycle(dataPath);
+                    recycle(path);
                 }
 
                 recycle(infoPath);
@@ -217,19 +230,22 @@ public sealed class DriveStore(
         return new DriveDeletion(deleted, bytes, kept);
     }
 
-    private static IEnumerable<string> InfoFiles(string root)
-    {
-        if (string.IsNullOrWhiteSpace(root))
-        {
-            return [];
-        }
-
-        return new[] { "ETS2", "ATS" }
-            .SelectMany(game => Folders(Path.Combine(root, game)))
-            .SelectMany(Folders)
-            .SelectMany(folder => Files(folder))
+    private static IEnumerable<string> InfoFiles(string root) =>
+        TruckFolders(root)
+            .SelectMany(folder => Files(folder, DriveFolders.InfoExtension))
             .Where(path => DriveFolders.IsInfoPath(root, path));
-    }
+
+    // Where the information file of a data file without one belongs.
+    private static IEnumerable<string> LoneDataFiles(string root) =>
+        TruckFolders(root)
+            .SelectMany(folder => Files(folder, DriveFolders.DataExtension))
+            .Select(DriveFolders.InfoPath)
+            .Where(path => DriveFolders.IsInfoPath(root, path) && !File.Exists(path));
+
+    private static IEnumerable<string> TruckFolders(string root) =>
+        string.IsNullOrWhiteSpace(root)
+            ? []
+            : new[] { "ETS2", "ATS" }.SelectMany(game => Folders(Path.Combine(root, game))).SelectMany(Folders);
 
     private static IEnumerable<string> Folders(string folder)
     {
@@ -243,11 +259,13 @@ public sealed class DriveStore(
         }
     }
 
-    private static IEnumerable<string> Files(string folder)
+    private static IEnumerable<string> Files(
+        string folder,
+        string extension)
     {
         try
         {
-            return Directory.GetFiles(folder, "*" + DriveFolders.InfoExtension);
+            return Directory.GetFiles(folder, "*" + extension).Where(path => path.EndsWith(extension, StringComparison.OrdinalIgnoreCase));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -256,6 +274,12 @@ public sealed class DriveStore(
     }
 
     private static long Length(string path) => new FileInfo(path) is { Exists: true } file ? file.Length : 0;
+
+    private static long DataLength(string infoPath)
+    {
+        var dataPath = DriveFolders.DataPath(infoPath);
+        return Length(dataPath) + Length(dataPath + DriveFolders.DamagedExtension);
+    }
 
     private static bool IsLink(string path) =>
         (File.Exists(path) || Directory.Exists(path)) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
@@ -304,7 +328,7 @@ public sealed class DriveStore(
     private DriveEntry? Entry(string infoPath)
     {
         var file = new FileInfo(infoPath);
-        var dataLength = Length(DriveFolders.DataPath(infoPath));
+        var dataLength = DataLength(infoPath);
         if (_known.TryGetValue(infoPath, out var known)
             && known.Written == file.LastWriteTimeUtc
             && known.InfoLength == file.Length)

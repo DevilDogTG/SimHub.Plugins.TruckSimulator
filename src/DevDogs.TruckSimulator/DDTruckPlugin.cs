@@ -402,12 +402,13 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     {
         Action<string> log = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
         _drivesFolder = Path.Combine(Path.GetDirectoryName(_recordingsFolder)!, "Drives"); // beside the recordings: always in a folder
+        var setup = new DriveSetupReader(); // used by the recorder's thread only
         _drives = new DriveRecorder(
             new DriveSession(new DriveOptions
             {
                 PluginVersion = InformationalVersion,
                 Root = () => HistoryPage.FolderOf(Settings, _drivesFolder),
-                Setup = (game, profile) => DriveSurroundings.Read(ProfileConfigWatcher.Folders(game), profile?.Folder ?? _profileConfig.ProfileFolder),
+                Setup = (game, profile, afterPause) => setup.Read(ProfileConfigWatcher.Folders(game), profile?.Folder, afterPause),
                 GameRuns = GameProcess.Runs,
                 Log = log,
             }),

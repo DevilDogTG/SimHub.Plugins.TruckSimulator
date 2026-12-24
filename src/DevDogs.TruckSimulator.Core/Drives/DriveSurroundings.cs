@@ -1,13 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
-using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Jobs;
-using DevDogs.TruckSimulator.Core.Telemetry;
 
 namespace DevDogs.TruckSimulator.Core.Drives;
 
@@ -20,10 +16,72 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 public sealed record DriveSetup(
     string? GameVersion,
     IReadOnlyList<DriveInfoMod>? Mods,
-    IReadOnlyDictionary<string, string?> Options);
+    IReadOnlyDictionary<string, string?> Options)
+{
+    /// <summary>Gets a setup of which nothing is known.</summary>
+    public static DriveSetup Unknown { get; } = new(null, null, new Dictionary<string, string?>());
+
+    /// <summary>
+    /// Why a drive that ran with this cannot go on with what the game runs with now. A value that is not known now is no
+    /// change; one that was not known before is, because nobody can say it held for the rows so far.
+    /// </summary>
+    /// <param name="now">What the game runs with now.</param>
+    /// <returns>One of <see cref="DriveEnds"/>, or <see langword="null"/> when it can go on.</returns>
+    public string? EndedBy(DriveSetup now) =>
+        ChangedOptions(now).Count > 0 ? DriveEnds.OptionsChanged
+        : now.Mods is not null && !SameMods(now.Mods) ? DriveEnds.ModsChanged
+        : null;
+
+    /// <summary>
+    /// The options that are known to be another value now.
+    /// </summary>
+    /// <param name="now">What the game runs with now.</param>
+    /// <returns>Each with its new value.</returns>
+    public IReadOnlyDictionary<string, string> ChangedOptions(DriveSetup now) =>
+        now.Options
+            .Where(option => option.Value is not null && !SameValue(option.Value, Option(option.Key)))
+            .ToDictionary(option => option.Key, option => option.Value!); // not null: filtered above
+
+    /// <summary>
+    /// Fills in what the game's log names a moment later than its other files: the versions.
+    /// </summary>
+    /// <param name="now">What the game runs with now, not changed.</param>
+    /// <returns>This, with the versions known by now.</returns>
+    public DriveSetup With(DriveSetup now) => this with
+    {
+        GameVersion = GameVersion ?? now.GameVersion,
+        Mods = now.Mods is null
+            ? Mods
+            : Mods?.Zip(now.Mods, (mod, same) => mod.Version is null ? same : mod).ToList(),
+    };
+
+    /// <summary>
+    /// Gets an option's value.
+    /// </summary>
+    /// <param name="name">The option.</param>
+    /// <returns>The value, or <see langword="null"/> when it is not known.</returns>
+    public string? Option(string name) => Options.TryGetValue(name, out var value) ? value : null;
+
+    // The game writes the same number as "1" or as "1.0".
+    private static bool SameValue(
+        string now,
+        string? before) =>
+        now == before
+        || (double.TryParse(now, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            && double.TryParse(before, NumberStyles.Float, CultureInfo.InvariantCulture, out var known)
+            && Math.Abs(number - known) < 1e-6);
+
+    // In the load order too: of two mods that change the same thing, the later one wins.
+    private bool SameMods(IReadOnlyList<DriveInfoMod> now) =>
+        Mods is not null
+        && Mods.Count == now.Count
+        && Mods.Zip(now, (before, after) =>
+            string.Equals(before.File, after.File, StringComparison.OrdinalIgnoreCase)
+            && (before.Version is null || after.Version is null || before.Version == after.Version)).All(same => same);
+}
 
 /// <summary>
-/// Reads what a drive ran with from <c>game.log.txt</c>, the profile's <c>profile.sii</c> and the <c>config.cfg</c> files.
+/// What of the game's files a drive needs to know; <see cref="DriveSetupReader"/> reads them.
 /// </summary>
 public static class DriveSurroundings
 {
@@ -40,34 +98,6 @@ public static class DriveSurroundings
         "g_brake_intensity", "g_retarder_auto", "g_motor_brake_auto", "g_abs", "g_adaptive_shift", "g_driveshaft_torque",
         "g_steer_anim_range",
     ];
-
-    /// <summary>
-    /// Reads what a drive runs with. Never throws for a file that is missing or cannot be read: that part is
-    /// <see langword="null"/>.
-    /// </summary>
-    /// <param name="folders">Where the game keeps its files; <see langword="null"/> when not known.</param>
-    /// <param name="profileFolder">The profile's folder; <see langword="null"/> when not known.</param>
-    /// <returns>What it runs with.</returns>
-    public static DriveSetup Read(
-        GameFolders? folders,
-        string? profileFolder)
-    {
-        var logged = folders is null ? [] : Try(() => LoggedMods(folders.GameLog)) ?? [];
-        var active = profileFolder is null ? null : Try(() => ActiveMods.Read(profileFolder));
-
-        // The profile's own options first; a few (g_abs) are only in the game's own file, which every profile shares.
-        var configs = new[] { profileFolder, folders?.DocumentsFolder }
-            .Where(folder => folder is not null)
-            .Select(folder => Try(() => ReadShared(Path.Combine(folder!, ProfileConfigLocator.ConfigFileName)))) // filtered above
-            .Where(text => text is not null)
-            .ToList();
-        return new DriveSetup(
-            folders is null ? null : GameLogVersion.Read(folders.GameLog),
-            Mods(active, logged),
-            OptionNames.ToDictionary(
-                name => name,
-                name => configs.Select(text => ProfileConfig.FindValue(text!, name)).FirstOrDefault(value => value is not null))); // filtered above
-    }
 
     /// <summary>
     /// The mods the game says it loaded last: it lists them each time a profile loads.
@@ -106,7 +136,13 @@ public static class DriveSurroundings
         return mods;
     }
 
-    private static IReadOnlyList<DriveInfoMod>? Mods(
+    /// <summary>
+    /// The mods a profile runs with.
+    /// </summary>
+    /// <param name="active">The profile's own list; <see langword="null"/> when it could not be read.</param>
+    /// <param name="logged">The game's log's list, which has the versions.</param>
+    /// <returns>The mods in load order, or <see langword="null"/> when nobody knows them.</returns>
+    internal static IReadOnlyList<DriveInfoMod>? Mods(
         IReadOnlyList<ActiveMod>? active,
         IReadOnlyList<DriveInfoMod> logged)
     {
@@ -135,39 +171,4 @@ public static class DriveSurroundings
         + (ulong.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
             ? number.ToString("X16", CultureInfo.InvariantCulture)
             : id);
-
-    private static IReadOnlyList<DriveInfoMod> LoggedMods(string gameLog)
-    {
-        using var stream = new FileStream(gameLog, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        return LoggedMods(Lines(reader));
-    }
-
-    private static IEnumerable<string> Lines(StreamReader reader)
-    {
-        while (reader.ReadLine() is { } line)
-        {
-            yield return line;
-        }
-    }
-
-    private static string ReadShared(string path)
-    {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        return reader.ReadToEnd();
-    }
-
-    private static T? Try<T>(Func<T> read)
-        where T : class
-    {
-        try
-        {
-            return read();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException)
-        {
-            return null;
-        }
-    }
 }

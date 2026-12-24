@@ -220,9 +220,10 @@ public partial class HistoryTab : UserControl
                 details.Rows,
                 details.Dropped > 0 ? $" ({details.Dropped} dropped)" : "",
                 DriveList.IsRecording(picked[0], _running) ? "Still being recorded" : DriveText.End(details.EndReason)),
-            $"Game version {details.GameVersion ?? "not known"}, recorded by plugin version {details.PluginVersion}.",
+            $"Game version {details.GameVersion ?? "not known"}, recorded by plugin version {details.PluginVersion ?? "not known"}.",
             "Trailer and cargo: " + DriveList.Load(details),
-            "Mods: " + DriveList.Mods(details));
+            "Mods: " + DriveList.Mods(details)
+            + (DriveList.ChangedOptions(details) is { Length: > 0 } changed ? "\nGame options changed during or after the drive: " + changed : ""));
 
         // A note being typed is not lost when the list is read again.
         var typing = keepNote && Equals(NoteBox.Tag, picked[0].InfoPath) && SaveNoteButton.IsEnabled;

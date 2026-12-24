@@ -148,6 +148,32 @@ public class AirTankSaverTests
     }
 
     [Fact]
+    public void WriteFile_FileInUse_ThrowsAndKeepsTheOldOne()
+    {
+        var folder = Directory.CreateTempSubdirectory("ddtruck-air-").FullName;
+        var path = Path.Combine(folder, AirTankSaver.FileName);
+        try
+        {
+            AirTankSaver.WriteFile(path, "old");
+            using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var write = () => AirTankSaver.WriteFile(path, "new");
+                write.Should().Throw<IOException>();
+                File.ReadAllText(path).Should().Be("old");
+            }
+
+            AirTankSaver.WriteFile(path, "new");
+
+            File.ReadAllBytes(path).Should().Equal("new"u8.ToArray(), "it has no byte order mark");
+            Directory.GetFiles(folder).Should().ContainSingle();
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public void Load_MissingFile_IsEmpty()
     {
         var log = new List<string>();

@@ -8,8 +8,8 @@ using System.Text;
 namespace DevDogs.TruckSimulator.Core.Drives;
 
 /// <summary>
-/// Closes a drive that SimHub, Windows or the disk cut off (docs/adr/ADR-0018): the data file ends after its last whole
-/// block, and the information file says what is really in it.
+/// Closes a drive that SimHub, Windows or the disk cut off or damaged (docs/adr/ADR-0018): the data file keeps every whole
+/// block and nothing else, and the information file says what is really in it.
 /// </summary>
 public static class DriveRepair
 {
@@ -29,25 +29,71 @@ public static class DriveRepair
             return null;
         }
 
-        var rows = new RowReader();
-        long length = 0;
-        var dataPath = DriveFolders.DataPath(infoPath);
-        if (File.Exists(dataPath))
-        {
-            // Nobody else may have it open: the recorder keeps the file of a drive it is recording.
-            using var data = new FileStream(dataPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            while (DriveBlocks.Read(data) is { } block)
-            {
-                rows.Add(block);
-                length = data.Position;
-            }
+        var (rows, length) = RepairData(DriveFolders.DataPath(infoPath));
+        Finish(info, rows, length, reason);
+        DriveInfoFile.Write(infoPath, info);
+        return info;
+    }
 
-            if (length < data.Length && (length > 0 || StartsWithBlock(data)))
-            {
-                data.SetLength(length);
-            }
+    /// <summary>
+    /// Makes the information file of a drive that lost it, from what is in its data file. What the data file does not say, as
+    /// the mods and the game options, is not known any more. An unreadable information file with something in it is kept beside
+    /// the new one.
+    /// </summary>
+    /// <param name="infoPath">Where the information file belongs: missing there, or not one of this format.</param>
+    /// <param name="reason">Why the drive ended, one of <see cref="DriveEnds"/>.</param>
+    /// <returns>The information written, or <see langword="null"/> when there is no data file with rows of this format.</returns>
+    /// <exception cref="IOException">A file cannot be opened or written; a drive still being recorded is such a one.</exception>
+    public static DriveDetails? Rebuild(
+        string infoPath,
+        string reason)
+    {
+        var dataPath = DriveFolders.DataPath(infoPath);
+        if (!File.Exists(dataPath) || !HasRows(dataPath))
+        {
+            return null;
         }
 
+        var (rows, length) = RepairData(dataPath);
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        // A crash between the old file's end and the new one's start leaves the new one under its first name, and whole.
+        var temp = infoPath + ".tmp";
+        var info = (File.Exists(temp) ? DriveInfoFile.Read(temp) : null) ?? new DriveDetails
+        {
+            Format = DriveDetails.FormatName,
+            Version = DriveDetails.CurrentVersion,
+            Game = rows.Game,
+            Profile = new DriveInfoProfile { Name = ProfileFolder(infoPath) },
+            StartedAt = DriveFolders.StartOf(infoPath),
+            Truck = new DriveInfoTruck { Id = rows.TruckId },
+            Trailers = rows.Trailers,
+            Cargo = rows.Cargo,
+            GameOptions = new SortedDictionary<string, string?>(
+                DriveSurroundings.OptionNames.ToDictionary(name => name, _ => (string?)null),
+                StringComparer.Ordinal),
+        };
+        Finish(info, rows, length, reason);
+
+        var damaged = infoPath + DriveFolders.DamagedExtension;
+        if (File.Exists(infoPath) && !File.Exists(damaged) && File.ReadAllBytes(infoPath).Any(value => value != 0))
+        {
+            File.Move(infoPath, damaged);
+        }
+
+        DriveInfoFile.Write(infoPath, info);
+        return info;
+    }
+
+    private static void Finish(
+        DriveDetails info,
+        RowReader rows,
+        long length,
+        string reason)
+    {
         info.Rows = rows.Count;
         info.DrivingSeconds = Math.Round(rows.Stats.DrivingSeconds, 1);
         info.DistanceKm = Math.Round(rows.Stats.Metres / 1000, 3);
@@ -57,8 +103,125 @@ public static class DriveRepair
         info.SizeBytes = length;
         info.EndReason = reason;
         info.Complete = true;
-        DriveInfoFile.Write(infoPath, info);
-        return info;
+    }
+
+    // The name in the information file is lost; the folder has it with the characters a folder can have.
+    private static string? ProfileFolder(string infoPath)
+    {
+        var folder = Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(infoPath) ?? ""));
+        return folder is null or "" or DriveFolders.UnknownProfile ? null : folder;
+    }
+
+    private static bool HasRows(string dataPath)
+    {
+        using var data = new FileStream(dataPath, FileMode.Open, FileAccess.Read, FileShare.None);
+        return DriveBlocks.Find(data, 0) >= 0;
+    }
+
+    /// <summary>
+    /// Takes what is damaged out of a data file, so every reader gets to its end, and reads the rows that are left.
+    /// </summary>
+    /// <param name="dataPath">The data file; may be missing.</param>
+    /// <returns>The rows and the file's length now. A file that is not one of this format stays as it is.</returns>
+    private static (RowReader Rows, long Length) RepairData(string dataPath)
+    {
+        var rows = new RowReader();
+        if (!File.Exists(dataPath))
+        {
+            return (rows, 0);
+        }
+
+        var temp = dataPath + ".tmp";
+        long length;
+
+        // Nobody else may have it open: the recorder keeps the file of a drive it is recording.
+        using (var data = new FileStream(dataPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            var whole = WholeParts(data, rows);
+            if (rows.IsForeign || (whole.Count == 0 && !StartsWithBlock(data)))
+            {
+                return (new RowReader(), data.Length);
+            }
+
+            if (whole.Count == 1 && whole[0].Start == 0)
+            {
+                // The usual crash: only the end is missing.
+                if (whole[0].End < data.Length)
+                {
+                    data.SetLength(whole[0].End);
+                    data.Flush(flushToDisk: true);
+                }
+
+                return (rows, data.Length);
+            }
+
+            length = Copy(data, whole, temp, withHeader: rows.HeaderMissing);
+        }
+
+        // Damaged in the middle: a new file of the whole parts. The damaged one is kept, the first time it happens: it has the most.
+        var damaged = dataPath + DriveFolders.DamagedExtension;
+        WholeFile.Replace(temp, dataPath, File.Exists(damaged) ? null : damaged);
+        return (rows, length);
+    }
+
+    private static List<(long Start, long End)> WholeParts(
+        FileStream data,
+        RowReader rows)
+    {
+        var parts = new List<(long Start, long End)>();
+        for (long start = 0; start >= 0;)
+        {
+            var end = start;
+            data.Position = start;
+            while (DriveBlocks.Read(data) is { } block)
+            {
+                rows.Add(block);
+                end = data.Position;
+            }
+
+            if (end > start)
+            {
+                parts.Add((start, end));
+            }
+
+            start = end < data.Length ? DriveBlocks.Find(data, end + 1) : -1;
+        }
+
+        return parts;
+    }
+
+    private static long Copy(
+        FileStream data,
+        List<(long Start, long End)> parts,
+        string path,
+        bool withHeader)
+    {
+        using var copy = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        if (withHeader)
+        {
+            var header = Encoding.UTF8.GetBytes(DriveColumns.Header + "\n");
+            DriveBlocks.Write(copy, header, header.Length);
+        }
+
+        var bytes = new byte[81920];
+        foreach (var (start, end) in parts)
+        {
+            data.Position = start;
+            for (var left = end - start; left > 0;)
+            {
+                var read = data.Read(bytes, 0, (int)Math.Min(bytes.Length, left));
+                if (read == 0)
+                {
+                    throw new EndOfStreamException(data.Name + " got shorter while it was read.");
+                }
+
+                copy.Write(bytes, 0, read);
+                left -= read;
+            }
+        }
+
+        copy.Flush(flushToDisk: true);
+        return copy.Length;
     }
 
     private static bool StartsWithBlock(FileStream data)
@@ -73,7 +236,13 @@ public static class DriveRepair
     /// </summary>
     private sealed class RowReader
     {
-        private int[]? _columns; // time, speed, x, y, z: their places in the file's own first line
+        private static readonly DriveColumn[] Wanted =
+        [
+            DriveColumns.Time, DriveColumns.SpeedKmh, DriveColumns.X, DriveColumns.Y, DriveColumns.Z,
+            DriveColumns.Game, DriveColumns.TruckId, DriveColumns.CargoKg, DriveColumns.Trailers[0].Id,
+        ];
+
+        private Dictionary<DriveColumn, int>? _places; // where the wanted ones are in the file's own first line
 
         /// <summary>Gets the length, distance and top speed.</summary>
         public DriveStats Stats { get; } = new();
@@ -87,6 +256,24 @@ public static class DriveRepair
         /// <summary>Gets the last row's time.</summary>
         public double LastTime { get; private set; }
 
+        /// <summary>Gets a value indicating whether the block with the columns' names is lost, and the rows are of today's columns.</summary>
+        public bool HeaderMissing { get; private set; }
+
+        /// <summary>Gets a value indicating whether nobody can tell the columns: the names are lost, or it is another table.</summary>
+        public bool IsForeign { get; private set; }
+
+        /// <summary>Gets the game in the first row.</summary>
+        public string? Game { get; private set; }
+
+        /// <summary>Gets the truck in the first row.</summary>
+        public string? TruckId { get; private set; }
+
+        /// <summary>Gets the first trailer, each time another one is coupled.</summary>
+        public List<DriveInfoTrailer> Trailers { get; } = [];
+
+        /// <summary>Gets the cargo's mass, each time it changes.</summary>
+        public List<DriveInfoCargo> Cargo { get; } = [];
+
         /// <summary>
         /// Adds a block's rows; a block always ends with a whole line.
         /// </summary>
@@ -96,17 +283,20 @@ public static class DriveRepair
             using var reader = new StreamReader(new MemoryStream(block), Encoding.UTF8);
             while (reader.ReadLine() is { } line)
             {
-                if (_columns is null)
+                var cells = Cells(line);
+                if (_places is null)
                 {
-                    var names = line.Split(',');
-                    _columns = new[] { DriveColumns.Time, DriveColumns.SpeedKmh, DriveColumns.X, DriveColumns.Y, DriveColumns.Z }
-                        .Select(column => Array.IndexOf(names, column.Name))
-                        .ToArray();
-                    continue;
+                    var named = cells[0] == DriveColumns.Time.Name;
+                    HeaderMissing = !named && cells.Count == DriveColumns.All.Count;
+                    IsForeign = !named && !HeaderMissing;
+                    _places = Wanted.ToDictionary(column => column, column => named ? cells.IndexOf(column.Name) : column.Index);
+                    if (named)
+                    {
+                        continue;
+                    }
                 }
 
-                var cells = Cells(line);
-                var time = Number(cells, _columns[0]);
+                var time = Number(cells, DriveColumns.Time);
                 if (double.IsNaN(time))
                 {
                     continue;
@@ -114,29 +304,59 @@ public static class DriveRepair
 
                 var jumped = Stats.Add(
                     time,
-                    Number(cells, _columns[1]),
-                    Number(cells, _columns[2]),
-                    Number(cells, _columns[3]),
-                    Number(cells, _columns[4]),
+                    Number(cells, DriveColumns.SpeedKmh),
+                    Number(cells, DriveColumns.X),
+                    Number(cells, DriveColumns.Y),
+                    Number(cells, DriveColumns.Z),
                     afterPause: Count > 0 && time - LastTime > DriveStats.LongestStep);
                 if (jumped)
                 {
                     Jumps.Add(time);
                 }
 
+                Note(cells, time);
                 Count++;
                 LastTime = time;
             }
         }
 
-        private static double Number(
+        private void Note(
             List<string> cells,
-            int column) =>
-            column >= 0
-            && column < cells.Count
-            && double.TryParse(cells[column], NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-                ? value
-                : double.NaN;
+            double time)
+        {
+            if (Count == 0)
+            {
+                Game = Text(cells, DriveColumns.Game);
+                TruckId = Text(cells, DriveColumns.TruckId);
+            }
+
+            var mass = Number(cells, DriveColumns.CargoKg);
+            if (!double.IsNaN(mass) && mass != (Cargo.LastOrDefault()?.MassKg ?? 0) && Cargo.Count < DriveWriter.LongestList)
+            {
+                Cargo.Add(new DriveInfoCargo { Time = time, MassKg = mass });
+            }
+
+            if (Text(cells, DriveColumns.Trailers[0].Id) is { } trailer
+                && trailer != Trailers.LastOrDefault()?.Id
+                && Trailers.Count < DriveWriter.LongestList)
+            {
+                Trailers.Add(new DriveInfoTrailer { Time = time, Number = 1, Id = trailer });
+            }
+        }
+
+        private string? Cell(
+            List<string> cells,
+            DriveColumn column) =>
+            _places!.TryGetValue(column, out var place) && place >= 0 && place < cells.Count ? cells[place] : null; // set with the first line
+
+        private string? Text(
+            List<string> cells,
+            DriveColumn column) => Cell(cells, column) is { Length: > 0 } text ? text.Trim('"') : null;
+
+        private double Number(
+            List<string> cells,
+            DriveColumn column) =>
+            double.TryParse(Cell(cells, column), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : double.NaN;
 
         private static List<string> Cells(string line)
         {

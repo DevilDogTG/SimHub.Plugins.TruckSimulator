@@ -45,10 +45,7 @@ internal sealed class SimulatedDrive : IDisposable
         {
             PluginVersion = "9.9.9-test",
             Root = () => Root,
-            Setup = (_, _) => new DriveSetup(
-                "1.62.4.2",
-                [new DriveInfoMod { File = "example_mod", Name = "Example mod", Version = "1.2" }],
-                new Dictionary<string, string?> { ["g_abs"] = "1" }),
+            Setup = (_, _, _) => Setup,
             GameRuns = _ => GameRuns,
             Log = Log.Add,
         };
@@ -84,6 +81,14 @@ internal sealed class SimulatedDrive : IDisposable
     public IReadOnlyList<DriveTrailer> Trailers { get; set; } = [];
 
     public DriveCargo? Cargo { get; set; }
+
+    public IReadOnlyList<string>? Substances { get; set; }
+
+    /// <summary>What the game runs with now.</summary>
+    public DriveSetup Setup { get; set; } = new(
+        "1.62.4.2",
+        [new DriveInfoMod { File = "example_mod", Name = "Example mod", Version = "1.2" }],
+        new Dictionary<string, string?> { ["g_abs"] = "1", ["g_brake_intensity"] = "1.00" });
 
     /// <summary>Set on the next row only, as the recorder does.</summary>
     public bool AfterPause { get; set; }
@@ -145,6 +150,7 @@ internal sealed class SimulatedDrive : IDisposable
             Truck = Truck,
             Trailers = Trailers,
             Cargo = Cargo,
+            Substances = Substances,
             GameTimestamp = GameTimestamp,
             AfterPause = AfterPause,
             StartsNewDrive = StartsNewDrive,
@@ -156,6 +162,11 @@ internal sealed class SimulatedDrive : IDisposable
         (AfterPause, StartsNewDrive) = (false, false);
         return row;
     }
+
+    /// <summary>The player sets an option in the game.</summary>
+    public void SetOption(
+        string name,
+        string? value) => Setup = Setup with { Options = new Dictionary<string, string?>(Setup.Options.ToDictionary(o => o.Key, o => o.Value)) { [name] = value } };
 
     /// <summary>The information files written, by name.</summary>
     public string[] InfoFiles() => Directory.Exists(Root)

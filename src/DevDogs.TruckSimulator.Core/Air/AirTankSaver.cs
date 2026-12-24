@@ -75,38 +75,14 @@ public sealed class AirTankSaver
     }
 
     /// <summary>
-    /// Writes a memory's file text in place of the old file: to a temporary file next to it first, so a crash mid-write
-    /// leaves the old file whole.
+    /// Writes a memory's file text in place of the old file: to a temporary file next to it first, so a crash or a power cut
+    /// mid-write leaves the old file whole.
     /// </summary>
     /// <param name="path">The file.</param>
     /// <param name="json">The text.</param>
     public static void WriteFile(
         string path,
-        string json)
-    {
-        if (Path.GetDirectoryName(path) is { Length: > 0 } folder)
-        {
-            Directory.CreateDirectory(folder);
-        }
-
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, json, new UTF8Encoding(false));
-        if (File.Exists(path))
-        {
-            try
-            {
-                File.Replace(temp, path, null);
-                return;
-            }
-            catch (Exception ex) when (ex is PlatformNotSupportedException or IOException)
-            {
-                // A volume without replace support: delete and move instead.
-                File.Delete(path);
-            }
-        }
-
-        File.Move(temp, path);
-    }
+        string json) => WholeFile.Write(path, json);
 
     /// <summary>
     /// Starts a background write when the memory changed and the last write is at least the interval ago. Call on every update.

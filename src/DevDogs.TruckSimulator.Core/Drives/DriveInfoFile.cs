@@ -2,7 +2,6 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Text;
-using DevDogs.TruckSimulator.Core.Air;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -70,7 +69,7 @@ public static class DriveInfoFile
 
             using var text = new StringWriter(CultureInfo.InvariantCulture);
             Serializer.Serialize(text, info);
-            AirTankSaver.WriteFile(path, text.ToString());
+            WholeFile.Write(path, text.ToString());
         }
     }
 
@@ -111,7 +110,7 @@ public static class DriveInfoFile
             using var reader = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None };
             var document = JObject.Load(reader);
             document[name] = value;
-            AirTankSaver.WriteFile(path, document.ToString(Formatting.Indented));
+            WholeFile.Write(path, document.ToString(Formatting.Indented));
             return true;
         }
     }

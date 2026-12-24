@@ -67,11 +67,11 @@ internal sealed class DriveReader(
 
     private readonly double?[] _azomSettings = new double?[AzomSettings.Length];
     private readonly bool[] _groupFailed = new bool[Groups.Length];
+    private readonly DriveSubstances _substances = new();
     private double _slowReadAt = double.NegativeInfinity;
     private DriveTruck? _truck;
     private IReadOnlyList<DriveTrailer> _trailers = [];
     private DriveCargo? _cargo;
-    private IReadOnlyList<string>? _substances;
 
     /// <summary>
     /// Records this update when a row is due.
@@ -124,7 +124,7 @@ internal sealed class DriveReader(
         row.Truck = _truck;
         row.Trailers = _trailers;
         row.Cargo = Cargo(sdk);
-        row.Substances = _substances;
+        row.Substances = _substances.Names;
         row.Set(DriveColumns.Game, DriveFolders.GameName(game));
         ReadStatus(status, row);
         ReadWheelData(TelemetryReader.ReadCab(ref data), row);
@@ -415,10 +415,8 @@ internal sealed class DriveReader(
             _trailers = trailers;
         }
 
-        if (_substances is null || _substances.Count == 0)
-        {
-            _substances = Try(ref _substancesMissing, () => Substances(sdk));
-        }
+        // Another game or other mods can number the surfaces another way.
+        Try(ref _substancesMissing, () => Substances(sdk, _substances));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -468,30 +466,20 @@ internal sealed class DriveReader(
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static List<string>? Substances(SCSTelemetry sdk)
+    private static IReadOnlyList<string>? Substances(
+        SCSTelemetry sdk,
+        DriveSubstances names)
     {
-        if (sdk.Substances is not { Count: > 0 } substances)
+        names.Begin();
+        if (sdk.Substances is { } substances)
         {
-            return null;
+            foreach (var substance in substances)
+            {
+                names.Add(substance?.Index ?? -1, substance?.Value);
+            }
         }
 
-        var names = new List<string>();
-        foreach (var substance in substances)
-        {
-            if (substance is null || substance.Index < 0 || substance.Index > 1000 || string.IsNullOrEmpty(substance.Value))
-            {
-                continue;
-            }
-
-            while (names.Count <= substance.Index)
-            {
-                names.Add("");
-            }
-
-            names[substance.Index] = substance.Value;
-        }
-
-        return names;
+        return names.End();
     }
 
     private DriveCargo? Cargo(SCSTelemetry sdk)

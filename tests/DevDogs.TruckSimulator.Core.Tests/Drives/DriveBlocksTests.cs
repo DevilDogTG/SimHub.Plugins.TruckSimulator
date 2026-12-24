@@ -53,6 +53,35 @@ public class DriveBlocksTests
         DriveBlocks.Read(file).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(8)]
+    [InlineData(12)]
+    public void Read_LastBlockEndsInZeros_IsNotTaken(int zeros)
+    {
+        // What a power cut leaves: the file has its new length, but its end never reached the disk.
+        using var file = TwoBlocks();
+        Array.Clear(file.GetBuffer(), (int)file.Length - zeros, zeros);
+
+        DriveBlocks.Read(file).Should().Equal(First);
+        DriveBlocks.Read(file).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0x00FFFFFF)]
+    [InlineData(0x1FFFFFFF)]
+    [InlineData(0x7FFFFFFF)]
+    public void Read_LengthNoBlockHas_IsRefusedWithoutTheMemoryForIt(int length)
+    {
+        using var file = TwoBlocks();
+        DriveBlocks.Read(file);
+        BitConverter.TryWriteBytes(file.GetBuffer().AsSpan((int)file.Length - 4), length);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        DriveBlocks.Read(file).Should().BeNull();
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(32 * 1024 * 1024);
+    }
+
     [Fact]
     public void Read_AnotherProgramsGzip_IsNotTaken()
     {
@@ -65,6 +94,21 @@ public class DriveBlocksTests
         file.Position = 0;
 
         DriveBlocks.Read(file).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(65_526)]
+    [InlineData(200_000)]
+    public void Find_PastDamage_GivesTheNextWholeBlock(int damage)
+    {
+        // 65,526 bytes put the header across two of the parts the file is read in.
+        using var file = new MemoryStream();
+        file.Write(new byte[damage]);
+        DriveBlocks.Write(file, Second, Second.Length);
+
+        DriveBlocks.Find(file, 0).Should().Be(damage);
+        DriveBlocks.Find(file, damage + 1).Should().Be(-1);
     }
 
     [Fact]

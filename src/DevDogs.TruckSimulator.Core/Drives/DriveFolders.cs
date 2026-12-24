@@ -21,6 +21,12 @@ public static class DriveFolders
     /// <summary>The information file's extension.</summary>
     public const string InfoExtension = ".json";
 
+    /// <summary>
+    /// What is put behind the name of a damaged file that a repair could not take over whole. It stays beside the drive and
+    /// goes with it.
+    /// </summary>
+    public const string DamagedExtension = ".damaged";
+
     /// <summary>The folder of drives whose profile is not known.</summary>
     public const string UnknownProfile = "unknown";
 
@@ -36,6 +42,8 @@ public static class DriveFolders
         "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
         "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
     };
+
+    private const string TimeFormat = "yyyyMMdd-HHmmss";
 
     private static readonly Regex FileName = new(@"^\d{8}-\d{6}Z$", RegexOptions.CultureInvariant);
 
@@ -95,7 +103,22 @@ public static class DriveFolders
     /// </summary>
     /// <param name="startedAt">When it started, UTC.</param>
     /// <returns>The name.</returns>
-    public static string Name(DateTime startedAt) => startedAt.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "Z";
+    public static string Name(DateTime startedAt) => startedAt.ToString(TimeFormat, CultureInfo.InvariantCulture) + "Z";
+
+    /// <summary>
+    /// When a drive started, from its file name.
+    /// </summary>
+    /// <param name="infoPath">The information file.</param>
+    /// <returns>The time, UTC, or <see langword="null"/> when the name is not a drive's.</returns>
+    public static DateTime? StartOf(string infoPath) =>
+        DateTime.TryParseExact(
+            Path.GetFileNameWithoutExtension(infoPath),
+            TimeFormat + "'Z'",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+            out var start)
+            ? start
+            : null;
 
     /// <summary>
     /// The data file beside an information file.
@@ -104,6 +127,14 @@ public static class DriveFolders
     /// <returns>The data file.</returns>
     public static string DataPath(string infoPath) =>
         infoPath.Substring(0, infoPath.Length - InfoExtension.Length) + DataExtension;
+
+    /// <summary>
+    /// The information file beside a data file.
+    /// </summary>
+    /// <param name="dataPath">The data file.</param>
+    /// <returns>The information file.</returns>
+    public static string InfoPath(string dataPath) =>
+        dataPath.Substring(0, dataPath.Length - DataExtension.Length) + InfoExtension;
 
     /// <summary>
     /// Whether a file is where a drive's information file can be: four folders deep under the history's folder in a game's

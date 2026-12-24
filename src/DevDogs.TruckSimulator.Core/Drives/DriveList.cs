@@ -35,7 +35,9 @@ public static class DriveList
         drives
             .Where(drive => Matches(drive, filter))
             .GroupBy(drive => (Game: drive.Info.Game ?? "", Profile: drive.Profile ?? "", drive.TruckId))
-            .Select(group => new DriveGroup(Title(group.First()), group.ToList()))
+            .Select(group => new DriveGroup(
+                Title(group.FirstOrDefault(drive => drive.Info.Truck?.Name is not null) ?? group.First()), // a rebuilt drive knows only the truck's id
+                group.ToList()))
             .ToList();
 
     /// <summary>
@@ -116,6 +118,16 @@ public static class DriveList
         { Count: 0 } => "No mods",
         var mods => string.Join(", ", Enumerable.Reverse(mods).Select(Mod)),
     };
+
+    /// <summary>
+    /// The game options that were found changed when a drive ended, so some of its rows may have run with the new value.
+    /// </summary>
+    /// <param name="details">What its information file says.</param>
+    /// <returns>For example <c>g_brake_intensity 0.80, was 1.00</c>; empty without any.</returns>
+    public static string ChangedOptions(DriveDetails details) => string.Join(
+        "; ",
+        (details.GameOptionsAtEnd ?? []).Select(option =>
+            $"{option.Key} {option.Value}, was {(details.GameOptions is { } options && options.TryGetValue(option.Key, out var before) ? before : null) ?? "not known"}"));
 
     /// <summary>
     /// Asks whether drives may be deleted, naming how many and how much.

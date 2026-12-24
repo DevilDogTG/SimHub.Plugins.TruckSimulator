@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -6,8 +7,8 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 
 /// <summary>
 /// Decides where one drive ends and the next starts (docs/adr/ADR-0018), and has it written. A drive ends when the game
-/// closes or sends nothing for a long time, when the profile or the truck changes, or when the player says so; a pause, a
-/// loading screen, a teleport and a ferry stay inside it. Used by one thread at a time.
+/// closes or sends nothing for a long time, when the profile, the truck, a game option or the mods change, or when the player
+/// says so; a pause, a loading screen, a teleport and a ferry stay inside it. Used by one thread at a time.
 /// </summary>
 /// <param name="options">How drives are recorded.</param>
 public sealed class DriveSession(DriveOptions options)
@@ -16,7 +17,14 @@ public sealed class DriveSession(DriveOptions options)
     private const double PartsSettleSeconds = 3;
     private const double GameCheckSeconds = 2;
 
+    // Drives whose rows are safe, but whose information file was in use when they ended.
+    private readonly List<DriveWriter> _unwritten = [];
+
     private DriveWriter? _drive;
+    private string? _setupChange; // why the drive ends at its next row
+    private bool _setupFailed;
+    private double _setupReadAt = double.NegativeInfinity;
+    private double _unwrittenTriedAt = double.NegativeInfinity;
     private double _partsChangedAt = double.NaN;
     private double _gameCheckedAt = double.NegativeInfinity;
     private double _failedAt = double.NaN;
@@ -24,6 +32,9 @@ public sealed class DriveSession(DriveOptions options)
 
     /// <summary>Gets a value indicating whether there is a drive now.</summary>
     public bool HasDrive => _drive is not null;
+
+    /// <summary>Gets a value indicating whether <see cref="Tick"/> has something to do: a drive, or an ended one to finish.</summary>
+    public bool HasWork => HasDrive || _unwritten.Count > 0;
 
     /// <summary>
     /// Adds a row: ends the drive it no longer belongs to, starts one when there is none, and writes it.
@@ -47,12 +58,16 @@ public sealed class DriveSession(DriveOptions options)
             _error = null;
         }
 
-        if (_drive is { } drive && EndedBy(drive, row, truck) is { } reason)
+        if (_drive is { } drive)
         {
-            End(reason, row.Clock);
-            if (!double.IsNaN(_failedAt))
+            if (row.AfterPause)
             {
-                return;
+                LookAtSetup(drive, row.Clock, afterPause: true);
+            }
+
+            if ((EndedBy(drive, row, truck) ?? _setupChange) is { } reason)
+            {
+                End(reason, row.Clock);
             }
         }
 
@@ -60,6 +75,8 @@ public sealed class DriveSession(DriveOptions options)
         {
             _drive = new DriveWriter(options, row, truck);
             _partsChangedAt = double.NaN;
+            _setupFailed = false;
+            StartWithSetup(_drive, row.Clock);
 
             // What happened before the drive is not part of it.
             row.AfterPause = false;
@@ -79,11 +96,13 @@ public sealed class DriveSession(DriveOptions options)
         double clock,
         double lastContact)
     {
+        WriteRest(clock);
         if (_drive is not { } drive)
         {
             return;
         }
 
+        LookAtSetup(drive, clock, afterPause: false);
         var silence = clock - Math.Max(lastContact, drive.LastClock);
         if (silence >= options.LongestSilence)
         {
@@ -118,14 +137,26 @@ public sealed class DriveSession(DriveOptions options)
             return;
         }
 
-        Guard(clock, () =>
+        // Whatever goes wrong here, the next drive starts with the next row.
+        _drive = null;
+        try
         {
-            var kept = drive.Close(reason);
-            _drive = null;
+            var kept = drive.Close(reason, ChangedAtTheEnd(drive, reason));
             options.Log(kept
                 ? $"drive history: drive ended ({reason}), {drive.Rows} rows, {drive.Dropped} dropped: {drive.InfoPath}"
                 : $"drive history: a drive of {drive.Stats.DrivingSeconds:0} s is too short to keep ({reason})");
-        });
+            if (kept && drive.WriteLast() is { } error)
+            {
+                _unwritten.Add(drive);
+                _unwrittenTriedAt = clock;
+                options.Log($"drive history: {drive.InfoPath} is in use, trying again until it can be written: {error}");
+            }
+        }
+        catch (Exception ex)
+        {
+            options.Log($"drive history: closing a drive failed: {ex.GetType().Name}: {ex.Message}");
+            drive.Abandon();
+        }
     }
 
     /// <summary>
@@ -186,6 +217,11 @@ public sealed class DriveSession(DriveOptions options)
             if (drive.Profile is null ? drive.InfoPath is null : SameProfile(drive.Profile, profile))
             {
                 drive.Profile = profile;
+                if (drive.InfoPath is null)
+                {
+                    // Now it is known whose options and mods these are.
+                    StartWithSetup(drive, row.Clock);
+                }
             }
             else
             {
@@ -218,6 +254,94 @@ public sealed class DriveSession(DriveOptions options)
         }
 
         return row.AfterPause || row.Clock - _partsChangedAt >= PartsSettleSeconds ? DriveEnds.TruckChanged : null;
+    }
+
+    private void StartWithSetup(
+        DriveWriter drive,
+        double clock)
+    {
+        _setupReadAt = clock;
+        _setupChange = null;
+        drive.Setup = SetupNow(drive) ?? drive.Setup;
+    }
+
+    private void LookAtSetup(
+        DriveWriter drive,
+        double clock,
+        bool afterPause)
+    {
+        if (!afterPause && clock - _setupReadAt < options.SetupSeconds)
+        {
+            return;
+        }
+
+        _setupReadAt = clock;
+        if (ReadSetup(drive, afterPause) is not { } now)
+        {
+            return;
+        }
+
+        _setupChange = drive.Setup.EndedBy(now);
+        if (_setupChange is null)
+        {
+            drive.Setup = drive.Setup.With(now);
+        }
+    }
+
+    // The game may write its options only as it closes. When they changed is not known then, but that they did is.
+    private IReadOnlyDictionary<string, string>? ChangedAtTheEnd(
+        DriveWriter drive,
+        string reason) =>
+        drive.InfoPath is null || reason is DriveEnds.OptionsChanged or DriveEnds.ModsChanged || SetupNow(drive) is not { } now
+            ? null
+            : drive.Setup.ChangedOptions(now);
+
+    // Twice, because a file that changed counts from the second look on.
+    private DriveSetup? SetupNow(DriveWriter drive)
+    {
+        ReadSetup(drive, afterPause: false);
+        return ReadSetup(drive, afterPause: true);
+    }
+
+    private DriveSetup? ReadSetup(
+        DriveWriter drive,
+        bool afterPause)
+    {
+        try
+        {
+            return options.Setup(drive.Game, drive.Profile, afterPause);
+        }
+        catch (Exception ex)
+        {
+            // The mods and options are worth having, not worth losing the drive for.
+            if (!_setupFailed)
+            {
+                _setupFailed = true;
+                options.Log($"drive history: the mods and options could not be read: {ex.GetType().Name}: {ex.Message}");
+            }
+
+            return null;
+        }
+    }
+
+    private void WriteRest(double clock)
+    {
+        if (_unwritten.Count == 0 || clock - _unwrittenTriedAt < options.InUseSeconds)
+        {
+            return;
+        }
+
+        _unwrittenTriedAt = clock;
+        _unwritten.RemoveAll(drive =>
+        {
+            var written = drive.WriteLast() is null;
+            if (written)
+            {
+                options.Log($"drive history: {drive.InfoPath} is written now");
+            }
+
+            return written;
+        });
     }
 
     private static bool SameProfile(

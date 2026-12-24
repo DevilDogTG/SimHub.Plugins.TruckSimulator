@@ -256,7 +256,7 @@ public sealed class DriveRecorder : IDisposable
                 if (_queue.Count == 0 && !_stopping)
                 {
                     // Off and nothing left to end: sleep until something happens.
-                    Monitor.Wait(_gate, _enabled || _session.HasDrive ? TimeSpan.FromSeconds(TickSeconds) : Timeout.InfiniteTimeSpan);
+                    Monitor.Wait(_gate, _enabled || _session.HasWork ? TimeSpan.FromSeconds(TickSeconds) : Timeout.InfiniteTimeSpan);
                 }
 
                 if (_queue.Count > 0)

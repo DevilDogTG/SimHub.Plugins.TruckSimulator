@@ -123,6 +123,8 @@ public static class DriveText
         DriveEnds.NoData => "Game sent no data",
         DriveEnds.ProfileChanged => "Profile changed",
         DriveEnds.TruckChanged => "Truck changed",
+        DriveEnds.OptionsChanged => "Game options changed",
+        DriveEnds.ModsChanged => "Mods changed",
         DriveEnds.NewDrive => "New drive started",
         DriveEnds.SwitchedOff => "History switched off",
         DriveEnds.SimHubClosed => "SimHub closed",

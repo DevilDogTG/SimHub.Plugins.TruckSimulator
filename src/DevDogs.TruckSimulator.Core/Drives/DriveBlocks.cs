@@ -18,6 +18,12 @@ public static class DriveBlocks
     /// <summary>The bytes after a block's compressed data: checksum and length.</summary>
     internal const int TrailerLength = 8;
 
+    /// <summary>
+    /// The most data a block may hold, far above what fifteen seconds of driving are: a damaged length must not ask for memory
+    /// a 32-bit process does not have.
+    /// </summary>
+    internal const int MaxLength = 16 * 1024 * 1024;
+
     private const int SizeOffset = 16;
 
     // ID1 ID2, deflate, FEXTRA; no time, no flags, NTFS; 8 bytes of extra field: "DD", 4 bytes, the member's size.
@@ -71,7 +77,7 @@ public static class DriveBlocks
 
         var size = Number(header, SizeOffset);
         var rest = size - (long)HeaderLength;
-        if (rest <= TrailerLength || rest > source.Length - source.Position)
+        if (rest <= TrailerLength || rest > MaxLength || rest > source.Length - source.Position)
         {
             return null;
         }
@@ -82,8 +88,9 @@ public static class DriveBlocks
             return null;
         }
 
+        // No block is empty; a length of 0 with its checksum of 0 is an end that never reached the disk.
         var length = Number(body, body.Length - 4);
-        if (length > int.MaxValue / 4)
+        if (length is 0 or > MaxLength)
         {
             return null;
         }
@@ -93,9 +100,11 @@ public static class DriveBlocks
             var data = new byte[length];
             using var compressed = new MemoryStream(body, 0, body.Length - TrailerLength);
             using var deflate = new DeflateStream(compressed, CompressionMode.Decompress);
-            return TryRead(deflate, data, data.Length) && Crc(data, data.Length) == Number(body, body.Length - TrailerLength)
-                ? data
-                : null;
+            return TryRead(deflate, data, data.Length)
+                && Crc(data, data.Length) == Number(body, body.Length - TrailerLength)
+                && deflate.ReadByte() < 0 // other readers go on to the data's own end
+                    ? data
+                    : null;
         }
         catch (InvalidDataException)
         {
@@ -104,15 +113,57 @@ public static class DriveBlocks
     }
 
     /// <summary>
-    /// Whether bytes start with a block's header, whatever its size.
+    /// Looks for the next whole block, past whatever is damaged before it.
     /// </summary>
-    /// <param name="bytes">The bytes, at least <see cref="HeaderLength"/>.</param>
+    /// <param name="source">The stream; its position is not kept.</param>
+    /// <param name="from">Where to start looking.</param>
+    /// <returns>Where the block starts, or -1 when there is none.</returns>
+    public static long Find(
+        Stream source,
+        long from)
+    {
+        var bytes = new byte[64 * 1024];
+        while (true)
+        {
+            source.Position = from;
+            var count = ReadUpTo(source, bytes, bytes.Length);
+            for (var i = 0; i + HeaderLength <= count; i++)
+            {
+                if (!IsHeader(bytes, i))
+                {
+                    continue;
+                }
+
+                source.Position = from + i;
+                if (Read(source) is not null)
+                {
+                    return from + i;
+                }
+            }
+
+            if (count < bytes.Length)
+            {
+                return -1;
+            }
+
+            // The last bytes again: a header may lie across the two parts.
+            from += count - HeaderLength + 1;
+        }
+    }
+
+    /// <summary>
+    /// Whether a block's header is in bytes, whatever the block's size.
+    /// </summary>
+    /// <param name="bytes">The bytes.</param>
+    /// <param name="start">Where it starts; at least <see cref="HeaderLength"/> bytes follow.</param>
     /// <returns><see langword="true"/> for a block of this format.</returns>
-    internal static bool IsHeader(byte[] bytes)
+    internal static bool IsHeader(
+        byte[] bytes,
+        int start = 0)
     {
         for (var i = 0; i < SizeOffset; i++)
         {
-            if (bytes[i] != Header[i])
+            if (bytes[start + i] != Header[i])
             {
                 return false;
             }
@@ -124,6 +175,11 @@ public static class DriveBlocks
     private static bool TryRead(
         Stream source,
         byte[] bytes,
+        int count) => ReadUpTo(source, bytes, count) == count;
+
+    private static int ReadUpTo(
+        Stream source,
+        byte[] bytes,
         int count)
     {
         var read = 0;
@@ -132,13 +188,13 @@ public static class DriveBlocks
             var now = source.Read(bytes, read, count - read);
             if (now == 0)
             {
-                return false;
+                break;
             }
 
             read += now;
         }
 
-        return true;
+        return read;
     }
 
     private static void WriteNumber(

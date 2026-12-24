@@ -12,6 +12,7 @@ using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Air;
 using DevDogs.TruckSimulator.Core.Companies;
 using DevDogs.TruckSimulator.Core.Diagnostics;
+using DevDogs.TruckSimulator.Core.Drives;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Localisation;
@@ -120,6 +121,12 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
     private int _wheelDataPort; // the port served, 0 when off
     private volatile CabMotion? _cab; // the cab and head of the last update, for the wheel data; null when off or no game
     private string _recordingsFolder = "";
+    private DriveRecorder _drives = null!; // assigned in Init
+    private DriveReader _driveReader = null!; // assigned in Init
+    private DriveHistorySection _driveHistory = null!; // assigned in Init
+    private DriveStore _driveStore = null!; // assigned in Init
+    private string _drivesFolder = ""; // the drive history's folder while the player picked none
+    private bool _drivesFailed;
     private ITelemetrySection[] _sections = [];
     private JobTracker _jobs = new(); // replaced in Init
     private bool _jobsFailed;
@@ -207,6 +214,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             steeringLog);
         _wheelData = new WheelDataServer(WheelJson, forceFeedbackLog);
 
+        InitDriveHistory();
+
         _air = new AirSection(Settings, _airTanks);
         _sections =
         [
@@ -231,6 +240,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         {
             section.Register(_bridge);
         }
+
+        _driveHistory.Register(_bridge);
 
         // Navigation Dash takes its map's cameras from the radar's lists through this slot (docs/adr/ADR-0012).
         _radarSlot = RadarSlot.Create(InformationalVersion, RadarLists, RadarBuilder, () => RadarEnvironment.Runtime() is not null);
@@ -281,6 +292,8 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
         // The cab and head for the wheel data, only while it is served: read from the game here, put in the JSON on the
         // server's thread.
         _cab = _wheelDataPort != 0 ? TelemetryReader.ReadCab(ref data) : null;
+
+        RecordDrive(ref data, running);
 
         var hasTelemetry = TelemetryReader.TryRead(ref data, out var telemetry);
         if (_monitor.Enabled)
@@ -363,12 +376,96 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
             SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: air tanks: saving failed: " + ex.Message);
         }
 
+        try
+        {
+            // Writes what waits and closes the drive; at most a few seconds.
+            _drives.Dispose();
+        }
+        catch (Exception ex)
+        {
+            SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: drive history: closing the drive failed: " + ex.Message);
+        }
+
         RadarSlot.Unregister(_radarSlot);
         CompanySlot.Unregister(_companySlot);
         _companyTimer?.Dispose();
         _recording.Recorder.Dispose();
         _profileConfig.Dispose();
         this.SaveCommonSettings(SettingsKey, Settings);
+    }
+
+    /// <summary>
+    /// Makes the drive history's recorder (docs/adr/ADR-0018) and closes the drives a crash cut off, on a pool thread:
+    /// also while the history is switched off, so no drive stays unfinished.
+    /// </summary>
+    private void InitDriveHistory()
+    {
+        Action<string> log = line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line);
+        _drivesFolder = Path.Combine(Path.GetDirectoryName(_recordingsFolder)!, "Drives"); // beside the recordings: always in a folder
+        _drives = new DriveRecorder(
+            new DriveSession(new DriveOptions
+            {
+                PluginVersion = InformationalVersion,
+                Root = () => HistoryPage.FolderOf(Settings, _drivesFolder),
+                Setup = (game, profile) => DriveSurroundings.Read(ProfileConfigWatcher.Folders(game), profile?.Folder ?? _profileConfig.ProfileFolder),
+                GameRuns = GameProcess.Runs,
+                Log = log,
+            }),
+            log);
+        _driveReader = new DriveReader(
+            _vehicleSetup,
+            name => PluginManager.GetPropertyValue(AzomForceFeedbackControl.Prefix + name),
+            () => _profileConfig.LoadedProfile,
+            log);
+        _driveHistory = new DriveHistorySection(_drives);
+        _driveStore = new DriveStore(() => _drives.Status.InfoPath, RecycleBin.SendFile, log);
+
+        var (folder, now) = (HistoryPage.FolderOf(Settings, _drivesFolder), DateTime.UtcNow);
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                _driveStore.CloseUnfinished(folder, now);
+            }
+            catch (Exception ex)
+            {
+                SimHub.Logging.Current.Warn("DevDogs.TruckSimulator: drive history: looking for unfinished drives failed: " + ex.Message);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Records this update for the drive history when it is on. Whatever goes wrong here is logged once and touches nothing
+    /// else.
+    /// </summary>
+    /// <param name="data">The current game data.</param>
+    /// <param name="running">The game running, or <see cref="TruckGame.Unknown"/>.</param>
+    private void RecordDrive(
+        ref GameData data,
+        TruckGame running)
+    {
+        try
+        {
+            if (_drives.Enabled != Settings.DriveHistoryEnabled)
+            {
+                _drives.Enabled = Settings.DriveHistoryEnabled;
+            }
+
+            if (_drives.Enabled)
+            {
+                _driveReader.Record(ref data, running, _drives);
+            }
+
+            _driveHistory.Refresh(_bridge);
+        }
+        catch (Exception ex)
+        {
+            if (!_drivesFailed)
+            {
+                _drivesFailed = true;
+                SimHub.Logging.Current.Error("DevDogs.TruckSimulator: recording the drive failed", ex);
+            }
+        }
     }
 
     /// <summary>
@@ -483,7 +580,14 @@ public class DDTruckPlugin : IPlugin, IDataPlugin, IWPFSettingsV2
                 ForgetAirTank,
                 ForgetAirTanks,
                 game => AirTankUnits.InPsi(Settings.Units, game, (TruckGame)_runningGame, _profileConfig.Units),
-                () => (TruckGame)_runningGame == TruckGame.Unknown ? null : _air.Driven)));
+                () => (TruckGame)_runningGame == TruckGame.Unknown ? null : _air.Driven),
+            new HistoryPage(
+                Settings,
+                () => this.SaveCommonSettings(SettingsKey, Settings),
+                _drivesFolder,
+                () => _drives.Status,
+                _driveStore,
+                line => SimHub.Logging.Current.Info("DevDogs.TruckSimulator: " + line))));
 
     /// <summary>
     /// Tells the plugin page's Wheel base section what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).

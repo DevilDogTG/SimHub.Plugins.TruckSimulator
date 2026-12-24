@@ -33,6 +33,7 @@ namespace DevDogs.TruckSimulator.UI;
 /// <param name="Companies">The company data from the loaded profile's active mods (docs/adr/ADR-0015).</param>
 /// <param name="WheelBase">Tells what AZOM, the wheel base and the vehicle setup are doing now (docs/adr/ADR-0016).</param>
 /// <param name="AirTanks">Each truck model's learned full air pressure, to list, edit and forget (docs/adr/ADR-0017).</param>
+/// <param name="History">The drive history, for the History tab (docs/adr/ADR-0018).</param>
 internal sealed record SettingsPageModel(
     PluginSettings Settings,
     RecordingSection Recording,
@@ -49,7 +50,8 @@ internal sealed record SettingsPageModel(
     DashboardUpdater? DashboardUpdater,
     CompanyData Companies,
     Func<WheelBaseStatus> WheelBase,
-    AirTankPage AirTanks);
+    AirTankPage AirTanks,
+    HistoryPage History);
 
 /// <summary>
 /// What the Air pressure rows of the plugin page need from the plugin (docs/adr/ADR-0017). Each change is saved soon.

@@ -20,7 +20,7 @@ internal sealed class DriveWriter
     private readonly DriveOptions _options;
     private readonly string _root;
     private readonly DriveCsv _csv = new();
-    private readonly DriveInfo _info;
+    private readonly DriveDetails _info;
     private readonly double _startClock;
     private MemoryStream? _pending = new();
     private FileStream? _file;
@@ -53,10 +53,10 @@ internal sealed class DriveWriter
         Truck = truck;
         Profile = first.Profile;
         StartedAt = first.Utc;
-        _info = new DriveInfo
+        _info = new DriveDetails
         {
-            Format = DriveInfo.FormatName,
-            Version = DriveInfo.CurrentVersion,
+            Format = DriveDetails.FormatName,
+            Version = DriveDetails.CurrentVersion,
             PluginVersion = options.PluginVersion,
             Game = DriveFolders.GameName(first.Game),
             StartedAt = first.Utc,

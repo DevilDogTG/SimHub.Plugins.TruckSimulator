@@ -30,20 +30,20 @@ public static class DriveInfoFile
     /// <param name="path">The file.</param>
     /// <returns>The information, or <see langword="null"/> when the file is not one of this format.</returns>
     /// <exception cref="IOException">The file cannot be read.</exception>
-    public static DriveInfo? Read(string path) => Parse(ReadText(path));
+    public static DriveDetails? Read(string path) => Parse(ReadText(path));
 
     /// <summary>
     /// Reads an information file's text.
     /// </summary>
     /// <param name="json">The text.</param>
     /// <returns>The information, or <see langword="null"/> when it is not one of this format.</returns>
-    public static DriveInfo? Parse(string json)
+    public static DriveDetails? Parse(string json)
     {
         try
         {
             using var reader = new JsonTextReader(new StringReader(json));
-            var info = Serializer.Deserialize<DriveInfo>(reader);
-            return info is { Format: DriveInfo.FormatName, Version: >= 1 } ? info : null;
+            var info = Serializer.Deserialize<DriveDetails>(reader);
+            return info is { Format: DriveDetails.FormatName, Version: >= 1 } ? info : null;
         }
         catch (JsonException)
         {
@@ -58,7 +58,7 @@ public static class DriveInfoFile
     /// <param name="info">The information; its note and lock are brought up to date.</param>
     public static void Write(
         string path,
-        DriveInfo info)
+        DriveDetails info)
     {
         lock (Gate)
         {
@@ -94,7 +94,7 @@ public static class DriveInfoFile
         string path,
         bool locked) => Change(path, "locked", new JValue(locked));
 
-    // On the document itself, not through DriveInfo: a field a newer version added must stay as it is.
+    // On the document itself, not through DriveDetails: a field a newer version added must stay as it is.
     private static bool Change(
         string path,
         string name,

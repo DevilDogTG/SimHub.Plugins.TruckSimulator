@@ -2,6 +2,14 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **A special transport keeps the company it started from** (docs/adr/ADR-0014 amendment). When SimHub or the game was
+  restarted during the job, `Job.Source.Company` could change to another company near the truck. It is now remembered
+  for the job. A job SimHub first sees already under way names a company only within 100 m of the truck, and shows
+  `Special transport` otherwise.
+
 ## [1.20.0] - 2026-12-22
 
 ### Added

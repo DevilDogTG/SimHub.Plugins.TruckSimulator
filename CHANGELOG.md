@@ -2,6 +2,24 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Drive history** (docs/adr/ADR-0018), off until you switch *Record every drive* on, on the new **History** tab. Every
+  ETS2 and ATS drive is then recorded by itself, 20 times a second, and kept per game, profile and truck: a table of the
+  drive (speed, pedals, body, suspension, wheels, trailers, cab, wheel base) and an information file (truck, trailers,
+  cargo, the active mods with their versions, length and distance). A pause, a loading screen, a teleport or a ferry stays
+  inside the drive; another profile or truck starts a new one; less than a minute is not kept. After a crash the drive is
+  readable up to about its last 15 seconds and is closed at the next start.
+- The **History** tab lists the drives by game, profile and truck, with a filter, the total size, and for each drive a
+  note, a lock and delete. Drives are deleted only by you, after a question, and go to the Recycle Bin; locked drives and
+  the one being recorded stay. The files stay on this PC; an information file names your profile and its mods.
+- `DriveHistory.Recording`: a drive is being recorded. Action `StartNewDrive`: ends the drive and starts another now.
+
+### Changed
+- The **Recording** tab is gone: the telemetry recording for tests is in the History tab's *Advanced* part. Its action
+  `ToggleTelemetryRecording` and property `Recorder.Recording` are unchanged.
+
 ## [1.20.1] - 2026-12-24
 
 ### Fixed

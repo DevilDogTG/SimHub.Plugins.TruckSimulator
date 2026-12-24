@@ -1,0 +1,442 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Telemetry;
+
+namespace DevDogs.TruckSimulator.Core.Drives;
+
+/// <summary>
+/// Writes one drive (docs/adr/ADR-0018). Until the drive is long enough to keep it is only in memory, so a short one leaves
+/// nothing to clean up. Not safe to use from two threads.
+/// </summary>
+internal sealed class DriveWriter
+{
+    // A drive can last a day; these lists are for the information file, not a second log.
+    private const int LongestList = 500;
+
+    private readonly DriveOptions _options;
+    private readonly string _root;
+    private readonly DriveCsv _csv = new();
+    private readonly DriveInfo _info;
+    private readonly double _startClock;
+    private MemoryStream? _pending = new();
+    private FileStream? _file;
+    private long _wholeLength;
+    private double _blockClock;
+    private double _infoClock;
+    private bool _infoFailed;
+    private double _lastTime;
+    private ulong _lastGameTimestamp;
+    private IReadOnlyList<DriveTrailer> _trailers = [];
+    private DriveCargo? _cargo;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="DriveWriter"/> class; the drive's first row is still to be added.
+    /// </summary>
+    /// <param name="options">How drives are recorded.</param>
+    /// <param name="first">The drive's first row.</param>
+    /// <param name="truck">The truck.</param>
+    public DriveWriter(
+        DriveOptions options,
+        DriveRow first,
+        DriveTruck truck)
+    {
+        _options = options;
+        _root = options.Root();
+        _startClock = first.Clock;
+        _blockClock = first.Clock;
+        _infoClock = first.Clock;
+        Game = first.Game;
+        Truck = truck;
+        Profile = first.Profile;
+        StartedAt = first.Utc;
+        _info = new DriveInfo
+        {
+            Format = DriveInfo.FormatName,
+            Version = DriveInfo.CurrentVersion,
+            PluginVersion = options.PluginVersion,
+            Game = DriveFolders.GameName(first.Game),
+            StartedAt = first.Utc,
+        };
+        _csv.WriteHeader();
+    }
+
+    /// <summary>Gets the game.</summary>
+    public TruckGame Game { get; }
+
+    /// <summary>Gets when the drive started, UTC.</summary>
+    public DateTime StartedAt { get; }
+
+    /// <summary>Gets or sets the truck; set again only when the game had not filled its values yet.</summary>
+    public DriveTruck Truck { get; set; }
+
+    /// <summary>Gets or sets the profile; set again only while the drive's folder is not made yet.</summary>
+    public DriveProfile? Profile { get; set; }
+
+    /// <summary>Gets the drive's length, distance and top speed.</summary>
+    public DriveStats Stats { get; } = new();
+
+    /// <summary>Gets the rows added.</summary>
+    public long Rows { get; private set; }
+
+    /// <summary>Gets the rows lost because the disk was too slow.</summary>
+    public long Dropped { get; private set; }
+
+    /// <summary>Gets the clock of the last row.</summary>
+    public double LastClock => _startClock + _lastTime;
+
+    /// <summary>Gets the information file; <see langword="null"/> while the drive is too short to keep.</summary>
+    public string? InfoPath { get; private set; }
+
+    /// <summary>
+    /// Adds a row, and writes to disk when a block is full.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <exception cref="IOException">Writing failed.</exception>
+    public void Add(DriveRow row)
+    {
+        var time = row.Clock - _startClock;
+        var jumped = Stats.Add(
+            time,
+            row.Number(DriveColumns.SpeedKmh),
+            row.Number(DriveColumns.X),
+            row.Number(DriveColumns.Y),
+            row.Number(DriveColumns.Z),
+            row.AfterPause);
+
+        // The game's own clock starts over when a save is loaded, also one saved on the same spot.
+        jumped |= row.GameTimestamp > 0 && row.GameTimestamp < _lastGameTimestamp;
+        if (row.GameTimestamp > 0)
+        {
+            _lastGameTimestamp = row.GameTimestamp;
+        }
+
+        time = Math.Round(time, 3);
+        if (jumped && _info.Jumps.Count < LongestList)
+        {
+            _info.Jumps.Add(time);
+        }
+
+        NoteTrailers(row.Trailers, time);
+        NoteCargo(row.Cargo, time);
+        if (_info.Substances is null && row.Substances is { Count: > 0 } substances)
+        {
+            _info.Substances = [.. substances];
+        }
+
+        _csv.WriteRow(row, time);
+        Rows++;
+        Dropped += row.DroppedBefore;
+        _lastTime = time;
+
+        if (InfoPath is null && Stats.DrivingSeconds >= _options.ShortestDrive)
+        {
+            Start();
+        }
+
+        Tick(row.Clock);
+    }
+
+    /// <summary>
+    /// Writes what waited long enough. Called with every row, and while the game is paused.
+    /// </summary>
+    /// <param name="clock">The time on the rows' clock.</param>
+    /// <exception cref="IOException">Writing failed.</exception>
+    public void Tick(double clock)
+    {
+        if (_csv.Length > 0 && clock - _blockClock >= _options.BlockSeconds)
+        {
+            WriteBlock();
+            _blockClock = clock;
+        }
+        else if (_csv.Length == 0)
+        {
+            _blockClock = clock;
+        }
+
+        if (InfoPath is not null && clock - _infoClock >= _options.InfoSeconds && _info.Rows != Rows)
+        {
+            _infoClock = clock;
+            RefreshInfo();
+        }
+    }
+
+    /// <summary>
+    /// Writes the rest and closes the drive's files.
+    /// </summary>
+    /// <param name="reason">Why the drive ended, one of <see cref="DriveEnds"/>.</param>
+    /// <returns><see langword="true"/> when the drive was long enough to keep.</returns>
+    /// <exception cref="IOException">Writing failed; <see cref="Abandon"/> closes the files.</exception>
+    public bool Close(string reason)
+    {
+        _pending?.Dispose();
+        _pending = null;
+        if (InfoPath is null)
+        {
+            return false;
+        }
+
+        // A failure here leaves the file open, for Abandon to cut at the last whole block.
+        WriteBlock();
+        Fill();
+        _file?.Dispose();
+        _file = null;
+        _info.EndReason = reason;
+        _info.Complete = true;
+        WriteFinalInfo(InfoPath);
+        return true;
+    }
+
+    /// <summary>
+    /// Closes the files after a failure: keeps the blocks that are whole, and says so when the information file can still
+    /// be written. Never throws; what is left undone is done at the next start.
+    /// </summary>
+    public void Abandon()
+    {
+        _pending?.Dispose();
+        _pending = null;
+        var file = _file;
+        _file = null;
+        try
+        {
+            file?.SetLength(_wholeLength);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            // The disk is gone or full: the reader stops at the last whole block, and the next start cuts it there.
+        }
+
+        try
+        {
+            file?.Dispose();
+        }
+        catch (IOException)
+        {
+            // As above.
+        }
+
+        if (InfoPath is null)
+        {
+            return;
+        }
+
+        try
+        {
+            // Counted from the file itself: rows in memory when it failed are not in it.
+            DriveRepair.Close(InfoPath, DriveEnds.WriteFailed);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _options.Log($"drive history: {InfoPath} is closed at the next start: {ex.Message}");
+        }
+    }
+
+    // The drive is long enough: makes its folder and files and writes what was kept in memory.
+    private void Start()
+    {
+        var folder = DriveFolders.For(_root, Game, Profile?.Name, Truck.Id);
+        Directory.CreateDirectory(folder);
+        var name = Path.Combine(folder, DriveFolders.Name(StartedAt));
+        for (var later = 1; File.Exists(name + DriveFolders.InfoExtension) || File.Exists(name + DriveFolders.DataExtension); later++)
+        {
+            name = Path.Combine(folder, DriveFolders.Name(StartedAt.AddSeconds(later)));
+        }
+
+        DriveSetup? setup = null;
+        try
+        {
+            setup = _options.Setup(Game, Profile);
+        }
+        catch (Exception ex)
+        {
+            // The mods and options are worth having, not worth losing the drive for.
+            _options.Log($"drive history: the mods and options could not be read: {ex.Message}");
+        }
+
+        _info.GameVersion = setup?.GameVersion;
+        _info.Mods = setup?.Mods?.ToList();
+        _info.GameOptions = new SortedDictionary<string, string?>(StringComparer.Ordinal);
+        foreach (var option in DriveSurroundings.OptionNames)
+        {
+            _info.GameOptions[option] = setup is not null && setup.Options.TryGetValue(option, out var value) ? value : null;
+        }
+
+        // The information file first: a data file without one would belong to nobody.
+        WriteBlock();
+        Fill();
+        DriveInfoFile.Write(name + DriveFolders.InfoExtension, _info);
+        InfoPath = name + DriveFolders.InfoExtension;
+        _file = new FileStream(name + DriveFolders.DataExtension, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+        _pending!.WriteTo(_file); // not null: only Start and the end of the drive take it away
+        _pending.Dispose();
+        _pending = null;
+        _file.Flush(flushToDisk: true);
+        _wholeLength = _file.Length;
+    }
+
+    private void WriteBlock()
+    {
+        if (_csv.Length == 0)
+        {
+            return;
+        }
+
+        Stream? target = _file is not null ? _file : _pending;
+        if (target is null)
+        {
+            return;
+        }
+
+        DriveBlocks.Write(target, _csv.Buffer, _csv.Length);
+        if (_file is not null)
+        {
+            _file.Flush(flushToDisk: true);
+            _wholeLength = _file.Length;
+        }
+
+        _csv.Clear();
+    }
+
+    private void RefreshInfo()
+    {
+        Fill();
+        try
+        {
+            DriveInfoFile.Write(InfoPath!, _info); // not null: only called once the files exist
+            _infoFailed = false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Another program may have it open for a moment; the next one is 30 s away and the drive goes on.
+            if (!_infoFailed)
+            {
+                _infoFailed = true;
+                _options.Log($"drive history: {InfoPath} could not be written, trying again: {ex.Message}");
+            }
+        }
+    }
+
+    private void WriteFinalInfo(string path)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                DriveInfoFile.Write(path, _info);
+                return;
+            }
+            catch (Exception ex) when (attempt < 3 && ex is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(100 * attempt);
+            }
+        }
+    }
+
+    private void Fill()
+    {
+        _info.Profile = new DriveInfoProfile
+        {
+            Name = Profile?.Name,
+            Storage = Profile?.Storage switch
+            {
+                ProfileStorage.SteamCloud => "steam",
+                ProfileStorage.Local => "local",
+                _ => null,
+            },
+        };
+        _info.Truck = InfoOf(Truck);
+        _info.EndedAt = StartedAt.AddSeconds(_lastTime);
+        _info.Rows = Rows;
+        _info.Dropped = Dropped;
+        _info.DrivingSeconds = Math.Round(Stats.DrivingSeconds, 1);
+        _info.DistanceKm = Math.Round(Stats.Metres / 1000, 3);
+        _info.TopSpeedKmh = Math.Round(Stats.TopSpeedKmh, 1);
+        _info.SizeBytes = _file is null ? _wholeLength : _file.Length;
+    }
+
+    private static DriveInfoTruck InfoOf(DriveTruck truck) => new()
+    {
+        Id = truck.Id,
+        Brand = NullIfEmpty(truck.Brand),
+        Name = NullIfEmpty(truck.Name),
+        Wheels = truck.WheelCount == 0
+            ? null
+            : new DriveInfoWheels
+            {
+                Count = truck.WheelCount,
+                Radius = Rounded(truck.WheelRadius),
+                Powered = [.. truck.WheelPowered],
+                Steerable = [.. truck.WheelSteerable],
+                Liftable = [.. truck.WheelLiftable],
+            },
+        ForwardRatios = Rounded(truck.ForwardRatios),
+        ReverseRatios = Rounded(truck.ReverseRatios),
+        DifferentialRatio = truck.DifferentialRatio == 0 ? null : Math.Round(truck.DifferentialRatio, 5),
+        RetarderSteps = truck.IsComplete ? truck.RetarderSteps : null,
+        RpmMax = truck.RpmMax == 0 ? null : Math.Round(truck.RpmMax, 2),
+    };
+
+    private static List<double> Rounded(IReadOnlyList<float> values) => values.Select(value => Math.Round(value, 5)).ToList();
+
+    private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
+
+    private void NoteTrailers(
+        IReadOnlyList<DriveTrailer> trailers,
+        double time)
+    {
+        if (ReferenceEquals(trailers, _trailers))
+        {
+            return;
+        }
+
+        foreach (var trailer in trailers)
+        {
+            if (!_trailers.Contains(trailer) && _info.Trailers.Count < LongestList)
+            {
+                _info.Trailers.Add(new DriveInfoTrailer
+                {
+                    Time = time,
+                    Number = trailer.Number,
+                    Id = NullIfEmpty(trailer.Id),
+                    Brand = NullIfEmpty(trailer.Brand),
+                    BodyType = NullIfEmpty(trailer.BodyType),
+                    ChainType = NullIfEmpty(trailer.ChainType),
+                    WheelCount = trailer.WheelCount,
+                });
+            }
+        }
+
+        _trailers = trailers;
+    }
+
+    private void NoteCargo(
+        DriveCargo? cargo,
+        double time)
+    {
+        if (cargo is { Name.Length: 0, MassKg: 0 })
+        {
+            cargo = null;
+        }
+
+        if (cargo == _cargo)
+        {
+            return;
+        }
+
+        _cargo = cargo;
+        if (_info.Cargo.Count < LongestList)
+        {
+            // No cargo any more is an entry too, so the last one does not seem to go on to the drive's end.
+            _info.Cargo.Add(new DriveInfoCargo
+            {
+                Time = time,
+                Name = cargo is null ? null : NullIfEmpty(cargo.Name),
+                MassKg = cargo is null ? 0 : Math.Round(cargo.MassKg, 2),
+                Loaded = cargo is null ? false : cargo.Loaded,
+            });
+        }
+    }
+}

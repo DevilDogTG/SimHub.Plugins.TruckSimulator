@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -21,7 +20,7 @@ using DevDogs.TruckSimulator.Telemetry;
 namespace DevDogs.TruckSimulator.UI;
 
 /// <summary>
-/// The plugin's page in SimHub: settings, the live telemetry view and recording controls.
+/// The plugin's page in SimHub: settings, the live telemetry view and the drive history.
 /// Settings controls bind directly to the settings object the sections read, so changes apply
 /// immediately.
 /// </summary>
@@ -65,7 +64,6 @@ public partial class SettingsControl : UserControl
     private readonly ObservableCollection<LiveRow> _outputs = [];
     private readonly Dictionary<string, LiveRow> _inputsByName = new(StringComparer.Ordinal);
     private readonly Dictionary<string, LiveRow> _outputsByName = new(StringComparer.Ordinal);
-    private int _recordingStatusCountdown;
     private readonly AddOnTabs _addOns;
     private readonly AddOnUpdates _addOnUpdates;
     private readonly AddOnNotices _addOnNotices;
@@ -110,6 +108,7 @@ public partial class SettingsControl : UserControl
         _radarData = new RadarDataCard(RadarDataPanel, model);
         _companyData = new CompanyDataCard(RadarDataPanel, model);
         _airTanks = new AirTanksTable(AirTanksSummary, AirTanksToggle, ForgetAirTanksButton, AirTanksPanel, model);
+        History.Attach(model);
         _timer.Tick += (_, _) => OnTimer();
     }
 
@@ -122,7 +121,6 @@ public partial class SettingsControl : UserControl
         object sender,
         RoutedEventArgs e)
     {
-        RefreshRecordingStatus();
         RefreshWheelBase();
         _airTanks.Refresh();
         AtsCarsSummary.Text = WheelBaseStatus.AtsCarListSummary(_model.Settings.WheelAtsCarList);
@@ -362,20 +360,14 @@ public partial class SettingsControl : UserControl
     }
 
     /// <summary>
-    /// Refreshes the live view (5 times a second) while its tab is open and switched on, and the
-    /// recording status twice a second.
+    /// Refreshes the live view (5 times a second) while its tab is open and switched on, and the rest less often. The
+    /// History tab refreshes itself.
     /// </summary>
     private void OnTimer()
     {
         if (LiveTab.IsSelected && LiveSwitch.IsChecked == true)
         {
             RefreshLive();
-        }
-
-        if (--_recordingStatusCountdown <= 0)
-        {
-            _recordingStatusCountdown = 2;
-            RefreshRecordingStatus();
         }
 
         if (--_addOnCountdown <= 0)
@@ -651,52 +643,5 @@ public partial class SettingsControl : UserControl
         {
             Clipboard.SetText(row.Name);
         }
-    }
-
-    /// <summary>
-    /// Starts or stops recording.
-    /// </summary>
-    /// <param name="sender">The button.</param>
-    /// <param name="e">The event data.</param>
-    private void RecordButton_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        _model.Recording.Toggle();
-        RefreshRecordingStatus();
-    }
-
-    /// <summary>
-    /// Opens the recordings folder in Explorer.
-    /// </summary>
-    /// <param name="sender">The button.</param>
-    /// <param name="e">The event data.</param>
-    private void OpenFolderButton_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        Directory.CreateDirectory(_model.RecordingsFolder);
-        Process.Start(new ProcessStartInfo(_model.RecordingsFolder) { UseShellExecute = true });
-    }
-
-    /// <summary>
-    /// Shows whether a recording is running, where it goes and how much it has written.
-    /// </summary>
-    private void RefreshRecordingStatus()
-    {
-        var recording = _model.Recording;
-        var recorder = recording.Recorder;
-        RecordButton.Content = recording.IsRecording ? "Stop recording" : "Start recording";
-
-        RecordingStatus.Text = recording switch
-        {
-            { IsWaitingForData: true } => "Waiting for ETS2 or ATS data; the file is created when the first update arrives.",
-            _ when recorder.IsRecording => $"Recording {recorder.RecordedTicks:N0} updates to {recording.Location}"
-                + (recorder.DroppedTicks > 0 ? $" ({recorder.DroppedTicks:N0} dropped)" : ""),
-            { StartError: { } startError } => $"Could not create the recording file: {startError.Message}",
-            _ when recorder.LastError is { } error => $"Recording stopped: {error.Message}",
-            _ when recording.Location.Length > 0 => $"Last recording: {recorder.RecordedTicks:N0} updates in {recording.Location}",
-            _ => $"Not recording. Recordings go to {_model.RecordingsFolder} and only capture while ETS2 or ATS is running.",
-        };
     }
 }

@@ -87,7 +87,8 @@ Open **Truck Simulator** in SimHub's left menu:
 - **Live telemetry:** switch on to see what this plugin reads from the game (each value with the SimHub
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.
-- **Recording:** records the game values this plugin reads to a file, to replay real drives in tests
+- **History:** switch *Record every drive* on to have each drive recorded by itself, and see, note, lock and delete the
+  drives by game, profile and truck (see [Drive history](#drive-history)). Its *Advanced* part has the recording for tests
   (see [Telemetry recording](#telemetry-recording)).
 - **Add-on tabs:** other DevDogs plugins can show their settings here as a tab of their own, for example
   **Navigation Dash** from [DevDogs.TruckSimulator.NavigationDash](https://github.com/DevilDogTG/SimHub.Plugins.TruckSimulator.NavigationDash)
@@ -368,6 +369,7 @@ not reachable from other PCs):
 ### Recording
 | Property | Type | Meaning |
 |---|---|---|
+| `DriveHistory.Recording` | bool | The drive history is recording a drive, also while the game is paused in it. |
 | `Recorder.Recording` | bool | A telemetry recording is running or waiting for game data. |
 
 ## Events and actions
@@ -384,6 +386,7 @@ not reachable from other PCs):
 | `SwitchDisplayUnit` | Turns `Dashboard.DisplayUnitMetric` over until the units change or SimHub restarts (not saved). |
 | `JobStatusReset` | Forgets the tracked job so the status is worked out again. |
 | `ToggleTelemetryRecording` | Starts or stops a telemetry recording. |
+| `StartNewDrive` | Ends the drive the history is recording and starts another, for example to compare two settings. Only while **Record every drive** is on. |
 | `SetTruckSteeringLock` / `SetCarSteeringLock` | Sets the MOZA base to the running game's truck / car lock now, until you next change between a truck and a car. Only while **Steering lock** is on; ETS2 has no car lock. |
 
 ## Moving from TruckSimulatorPlugin
@@ -392,9 +395,34 @@ Both plugins can be installed side by side. Property names after the prefix are 
 dashboard over is a find-and-replace of `TruckSimulatorPlugin.` with `DDTruckPlugin.`. Values that
 differ because the original had a bug are listed in the [changelog](CHANGELOG.md).
 
+## Drive history
+
+With **Record every drive** on (History tab; off by default), every ETS2 and ATS drive is written to two files:
+
+```
+<SimHub>\PluginsData\Common\DevDogs.TruckSimulator\Drives\<ETS2|ATS>\<profile>\<truck id>\
+  20261224-183000Z.csv.gz   the drive, 20 rows a second (gzip-compressed CSV, about 40 MB per hour)
+  20261224-183000Z.json     what it is: truck, trailers, cargo, mods and versions, length, your note
+```
+
+- **A drive** starts when you drive and ends when the game closes, the profile or the truck changes, or you run
+  `StartNewDrive`. A pause writes nothing; a loading screen, a teleport and a ferry stay inside the drive and are noted.
+  Less than a minute of driving is not kept.
+- **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and
+  its active mods, so look at it before you give a drive to somebody.
+- **Nothing is deleted by itself**, and there is no size limit; the tab shows the total. Deleting asks first and moves the
+  files to the Recycle Bin. Locked drives and the one being recorded are never deleted, and neither is any file that is not
+  a drive of this plugin.
+- **Another folder:** *Change folder* counts from the next drive on. Drives already recorded stay where they are.
+- **After a crash** the drive is readable up to about its last 15 seconds and is closed when SimHub starts again.
+
+The files open in anything that reads CSV, for example Python: `csv.DictReader(gzip.open(path, "rt", encoding="utf-8"))`.
+Look columns up by name. A cell with a value for each wheel has `;` between them; an empty cell means the game or SimHub
+did not give the value. Columns and design: [ADR-0018](docs/adr/ADR-0018-record-every-drive-in-a-history.md).
+
 ## Telemetry recording
 
-**Start recording** on the Recording tab (or the `ToggleTelemetryRecording` action) records every
+**Start recording** in the *Advanced* part of the History tab (or the `ToggleTelemetryRecording` action) records every
 update's game values while ETS2 or ATS is running, to
 `<SimHub>\PluginsData\Common\DevDogs.TruckSimulator\Recordings\*.jsonl.gz` (about 15 MB per hour). The
 file is created when the first game data arrives. Recordings replay through the plugin in tests.

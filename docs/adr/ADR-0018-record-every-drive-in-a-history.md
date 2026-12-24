@@ -1,0 +1,111 @@
+# ADR-0018: Record every drive by itself, in files kept per game, profile and truck
+
+**Date:** 2026-12-25
+**Status:** accepted
+**Deciders:** DevilDogTG (maintainer)
+
+## Context
+Tuning a truck's physics, a wheel base or a motion rig needs drives to compare: the same road before and after a change,
+with what was changed written down. Until now that took a Python script started by hand beside SimHub, which reads SimHub's
+data over its web interface. A drive nobody thought of recording is lost, and a file does not say which truck, trailer or
+mod versions it came from.
+
+The plugin already has a recorder (`ToggleTelemetryRecording`, `Recorder.Recording`). It writes the values this plugin
+reads, to replay them in tests; it is started by hand, does not say what was driven, and leaves most of the suspension,
+wheel, trailer and cab values out.
+
+Facts that shaped the design (SimHub 9.13):
+- `GameRunning` goes false when the game's picture clock stands still for five seconds. A loading screen and the delivery's
+  results do that too, so it does not mean that the game was closed.
+- .NET Framework's `GZipStream.Flush` writes nothing. A gzip file cut off by a crash can lose far more than the last
+  seconds, and nothing says how much.
+- SimHub's types have per-wheel suspension, velocity, steering, lift and surface for the truck and the trailers. Whether the
+  games fill them is only seen in a drive.
+- Other people use this plugin: a file with somebody's profile name and mod list must not appear without being asked for.
+
+## Options Considered
+
+### Option A: make the existing recording automatic
+- **Pros:** one recorder.
+- **Cons:** its format is this plugin's own model and changes with it; the replay tests need it as it is; no truck, trailer
+  or mods in it.
+
+### Option B: a database (SQLite)
+- **Pros:** quick to search, one file.
+- **Cons:** a native library in SimHub's folder; a damaged file costs every drive; a drive cannot simply be given to
+  somebody or opened in a spreadsheet or in Python.
+
+### Option C: two files per drive, a table and what it is of (chosen)
+- **Pros:** opens anywhere; a damaged drive costs that drive; the folders are the index.
+- **Cons:** bigger than a binary format (about 40 MB an hour); listing means reading one small file per drive.
+
+## Decision
+Option C, off until the player switches it on (*Record every drive* on the History tab).
+
+### What a drive is
+- It **starts** with the first game data while driving and **ends** when the game's program is gone, when the profile or the
+  truck changes, when the history is switched off, when SimHub closes, or by the action `StartNewDrive`. The same truck
+  with other wheels, gear ratios or axle ratio is another drive too, so what the information file says holds for every row.
+- When SimHub reports no game, the game's program is looked for. While it runs the drive goes on, up to ten minutes without
+  data; then it ends.
+- A **pause** writes no rows and does not end the drive. A **load, teleport or ferry** is noted in `jumps`: a step longer
+  than the speed allows, or the game's own clock going back.
+- **Less than a minute** of driving is not kept. Until then the drive is only in memory, so there is nothing to clean up.
+
+### The files
+`<folder>/<ETS2|ATS>/<profile>/<truck id>/<yyyyMMdd-HHmmss>Z.csv.gz` and the same name with `.json`; the time is UTC. The
+folder is `PluginsData\Common\DevDogs.TruckSimulator\Drives` in SimHub's folder unless the player picks another. Characters
+that Windows does not allow become `_`. Two profiles can then share a folder; the real name is in the information file, and
+the page goes by that.
+
+**Data file**: a gzip-compressed CSV, UTF-8, `,` between and `.` in numbers, one header line, 20 rows a second. An empty cell
+means the value was not there. Yes/no values are `true`/`false` in the first group and `1`/`0` in the others. A cell with a
+value for each wheel has `;` between them, in the game's own order of the wheels.
+
+| Group | Columns |
+|---|---|
+| The first 84, named as the maintainer's telemetry logger names them, with its units and signs | `t` (seconds since the start) to `truck_roll_raw`, `trailer_attached`, `trailer_roll`, `trailer_pitch`: speed, pedals, gear, acceleration, body angles, four suspension corners, position, wheel base torque and settings, cab and head, retarder, cargo |
+| Truck's wheels | `truck_susp` (m), `truck_on_ground`, `truck_wheel_vel` (turns/s), `truck_wheel_steer` (turns), `truck_lift` (0 to 1), `truck_surface` (place in `substances`) |
+| Truck's body | `truck_heading` (turns), `lin_acc_*`, `lin_vel_*`, `ang_vel_*`, `ang_acc_*` (the game's own axes and units), `air_psi`, `fuel_l`, `diff_lock`, `cruise_on`, `game_brake`, `game_steer`, `game_clutch` |
+| Up to three trailers: `trailer_`, `trailer2_`, `trailer3_` | `id`, `heading`, `pitch`, `roll` (turns), `x`, `y`, `z` (m, in the axes of the truck's `x`, `y`, `z`: `z` is the height), `susp`, `on_ground`, `wheel_vel`, `wheel_steer`, `lift`, `surface` |
+
+`Drives/DriveColumns.cs` is the full list. A reader looks columns up by name: later versions can add some.
+
+**Information file** (`"format": "ddtruck-drive", "version": 1`): plugin and game version, profile, start and end, why it
+ended (`endReason`: `game-closed`, `no-data`, `profile-changed`, `truck-changed`, `new-drive`, `switched-off`,
+`simhub-closed`, `write-failed`, `interrupted`), `complete`, rows and dropped rows, driving time, distance, top speed, the
+truck with its wheels, gear and axle ratios, trailers and cargo with the time each was first seen, the active mods with
+their versions, some game options, the surfaces' names, the jumps, the player's `note` and `locked`.
+
+### Never slow SimHub, never lose a drive
+- SimHub's thread fills a row that is used again and puts it in a queue of at most 600 (half a minute). It never waits for
+  the disk: a row that finds no place is dropped and counted. Everything else is done by one background thread.
+- The data file is a chain of **complete gzip members**, one for each 15 seconds, each with its length in its header (as
+  BGZF does it) and written through to the disk. Any gzip reader reads the chain as one file. After a crash all members but
+  the last are whole.
+- A drive that a crash cut off is closed at the next start: the data file is cut after its last whole member, its rows are
+  counted, and the reason is `interrupted`.
+- A value SimHub does not have leaves its columns empty. A failure is logged once and ends at most that drive; the plugin's
+  other sections do not notice.
+
+### Deleting
+Nothing is deleted by itself, and no size limit deletes. On the page one, several or all shown drives of a truck are moved
+to the Recycle Bin, after a question that names the count and the size. A locked drive and the one being recorded are never
+deleted.
+
+The folder is the player's choice and can hold anything. So a file is only touched when all of this holds at that moment: it
+is three folders below the history's folder under `ETS2` or `ATS`, not through a link; its name is a drive's; its information
+file is of this format; its data file begins as this format does. Where a drive has no Recycle Bin (a network folder)
+Windows asks before a file is gone for good.
+
+### The telemetry recording
+Stays as it is, with its property and action, for the replay tests. Its controls are in the History tab's Advanced part.
+
+## Consequences
+- The information file names the profile and its mods. The page says so, and that the files stay on the PC.
+- SimHub reports 0 for the handbrake and the engine brake level in these games, so `handbrake` and `engine_brake` are always
+  0; `motor_brake` and `retarder_level` come from the game.
+- Which of the wheel and trailer columns the games fill is to be checked in ETS2 and in ATS before the release.
+- About 40 MB an hour (an estimate from simulated values). There is no limit, so the page shows the total size.
+- A truck without an id is not recorded, and a drive whose profile is not known is in the folder `unknown`.
+- A drive already recorded stays where it is when another folder is chosen.

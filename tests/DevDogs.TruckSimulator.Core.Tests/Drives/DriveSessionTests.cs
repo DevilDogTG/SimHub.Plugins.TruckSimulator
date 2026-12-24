@@ -403,6 +403,23 @@ public class DriveSessionTests
         details.StartedAt.Should().BeAfter(SimulatedDrive.Start.AddSeconds(30));
     }
 
+    [Fact]
+    public void Add_OptionAndProfileObjectChangedInTheFirstMinute_IsNotTakenForTheRowsBefore()
+    {
+        // The same profile named again after a loading screen is a new object.
+        using var drive = new SimulatedDrive();
+        drive.Drive(40);
+        drive.SetOption("g_brake_intensity", "0.64");
+        drive.Silence(40);
+
+        drive.Profile = SimulatedDrive.Profile1 with { };
+        drive.Drive(70);
+
+        var details = drive.Infos().Should().ContainSingle().Subject;
+        details.Rows.Should().BeLessThanOrEqualTo(70 * DriveRecorder.RowsPerSecond);
+        details.GameOptions!["g_brake_intensity"].Should().Be("0.64"); // always written
+    }
+
     [Theory]
     [InlineData("other_mod", "1.2")]
     [InlineData("example_mod", "1.3")]

@@ -96,7 +96,12 @@ public sealed class DriveSession(DriveOptions options)
         double clock,
         double lastContact)
     {
-        WriteRest(clock);
+        if (clock - _unwrittenTriedAt >= options.InUseSeconds)
+        {
+            _unwrittenTriedAt = clock;
+            WriteRest();
+        }
+
         if (_drive is not { } drive)
         {
             return;
@@ -160,6 +165,17 @@ public sealed class DriveSession(DriveOptions options)
     }
 
     /// <summary>
+    /// Ends the drive because SimHub closes, and tries a last time to write what waits for a file in use. What cannot be
+    /// written now either is closed at the next start.
+    /// </summary>
+    /// <param name="clock">The time on the rows' clock.</param>
+    public void Stop(double clock)
+    {
+        End(DriveEnds.SimHubClosed, clock);
+        WriteRest();
+    }
+
+    /// <summary>
     /// Forgets a failure, so the next row starts a drive: the player switched the history off and on again.
     /// </summary>
     public void ForgetFailure()
@@ -216,8 +232,12 @@ public sealed class DriveSession(DriveOptions options)
             // The log names the profile a moment after the first data; until the folder is made it is not too late.
             if (drive.Profile is null ? drive.InfoPath is null : SameProfile(drive.Profile, profile))
             {
-                drive.Profile = profile;
-                if (drive.InfoPath is null)
+                // The same profile is named again after a loading screen. That says nothing new about the rows so far, so what
+                // changed since the drive's start still ends it.
+                var isNews = drive.Profile is not { } known
+                    || (profile.Folder is not null && !string.Equals(profile.Folder, known.Folder, StringComparison.OrdinalIgnoreCase));
+                drive.Profile = profile.Folder is null && drive.Profile?.Folder is { } folder ? profile with { Folder = folder } : profile;
+                if (isNews && drive.InfoPath is null)
                 {
                     // Now it is known whose options and mods these are.
                     StartWithSetup(drive, row.Clock);
@@ -276,7 +296,10 @@ public sealed class DriveSession(DriveOptions options)
         }
 
         _setupReadAt = clock;
-        if (ReadSetup(drive, afterPause) is not { } now)
+
+        // After a pause at once: the player may have closed the options a moment ago, and the row that waits is already driven
+        // with them. A file caught half written says less, not something else.
+        if ((afterPause ? SetupNow(drive) : ReadSetup(drive, afterPause: false)) is not { } now)
         {
             return;
         }
@@ -324,14 +347,7 @@ public sealed class DriveSession(DriveOptions options)
         }
     }
 
-    private void WriteRest(double clock)
-    {
-        if (_unwritten.Count == 0 || clock - _unwrittenTriedAt < options.InUseSeconds)
-        {
-            return;
-        }
-
-        _unwrittenTriedAt = clock;
+    private void WriteRest() =>
         _unwritten.RemoveAll(drive =>
         {
             var written = drive.WriteLast() is null;
@@ -342,7 +358,6 @@ public sealed class DriveSession(DriveOptions options)
 
             return written;
         });
-    }
 
     private static bool SameProfile(
         DriveProfile known,

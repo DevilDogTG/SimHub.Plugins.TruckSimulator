@@ -146,10 +146,10 @@ public static class DriveSurroundings
         IReadOnlyList<ActiveMod>? active,
         IReadOnlyList<DriveInfoMod> logged)
     {
-        if (active is null or { Count: 0 })
+        if (active is null)
         {
-            // Without the profile's list, the log's is as good; without either, nobody knows.
-            return logged.Count > 0 ? logged : active is null ? null : [];
+            // The log's is as good; without either, nobody knows.
+            return logged.Count > 0 ? logged : null;
         }
 
         return active

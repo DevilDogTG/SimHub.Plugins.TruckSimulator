@@ -273,6 +273,31 @@ public sealed class DriveStoreTests : IDisposable
     }
 
     [Fact]
+    public void CloseUnfinished_OnlyTheRepairedDataFileIsLeft_MakesTheDriveAgain()
+    {
+        _drive.Drive(100);
+        var copy = Crashed();
+        File.Delete(copy);
+        File.Move(DriveFolders.DataPath(copy), DriveFolders.DataPath(copy) + ".tmp");
+
+        _store.CloseUnfinished(_drive.Root, SimulatedDrive.Start.AddDays(1)).Should().Be(1);
+
+        DriveInfoFile.Read(copy)!.Rows.Should().BeGreaterThan(70 * DriveRecorder.RowsPerSecond); // made again just now
+        File.Exists(DriveFolders.DataPath(copy)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void CloseUnfinished_InformationOfAClosedDriveNotInPlaceYet_KeepsWhyItEnded()
+    {
+        var drives = TwoDrives();
+        File.Move(drives[0], drives[0] + ".tmp");
+
+        _store.CloseUnfinished(_drive.Root, SimulatedDrive.Start.AddDays(1)).Should().Be(1);
+
+        DriveInfoFile.Read(drives[0])!.EndReason.Should().Be("truck-changed"); // made again just now
+    }
+
+    [Fact]
     public void Delete_DriveWithDamagedCopies_TakesThemAlong()
     {
         var drives = TwoDrives();

@@ -44,8 +44,18 @@ Option C, off until the player switches it on (*Record every drive* on the Histo
 
 ### What a drive is
 - It **starts** with the first game data while driving and **ends** when the game's program is gone, when the profile or the
-  truck changes, when the history is switched off, when SimHub closes, or by the action `StartNewDrive`. The same truck
-  with other wheels, gear ratios or axle ratio is another drive too, so what the information file says holds for every row.
+  truck changes, when a game option or the mods change, when the history is switched off, when SimHub closes, or by the
+  action `StartNewDrive`. The same truck with other wheels, gear ratios or axle ratio is another drive too, so what the
+  information file says holds for every row.
+- The **game options** are eleven that change the physics or what the telemetry shows, from three files of the game: the
+  profile's `config.cfg`, its `config_local.cfg` (braking intensity and the steering wheel's range; for a Steam Cloud
+  profile it is not with the profile but in `Documents\<game>\steam_profiles\<same folder name>`), and the game's own
+  `config.cfg`. Never another profile's: while the profile is not known, neither are its options.
+- Options and mods are taken at the drive's first row and looked at again once a second and after each pause, on the
+  recorder's thread. A file is read only when its time or size changed, and only once it stayed the same for two looks, so
+  not while the game writes it. A value that cannot be read any more is not a change; the same mods in another load order or
+  version are one. An option the game writes only as it closes cannot be placed in the drive: `gameOptionsAtEnd` then has
+  the new value, and says that some of the rows may have run with it.
 - When SimHub reports no game, the game's program is looked for. While it runs the drive goes on, up to ten minutes without
   data; then it ends.
 - A **pause** writes no rows and does not end the drive. A **load, teleport or ferry** is noted in `jumps`: a step longer
@@ -72,10 +82,11 @@ value for each wheel has `;` between them, in the game's own order of the wheels
 `Drives/DriveColumns.cs` is the full list. A reader looks columns up by name: later versions can add some.
 
 **Information file** (`"format": "ddtruck-drive", "version": 1`): plugin and game version, profile, start and end, why it
-ended (`endReason`: `game-closed`, `no-data`, `profile-changed`, `truck-changed`, `new-drive`, `switched-off`,
-`simhub-closed`, `write-failed`, `interrupted`), `complete`, rows and dropped rows, driving time, distance, top speed, the
-truck with its wheels, gear and axle ratios, trailers and cargo with the time each was first seen, the active mods with
-their versions, some game options, the surfaces' names, the jumps, the player's `note` and `locked`.
+ended (`endReason`: `game-closed`, `no-data`, `profile-changed`, `truck-changed`, `options-changed`, `mods-changed`,
+`new-drive`, `switched-off`, `simhub-closed`, `write-failed`, `interrupted`), `complete`, rows and dropped rows, driving
+time, distance, top speed, the truck with its wheels, gear and axle ratios, trailers and cargo with the time each was first
+seen, the active mods with their versions, the game options (`gameOptions`, and `gameOptionsAtEnd` when some differed at
+the end), the surfaces' names, the jumps, the player's `note` and `locked`. A value not known is `null`.
 
 ### Never slow SimHub, never lose a drive
 - SimHub's thread fills a row that is used again and puts it in a queue of at most 600 (half a minute). It never waits for
@@ -85,6 +96,15 @@ their versions, some game options, the surfaces' names, the jumps, the player's 
   the last are whole.
 - A drive that a crash cut off is closed at the next start: the data file is cut after its last whole member, its rows are
   counted, and the reason is `interrupted`.
+- **Damage in the middle** costs the damaged member only: the data file is written again from its whole members, and the
+  damaged one stays beside it as `.csv.gz.damaged`. The rows before and after the gap are a jump apart. A member with a
+  length of 0 or over 16 MB is damaged: after a power cut the end of a file can be zeros.
+- The information file is written to disk under another name before it takes the old one's place. When it is missing or
+  unreadable all the same, it is made again from the data file at the next start; the mods, the options and the profile's
+  exact name are then `null` or the folder's. An unreadable one with something in it stays as `.json.damaged`. When the data
+  file is no use either, both stay as they are and SimHub's log names them.
+- A drive whose information file is in use as it ends is finished in the background once it is free. The next drive does not
+  wait for it.
 - A value SimHub does not have leaves its columns empty. A failure is logged once and ends at most that drive; the plugin's
   other sections do not notice.
 
@@ -96,7 +116,7 @@ deleted.
 The folder is the player's choice and can hold anything. So a file is only touched when all of this holds at that moment: it
 is three folders below the history's folder under `ETS2` or `ATS`, not through a link; its name is a drive's; its information
 file is of this format; its data file begins as this format does. Where a drive has no Recycle Bin (a network folder)
-Windows asks before a file is gone for good.
+Windows asks before a file is gone for good. The `.damaged` files of a drive go with it.
 
 ### The telemetry recording
 Stays as it is, with its property and action, for the replay tests. Its controls are in the History tab's Advanced part.
@@ -109,3 +129,7 @@ Stays as it is, with its property and action, for the replay tests. Its controls
 - About 40 MB an hour (an estimate from simulated values). There is no limit, so the page shows the total size.
 - A truck without an id is not recorded, and a drive whose profile is not known is in the folder `unknown`.
 - A drive already recorded stays where it is when another folder is chosen.
+- Changing a game option on the road splits the drive there. Whether the game writes `config_local.cfg` as soon as the
+  options are applied, or only when it closes, is to be checked in the game.
+- `gameOptions` of drives recorded by 1.21.0-dev.1 lack the braking intensity and the steering wheel's range, and the other
+  values are only certain for their first minute.

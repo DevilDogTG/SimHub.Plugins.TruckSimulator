@@ -368,10 +368,191 @@ public class DriveSessionTests
         drive.Session.Status(drive.Clock).Stage.Should().Be(DriveStage.Recording);
     }
 
+    [Theory]
+    [InlineData(20)]
+    [InlineData(0)]
+    public void Add_OptionChangedInADrive_StartsANewDriveWithTheNewValue(double pause)
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(65);
+
+        drive.SetOption("g_brake_intensity", "0.64");
+        drive.Pause(pause).Drive(65);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+
+        var (before, after) = (drive.Infos()[0], drive.Infos()[1]);
+        before.EndReason.Should().Be("options-changed");
+        before.GameOptions!["g_brake_intensity"].Should().Be("1.00"); // always written
+        before.GameOptionsAtEnd.Should().BeNull("every row ran with the old value");
+        before.Rows.Should().BeInRange(65 * DriveRecorder.RowsPerSecond, 66 * DriveRecorder.RowsPerSecond);
+        after.GameOptions!["g_brake_intensity"].Should().Be("0.64"); // always written
+        (before.Rows + after.Rows).Should().Be(130 * DriveRecorder.RowsPerSecond, "no row is lost between them");
+    }
+
+    [Fact]
+    public void Add_OptionChangedInTheFirstMinute_IsNotTakenForTheWholeDrive()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(30);
+        drive.SetOption("g_abs", "0");
+
+        drive.Pause(5).Drive(70);
+
+        var details = drive.Infos().Should().ContainSingle().Subject;
+        details.GameOptions!["g_abs"].Should().Be("0"); // always written
+        details.StartedAt.Should().BeAfter(SimulatedDrive.Start.AddSeconds(30));
+    }
+
+    [Theory]
+    [InlineData("other_mod", "1.2")]
+    [InlineData("example_mod", "1.3")]
+    public void Add_OtherModsAfterALoadingScreen_StartsANewDrive(
+        string file,
+        string version)
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(65).Silence(40);
+
+        drive.Setup = drive.Setup with { Mods = [new DriveInfoMod { File = file, Name = "Example mod", Version = version }] };
+        drive.Drive(65);
+
+        drive.Infos().Should().HaveCount(2);
+        drive.Infos()[0].EndReason.Should().Be("mods-changed");
+        drive.Infos()[0].Mods!.Single().Version.Should().Be("1.2"); // known in this test
+        drive.Infos()[1].Mods!.Single().File.Should().Be(file); // known in this test
+    }
+
+    [Fact]
+    public void Add_SetupNotReadableForAWhile_StaysOneDrive()
+    {
+        using var drive = new SimulatedDrive();
+        var known = drive.Setup;
+        drive.Drive(65);
+
+        drive.Setup = DriveSetup.Unknown;
+        drive.Pause(5).Drive(20);
+        drive.Setup = known;
+        drive.Pause(5).Drive(20);
+
+        drive.InfoFiles().Should().ContainSingle();
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+        drive.Infos().Single().GameOptions!["g_brake_intensity"].Should().Be("1.00"); // always written
+    }
+
+    [Fact]
+    public void Add_ModVersionLoggedAMomentLater_IsFilledIn()
+    {
+        using var drive = new SimulatedDrive();
+        var known = drive.Setup;
+        drive.Setup = known with { GameVersion = null, Mods = [new DriveInfoMod { File = "example_mod", Name = "Example mod" }] };
+        drive.Drive(65);
+
+        drive.Setup = known;
+        drive.Drive(40);
+
+        var details = drive.Infos().Should().ContainSingle().Subject;
+        details.GameVersion.Should().Be("1.62.4.2");
+        details.Mods!.Single().Version.Should().Be("1.2"); // known in this test
+    }
+
+    [Fact]
+    public void Tick_GameWritesAnOptionOnlyAsItCloses_TheDriveSaysSo()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(65);
+
+        drive.SetOption("g_brake_intensity", "0.64");
+        drive.GameRuns = false;
+        drive.Silence(10);
+
+        var details = drive.Infos().Single();
+        details.EndReason.Should().Be("game-closed");
+        details.GameOptions!["g_brake_intensity"].Should().Be("1.00"); // always written
+        details.GameOptionsAtEnd.Should().BeEquivalentTo(new Dictionary<string, string> { ["g_brake_intensity"] = "0.64" });
+        DriveList.ChangedOptions(details).Should().Be("g_brake_intensity 0.64, was 1.00");
+    }
+
+    [Fact]
+    public void Add_ProfileKnownAMomentLater_TakesItsOptions()
+    {
+        using var drive = new SimulatedDrive(options => options with
+        {
+            Setup = (_, profile, _) => new DriveSetup(null, null, new Dictionary<string, string?> { ["g_abs"] = profile is null ? null : "1" }),
+        });
+        drive.Profile = null;
+        drive.Drive(5);
+
+        drive.Profile = SimulatedDrive.Profile1;
+        drive.Drive(65);
+
+        var details = drive.Infos().Should().ContainSingle().Subject;
+        details.StartedAt.Should().BeCloseTo(SimulatedDrive.Start, TimeSpan.FromSeconds(1));
+        details.GameOptions!["g_abs"].Should().Be("1"); // always written
+    }
+
+    [Fact]
+    public void Add_OtherSurfaceNames_EachDriveHasItsOwn()
+    {
+        using var drive = new SimulatedDrive { Substances = ["", "road", "dirt"] };
+        drive.Drive(65);
+        drive.Substances = ["", "ice", "road"];
+        drive.Truck = SimulatedDrive.Longhaul with { Id = "vehicle.example.city" };
+        drive.Drive(65);
+
+        drive.Infos().Select(details => details.Substances).Should().BeEquivalentTo(
+            new[] { new[] { "", "road", "dirt" }, ["", "ice", "road"] },
+            options => options.WithoutStrictOrdering());
+    }
+
+    [Fact]
+    public void End_WritingFails_TheNextDriveStartsAtOnce()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(65);
+        var first = drive.InfoFiles().Single();
+        using (new FileStream(first, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            drive.Session.End(DriveEnds.NewDrive, drive.Clock);
+        }
+
+        drive.Session.HasDrive.Should().BeFalse();
+        drive.Session.HasWork.Should().BeTrue();
+        drive.Session.Status(drive.Clock).Stage.Should().Be(DriveStage.Waiting);
+
+        drive.Pause(6);
+
+        drive.Session.HasWork.Should().BeFalse();
+        drive.Infos().Single().EndReason.Should().Be("new-drive");
+    }
+
+    [Fact]
+    public void Add_InformationFileInUseAtATruckChange_RecordsTheNextTruckAndClosesTheFirstLater()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(65);
+        var first = drive.InfoFiles().Single();
+        using (new FileStream(first, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            drive.Truck = SimulatedDrive.Longhaul with { Id = "vehicle.example.city" };
+            drive.Drive(65);
+
+            drive.Session.Status(drive.Clock).Stage.Should().Be(DriveStage.Recording);
+            drive.InfoFiles().Should().HaveCount(2);
+        }
+
+        drive.Drive(20);
+
+        var details = DriveInfoFile.Read(first)!; // a drive of this format
+        details.Complete.Should().BeTrue();
+        details.EndReason.Should().Be("truck-changed");
+        details.Rows.Should().Be(65 * DriveRecorder.RowsPerSecond);
+        details.Rows.Should().Be(drive.Lines(first).Length - 1);
+    }
+
     [Fact]
     public void Add_ModsCannotBeRead_KeepsTheDrive()
     {
-        using var drive = new SimulatedDrive(options => options with { Setup = (_, _) => throw new InvalidOperationException("no mods") });
+        using var drive = new SimulatedDrive(options => options with { Setup = (_, _, _) => throw new InvalidOperationException("no mods") });
 
         drive.Drive(65);
 

@@ -207,6 +207,88 @@ public sealed class DriveStoreTests : IDisposable
         _store.Delete(_drive.Root, [copy]).Deleted.Should().Equal(copy);
     }
 
+    [Theory]
+    [InlineData("zeros")]
+    [InlineData("empty")]
+    [InlineData("half")]
+    [InlineData("missing")]
+    public void CloseUnfinished_InformationLostInAPowerCut_IsRebuiltFromTheDataFile(string damage)
+    {
+        _drive.Drive(100);
+        var copy = Crashed();
+        var text = File.ReadAllText(copy);
+        switch (damage)
+        {
+            case "zeros": File.WriteAllBytes(copy, new byte[text.Length]); break;
+            case "empty": File.WriteAllText(copy, ""); break;
+            case "half": File.WriteAllText(copy, text[..(text.Length / 2)]); break;
+            default: File.Delete(copy); break;
+        }
+
+        _store.CloseUnfinished(_drive.Root, SimulatedDrive.Start.AddDays(1)).Should().Be(1);
+
+        var rows = SimulatedDrive.LinesOf(DriveFolders.DataPath(copy)).Length - 1;
+        var entry = _store.List(_drive.Root).Should().ContainSingle(drive => drive.InfoPath == copy).Subject;
+        entry.Info.Complete.Should().BeTrue();
+        entry.Info.EndReason.Should().Be("interrupted");
+        entry.Info.Rows.Should().Be(rows).And.BeGreaterThan(1500);
+        entry.Info.Game.Should().Be("ETS2");
+        entry.Info.StartedAt.Should().Be(SimulatedDrive.Start);
+        entry.Info.EndedAt.Should().BeCloseTo(SimulatedDrive.Start.AddSeconds(rows * SimulatedDrive.Step), TimeSpan.FromSeconds(1));
+        entry.Info.TopSpeedKmh.Should().Be(72);
+        entry.Profile.Should().Be("Test Driver");
+        entry.TruckId.Should().Be(SimulatedDrive.Longhaul.Id);
+        entry.Info.Mods.Should().BeNull("nobody knows them any more");
+        _drive.Log.Should().Contain(line => line.Contains(copy, StringComparison.Ordinal));
+        File.Exists(copy + ".damaged").Should().Be(damage == "half", "only a file with something in it is worth keeping");
+        _store.CloseUnfinished(_drive.Root, SimulatedDrive.Start.AddDays(1)).Should().Be(0);
+    }
+
+    [Fact]
+    public void CloseUnfinished_NothingLeftOfADrive_IsNamedInTheLogAndLeft()
+    {
+        _drive.Drive(100);
+        var copy = Crashed();
+        File.WriteAllBytes(copy, new byte[500]);
+        File.WriteAllBytes(DriveFolders.DataPath(copy), new byte[5000]);
+
+        _store.CloseUnfinished(_drive.Root, SimulatedDrive.Start.AddDays(1)).Should().Be(0);
+
+        _drive.Log.Should().ContainSingle(line => line.Contains("damaged") && line.Contains(copy, StringComparison.Ordinal));
+        new FileInfo(copy).Length.Should().Be(500);
+        new FileInfo(DriveFolders.DataPath(copy)).Length.Should().Be(5000);
+    }
+
+    [Fact]
+    public void CloseUnfinished_NewInformationNotPutInPlaceYet_IsTakenWithItsMods()
+    {
+        _drive.Drive(100);
+        var copy = Crashed();
+        File.Move(copy, copy + ".tmp");
+
+        _store.CloseUnfinished(_drive.Root, SimulatedDrive.Start.AddDays(1)).Should().Be(1);
+
+        DriveInfoFile.Read(copy)!.Mods.Should().ContainSingle(); // made again just now
+        File.Exists(copy + ".tmp").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Delete_DriveWithDamagedCopies_TakesThemAlong()
+    {
+        var drives = TwoDrives();
+        string[] copies = [DriveFolders.DataPath(drives[0]) + ".damaged", drives[0] + ".damaged"];
+        foreach (var copy in copies)
+        {
+            File.WriteAllBytes(copy, new byte[100_000]);
+        }
+
+        _store.List(_drive.Root).Single(drive => drive.InfoPath == drives[0]).SizeBytes.Should().BeGreaterThan(100_000);
+        _store.Delete(_drive.Root, [drives[0]]).Deleted.Should().Equal(drives[0]);
+
+        _recycled.Should().Contain(copies).And.HaveCount(4);
+        _recycled[^1].Should().Be(drives[0], "without it the others would belong to nothing");
+    }
+
     [Fact]
     public void CloseUnfinished_StartedInThisSession_IsLeft()
     {

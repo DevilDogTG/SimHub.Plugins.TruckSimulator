@@ -14,9 +14,11 @@ public sealed record DriveOptions
     /// <summary>Gets the history's folder now; a drive stays in the folder it started in.</summary>
     public Func<string> Root { get; init; } = () => "";
 
-    /// <summary>Gets what reads the mods, options and version a drive runs with. Called off SimHub's thread.</summary>
-    public Func<TruckGame, DriveProfile?, DriveSetup> Setup { get; init; } =
-        (_, profile) => DriveSurroundings.Read(null, profile?.Folder);
+    /// <summary>
+    /// Gets what reads the mods, options and version the game runs with now. Called again and again, off SimHub's thread; the
+    /// last argument says that the game was paused or loading, so its log may name other mods.
+    /// </summary>
+    public Func<TruckGame, DriveProfile?, bool, DriveSetup> Setup { get; init; } = (_, _, _) => DriveSetup.Unknown;
 
     /// <summary>Gets what tells whether the game's program still runs.</summary>
     public Func<TruckGame, bool> GameRuns { get; init; } = _ => true;
@@ -32,6 +34,12 @@ public sealed record DriveOptions
 
     /// <summary>Gets how often the information file is brought up to date, in seconds.</summary>
     public double InfoSeconds { get; init; } = 30;
+
+    /// <summary>Gets how often the recorder looks whether the options or mods changed, in seconds; after a pause it always does.</summary>
+    public double SetupSeconds { get; init; } = 1;
+
+    /// <summary>Gets how long the recorder waits before it writes an information file again that was in use, in seconds.</summary>
+    public double InUseSeconds { get; init; } = 5;
 
     /// <summary>
     /// Gets how long SimHub may report no running game before the recorder looks whether the game closed, in seconds.

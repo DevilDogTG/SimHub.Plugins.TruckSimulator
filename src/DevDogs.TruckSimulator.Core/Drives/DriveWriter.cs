@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using DevDogs.TruckSimulator.Core.GameConfig;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
@@ -14,8 +13,10 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// </summary>
 internal sealed class DriveWriter
 {
-    // A drive can last a day; these lists are for the information file, not a second log.
-    private const int LongestList = 500;
+    /// <summary>
+    /// The most entries of a list in the information file: a drive can last a day, and these lists are not a second log.
+    /// </summary>
+    internal const int LongestList = 500;
 
     private readonly DriveOptions _options;
     private readonly string _root;
@@ -75,6 +76,9 @@ internal sealed class DriveWriter
 
     /// <summary>Gets or sets the profile; set again only while the drive's folder is not made yet.</summary>
     public DriveProfile? Profile { get; set; }
+
+    /// <summary>Gets or sets what the drive runs with; the same for all its rows.</summary>
+    public DriveSetup Setup { get; set; } = DriveSetup.Unknown;
 
     /// <summary>Gets the drive's length, distance and top speed.</summary>
     public DriveStats Stats { get; } = new();
@@ -165,12 +169,15 @@ internal sealed class DriveWriter
     }
 
     /// <summary>
-    /// Writes the rest and closes the drive's files.
+    /// Writes the rest of the rows and closes the data file; <see cref="WriteLast"/> then says so in the information file.
     /// </summary>
     /// <param name="reason">Why the drive ended, one of <see cref="DriveEnds"/>.</param>
+    /// <param name="changedOptions">The options that have another value now, or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when the drive was long enough to keep.</returns>
     /// <exception cref="IOException">Writing failed; <see cref="Abandon"/> closes the files.</exception>
-    public bool Close(string reason)
+    public bool Close(
+        string reason,
+        IReadOnlyDictionary<string, string>? changedOptions)
     {
         _pending?.Dispose();
         _pending = null;
@@ -186,8 +193,28 @@ internal sealed class DriveWriter
         _file = null;
         _info.EndReason = reason;
         _info.Complete = true;
-        WriteFinalInfo(InfoPath);
+        _info.GameOptionsAtEnd = changedOptions is { Count: > 0 }
+            ? new SortedDictionary<string, string>(changedOptions.ToDictionary(option => option.Key, option => option.Value), StringComparer.Ordinal)
+            : null;
         return true;
+    }
+
+    /// <summary>
+    /// Writes the information file of a closed drive. The rows are safe by then: while another program has the file open, this
+    /// can be tried again as often as it takes.
+    /// </summary>
+    /// <returns>Why it could not be written, or <see langword="null"/> when it was.</returns>
+    public string? WriteLast()
+    {
+        try
+        {
+            WholeFile.Retry(() => DriveInfoFile.Write(InfoPath!, _info)); // not null: only called for a drive that is kept
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return ex.Message;
+        }
     }
 
     /// <summary>
@@ -245,35 +272,16 @@ internal sealed class DriveWriter
             name = Path.Combine(folder, DriveFolders.Name(StartedAt.AddSeconds(later)));
         }
 
-        DriveSetup? setup = null;
-        try
-        {
-            setup = _options.Setup(Game, Profile);
-        }
-        catch (Exception ex)
-        {
-            // The mods and options are worth having, not worth losing the drive for.
-            _options.Log($"drive history: the mods and options could not be read: {ex.Message}");
-        }
-
-        _info.GameVersion = setup?.GameVersion;
-        _info.Mods = setup?.Mods?.ToList();
-        _info.GameOptions = new SortedDictionary<string, string?>(StringComparer.Ordinal);
-        foreach (var option in DriveSurroundings.OptionNames)
-        {
-            _info.GameOptions[option] = setup is not null && setup.Options.TryGetValue(option, out var value) ? value : null;
-        }
-
         // The information file first: a data file without one would belong to nobody.
         WriteBlock();
         Fill();
-        DriveInfoFile.Write(name + DriveFolders.InfoExtension, _info);
+        WholeFile.Retry(() => DriveInfoFile.Write(name + DriveFolders.InfoExtension, _info));
         InfoPath = name + DriveFolders.InfoExtension;
-        _file = new FileStream(name + DriveFolders.DataExtension, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
-        _pending!.WriteTo(_file); // not null: only Start and the end of the drive take it away
+        WholeFile.Retry(() => _file = new FileStream(name + DriveFolders.DataExtension, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+        _pending!.WriteTo(_file!); // not null: only Start and the end of the drive take it away; the file was just opened
         _pending.Dispose();
         _pending = null;
-        _file.Flush(flushToDisk: true);
+        _file!.Flush(flushToDisk: true);
         _wholeLength = _file.Length;
     }
 
@@ -319,22 +327,6 @@ internal sealed class DriveWriter
         }
     }
 
-    private void WriteFinalInfo(string path)
-    {
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                DriveInfoFile.Write(path, _info);
-                return;
-            }
-            catch (Exception ex) when (attempt < 3 && ex is IOException or UnauthorizedAccessException)
-            {
-                Thread.Sleep(100 * attempt);
-            }
-        }
-    }
-
     private void Fill()
     {
         _info.Profile = new DriveInfoProfile
@@ -348,6 +340,11 @@ internal sealed class DriveWriter
             },
         };
         _info.Truck = InfoOf(Truck);
+        _info.GameVersion = Setup.GameVersion;
+        _info.Mods = Setup.Mods?.ToList();
+        _info.GameOptions = new SortedDictionary<string, string?>(
+            DriveSurroundings.OptionNames.ToDictionary(name => name, Setup.Option),
+            StringComparer.Ordinal);
         _info.EndedAt = StartedAt.AddSeconds(_lastTime);
         _info.Rows = Rows;
         _info.Dropped = Dropped;

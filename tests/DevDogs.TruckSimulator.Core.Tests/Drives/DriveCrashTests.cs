@@ -89,6 +89,72 @@ public class DriveCrashTests
     }
 
     [Fact]
+    public void Close_BlockDamagedInTheMiddle_KeepsEveryOtherBlock()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(200);
+        var copy = Cut(drive, 0);
+        var data = DriveFolders.DataPath(copy);
+        var starts = BlockStarts(data);
+        var lost = RowsAt(data, starts[2]);
+        Flip(data, starts[2] + 400);
+        var damaged = File.ReadAllBytes(data);
+        var before = SimulatedDrive.LinesOf(DriveFolders.DataPath(drive.InfoFiles().First(path => path != copy)));
+
+        var details = DriveRepair.Close(copy, DriveEnds.Interrupted);
+
+        var lines = SimulatedDrive.LinesOf(data);
+        details!.Rows.Should().Be(lines.Length - 1); // a drive of this format
+        lost.Should().BeInRange(290, 310, "a block is 15 s");
+        lines.Should().HaveCount(before.Length - lost);
+        lines[0].Should().Be(DriveColumns.Header);
+        lines[^1].Should().Be(before[^1]);
+        details.SizeBytes.Should().Be(new FileInfo(data).Length);
+        details.Jumps.Should().ContainSingle("the truck goes on 15 s further");
+        File.ReadAllBytes(data + ".damaged").Should().Equal(damaged, "nothing is thrown away");
+    }
+
+    [Fact]
+    public void Close_FirstBlockDamaged_KeepsTheOthersUnderTheColumnsNames()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(200);
+        var copy = Cut(drive, 0);
+        var data = DriveFolders.DataPath(copy);
+        Flip(data, 400);
+
+        var details = DriveRepair.Close(copy, DriveEnds.Interrupted);
+
+        var lines = SimulatedDrive.LinesOf(data);
+        lines[0].Should().Be(DriveColumns.Header);
+        lines.Should().HaveCountGreaterThan(170 * DriveRecorder.RowsPerSecond);
+        details!.Rows.Should().Be(lines.Length - 1); // a drive of this format
+        details.TopSpeedKmh.Should().Be(72);
+        File.Exists(data + ".damaged").Should().BeTrue();
+    }
+
+    [Fact]
+    public void Close_OnlyTheEndDamaged_CutsItWithoutACopy()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(100);
+        var copy = Cut(drive, 0);
+        var data = DriveFolders.DataPath(copy);
+        using (var file = new FileStream(data, FileMode.Open))
+        {
+            // A power cut: the last bytes never reached the disk.
+            file.Position = file.Length - 200;
+            file.Write(new byte[200]);
+        }
+
+        DriveRepair.Close(copy, DriveEnds.Interrupted);
+
+        SimulatedDrive.LinesOf(data).Should().HaveCountGreaterThan(60 * DriveRecorder.RowsPerSecond);
+        File.Exists(data + ".damaged").Should().BeFalse();
+        File.Exists(data + ".tmp").Should().BeFalse();
+    }
+
+    [Fact]
     public void Close_DriveStillBeingRecorded_IsRefused()
     {
         using var drive = new SimulatedDrive();
@@ -149,6 +215,26 @@ public class DriveCrashTests
         Rows(after).Should().Be(closed.Rows + 1);
     }
 
+    [Fact(SkipUnless = nameof(HasPython), Skip = "Python is not installed")]
+    public void Python_FileRepairedInTheMiddle_ReadsToTheEnd()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(200);
+        var copy = Cut(drive, 0);
+        var data = DriveFolders.DataPath(copy);
+        Flip(data, BlockStarts(data)[3] + 400);
+        var script = Path.Combine(drive.Root, "read.py");
+        File.WriteAllText(script, PythonReader.Replace("OSError", "OSError,__import__('zlib').error", StringComparison.Ordinal));
+
+        var before = Python(script, data);
+        var closed = DriveRepair.Close(copy, DriveEnds.Interrupted);
+        var after = Python(script, data);
+
+        before.Should().Contain("cut:");
+        after.Should().NotContain("cut:");
+        Rows(after).Should().Be(closed!.Rows + 1).And.BeGreaterThan(Rows(before)); // a drive of this format
+    }
+
     // The drive's files as they are now, without their last bytes, in a folder beside it: what a crash leaves.
     private static string Cut(
         SimulatedDrive drive,
@@ -163,6 +249,36 @@ public class DriveCrashTests
         from.CopyTo(to);
         to.SetLength(to.Length - missing);
         return copy;
+    }
+
+    private static List<long> BlockStarts(string dataPath)
+    {
+        using var data = File.OpenRead(dataPath);
+        var starts = new List<long>();
+        for (long start = 0; DriveBlocks.Read(data) is not null; start = data.Position)
+        {
+            starts.Add(start);
+        }
+
+        return starts;
+    }
+
+    private static int RowsAt(
+        string dataPath,
+        long start)
+    {
+        using var data = File.OpenRead(dataPath);
+        data.Position = start;
+        return DriveBlocks.Read(data)!.Count(value => value == '\n'); // a whole block starts there
+    }
+
+    private static void Flip(
+        string path,
+        long position)
+    {
+        var bytes = File.ReadAllBytes(path);
+        bytes[position] ^= 0xFF;
+        File.WriteAllBytes(path, bytes);
     }
 
     private static long Rows(string? output) =>

@@ -21,6 +21,12 @@ public static class DriveEnds
     /// <summary>Another truck, or the same one with other wheels, gearbox, axle or engine.</summary>
     public const string TruckChanged = "truck-changed";
 
+    /// <summary>A game option in <see cref="DriveSurroundings.OptionNames"/> has another value.</summary>
+    public const string OptionsChanged = "options-changed";
+
+    /// <summary>The profile runs with other mods, another load order or another version of a mod.</summary>
+    public const string ModsChanged = "mods-changed";
+
     /// <summary>The player asked for a new drive.</summary>
     public const string NewDrive = "new-drive";
 
@@ -128,6 +134,13 @@ public sealed class DriveDetails
     /// <summary>Gets or sets the game options that change the physics, as the game's files write them.</summary>
     [JsonProperty("gameOptions")]
     public SortedDictionary<string, string?>? GameOptions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the options that had another value when the drive ended, with that value: the game wrote them only then,
+    /// so some of the rows may have run with it. <see langword="null"/> when there are none.
+    /// </summary>
+    [JsonProperty("gameOptionsAtEnd")]
+    public SortedDictionary<string, string>? GameOptionsAtEnd { get; set; }
 
     /// <summary>Gets or sets the substances' names, for the index in the surface columns.</summary>
     [JsonProperty("substances")]

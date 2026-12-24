@@ -62,13 +62,16 @@ public sealed record GameFolders(
 /// Finds the <c>config.cfg</c> of the profile the game has loaded.
 /// </summary>
 /// <remarks>
-/// Never looks in <c>steam_profiles</c> or its <c>steam_profiles(&lt;version&gt;).bak</c> backups: those
-/// hold only <c>config_local.cfg</c> (no light options) or stale copies from before a game update.
+/// Never looks for a profile in <c>steam_profiles</c> or its <c>steam_profiles(&lt;version&gt;).bak</c> backups: those
+/// hold only <c>config_local.cfg</c> (no light options; see <see cref="LocalConfig"/>) or stale copies from before a game update.
 /// </remarks>
 public static class ProfileConfigLocator
 {
     /// <summary>The profile settings file name.</summary>
     public const string ConfigFileName = "config.cfg";
+
+    /// <summary>The name of the profile settings the game keeps on this PC only, for example the braking intensity.</summary>
+    public const string LocalConfigFileName = "config_local.cfg";
 
     /// <summary>
     /// Gets a profile's folder name: the UTF-8 bytes of its name in hex, for example <c>Tuay</c> →
@@ -129,6 +132,27 @@ public static class ProfileConfigLocator
         }
 
         return newest;
+    }
+
+    /// <summary>
+    /// Gets the <c>config_local.cfg</c> of a profile: beside its <c>config.cfg</c>, but for a profile in Steam Cloud, where
+    /// that file is not synchronized, in the folder of the same name under <c>Documents\&lt;game&gt;\steam_profiles</c>.
+    /// </summary>
+    /// <param name="folders">Where the game keeps its files.</param>
+    /// <param name="profileFolder">The profile's folder, where its <c>config.cfg</c> is.</param>
+    /// <returns>The file; it may not exist.</returns>
+    public static string LocalConfig(
+        GameFolders folders,
+        string profileFolder)
+    {
+        var separators = new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+        var folder = Path.GetFullPath(profileFolder).TrimEnd(separators);
+        var documents = Path.GetFullPath(folders.DocumentsFolder).TrimEnd(separators) + Path.DirectorySeparatorChar;
+        return Path.Combine(
+            folder.StartsWith(documents, StringComparison.OrdinalIgnoreCase)
+                ? folder
+                : Path.Combine(documents, "steam_profiles", Path.GetFileName(folder)),
+            LocalConfigFileName);
     }
 
     /// <summary>

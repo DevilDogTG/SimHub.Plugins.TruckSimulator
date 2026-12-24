@@ -71,6 +71,8 @@ public class DriveTextTests
     [InlineData(null, "Not closed")]
     [InlineData(DriveEnds.GameClosed, "Game closed")]
     [InlineData(DriveEnds.Interrupted, "Cut off by a crash")]
+    [InlineData(DriveEnds.OptionsChanged, "Game options changed")]
+    [InlineData(DriveEnds.ModsChanged, "Mods changed")]
     [InlineData("something-new", "something-new")]
     public void End_Reason_IsReadable(
         string? reason,

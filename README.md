@@ -405,16 +405,21 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
   20261224-183000Z.json     what it is: truck, trailers, cargo, mods and versions, length, your note
 ```
 
-- **A drive** starts when you drive and ends when the game closes, the profile or the truck changes, or you run
-  `StartNewDrive`. A pause writes nothing; a loading screen, a teleport and a ferry stay inside the drive and are noted.
-  Less than a minute of driving is not kept.
+- **A drive** starts when you drive and ends when the game closes, the profile or the truck changes, you change one of the
+  game options below or your mods, or you run `StartNewDrive`. A pause writes nothing; a loading screen, a teleport and a
+  ferry stay inside the drive and are noted. Less than a minute of driving is not kept.
+- **Game options** written with each drive: truck and trailer stability, suspension and cabin suspension stiffness, braking
+  intensity, ABS, automatic retarder and engine brake, adaptive transmission, driveshaft torque, and the steering wheel's
+  range. When the game saves a change only as it closes, the information file has it under `gameOptionsAtEnd`: some of the
+  drive may have run with it.
 - **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and
   its active mods, so look at it before you give a drive to somebody.
 - **Nothing is deleted by itself**, and there is no size limit; the tab shows the total. Deleting asks first and moves the
   files to the Recycle Bin. Locked drives and the one being recorded are never deleted, and neither is any file that is not
   a drive of this plugin.
 - **Another folder:** *Change folder* counts from the next drive on. Drives already recorded stay where they are.
-- **After a crash** the drive is readable up to about its last 15 seconds and is closed when SimHub starts again.
+- **After a crash** the drive is readable up to about its last 15 seconds and is closed when SimHub starts again. A damaged
+  drive keeps every part that is whole; the damaged file stays beside it as `.damaged` until you delete the drive.
 
 The files open in anything that reads CSV, for example Python: `csv.DictReader(gzip.open(path, "rt", encoding="utf-8"))`.
 Look columns up by name. A cell with a value for each wheel has `;` between them; an empty cell means the game or SimHub

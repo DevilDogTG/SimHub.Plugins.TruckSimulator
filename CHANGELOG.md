@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.20.1] - 2026-12-24
 
 ### Fixed
 - **A special transport keeps the company it started from** (docs/adr/ADR-0014 amendment). When SimHub or the game was

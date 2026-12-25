@@ -182,6 +182,154 @@ public class DriveSessionPartsTests
         truck.PartsAtEnd.Should().BeNull();
     }
 
+    [Fact]
+    public void Tick_OlderSaveLoadedBetweenTwoWithTheSameEngine_IsNotSure()
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(100);
+        drive.Save("example_730");
+        drive.Drive(20).Pause(20);
+        drive.GameTimestamp = 1000; // an older save, with the 500
+        drive.Drive(240).Pause(20);
+        drive.GameTimestamp = 2000; // and back
+        drive.Drive(100);
+        drive.Save("example_730");
+        drive.Drive(10);
+        drive.Session.End(DriveEnds.SwitchedOff, drive.Clock);
+
+        drive.Infos().Single().Truck!.Parts!.Certainty.Should().Be("likely"); // saved in it
+    }
+
+    [Fact]
+    public void Add_EngineChangedAndAPauseBeforeTheFirstSave_DoesNotNameTheOldOne()
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(100);
+        drive.Save();
+        drive.Drive(40).Pause(60); // the workshop
+        drive.StartsNewDrive = true;
+        drive.Drive(200).Pause(10).Drive(20);
+        drive.Save("example_730");
+        drive.Drive(100);
+        drive.Session.End(DriveEnds.SwitchedOff, drive.Clock);
+
+        // Nobody can tell the workshop's pause from the other one.
+        drive.Infos().Should().HaveCount(3);
+        drive.Infos()[1].Truck!.Parts.Should().BeNull(); // a drive always has its truck
+        drive.Infos()[1].Truck!.PartsAtEnd!.Engine.Should().EndWith("example_730.sii"); // asserted by this test
+        drive.Infos()[2].Truck!.Parts!.Certainty.Should().Be("sure"); // saved in it
+    }
+
+    [Fact]
+    public void Add_ClockSetBackAfterAnotherEngine_KeepsTheRows()
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Save();
+        drive.Clock += 60;
+        drive.Drive(70).Pause(60);
+        drive.Save("example_730");
+        drive.Pause(5);
+        for (var i = 0; i < 200 * DriveRecorder.RowsPerSecond; i++)
+        {
+            var row = drive.NextRow();
+            row.Utc = row.Utc.AddSeconds(-300);
+            drive.Session.Add(row);
+            drive.LastContact = drive.Clock;
+            drive.Session.Tick(drive.Clock, drive.Clock);
+        }
+
+        drive.Session.End(DriveEnds.SwitchedOff, drive.Clock);
+
+        drive.Infos().Sum(details => details.Rows).Should().BeGreaterThan(265 * DriveRecorder.RowsPerSecond);
+    }
+
+    [Fact]
+    public void Add_CopyOfTheProfile_DoesNotTakeTheOthersSave()
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(70);
+        drive.Save();
+        drive.Drive(10);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+        drive.Clock += 60;
+
+        drive.Profile = SimulatedDrive.Profile1 with { Name = "Copy" };
+        drive.Setup = drive.Setup with { SavedTruck = null }; // not saved yet
+        drive.Drive(70);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+
+        drive.Infos().Single(details => details.Profile!.Name == "Copy").Truck!.Parts.Should().BeNull(); // every drive has both
+    }
+
+    [Fact]
+    public void End_SavedAMomentBefore_IsStillRead()
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(70);
+        drive.Save();
+
+        drive.Session.End(DriveEnds.NewDrive, drive.Clock);
+
+        drive.Infos().Single().Truck!.Parts!.Engine.Should().EndWith("example_500.sii"); // saved in it
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add_ValuesHalfFilledAtFirst_IsOneDriveAndSeesOtherGears(bool isGearboxChanged)
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(70);
+        drive.Save();
+        drive.Drive(10);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+        drive.Clock += 60;
+
+        drive.Truck = new DriveTruck { Id = WithPlate.Id };
+        drive.Drive(1);
+        drive.Truck = isGearboxChanged ? WithPlate with { ForwardRatios = [14f, 1f] } : WithPlate with { };
+        drive.Drive(70);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+
+        drive.Infos().Should().HaveCount(2);
+        drive.Infos()[1].Rows.Should().Be(71 * DriveRecorder.RowsPerSecond);
+        (drive.Infos()[1].Truck!.Parts?.Certainty).Should().Be(isGearboxChanged ? null : "likely"); // a drive always has its truck
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add_SecondProfileNamedAMomentLater_ItsTruckIsFollowedToo(bool isGearboxChanged)
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(70);
+        drive.Session.End(DriveEnds.GameClosed, drive.Clock);
+        drive.Clock += 60;
+        drive.Profile = null; // the game's log names it a moment later
+        drive.Truck = WithPlate with { LicensePlate = "ZZ 9" };
+        drive.Drive(5);
+        drive.Profile = SimulatedDrive.Profile1 with { Name = "Second Driver" };
+        drive.Drive(70);
+        drive.Save(plate: "ZZ 9|exampleland");
+        drive.Drive(20);
+
+        if (isGearboxChanged)
+        {
+            drive.Pause(30);
+            drive.Truck = drive.Truck with { ForwardRatios = [14f, 1f] };
+        }
+        else
+        {
+            drive.StartsNewDrive = true;
+        }
+
+        drive.Drive(70);
+        drive.Session.End(DriveEnds.SwitchedOff, drive.Clock);
+
+        var last = drive.Infos().Where(details => details.Profile!.Name == "Second Driver").Last(); // every drive has its profile
+        (last.Truck!.Parts?.Certainty).Should().Be(isGearboxChanged ? null : "sure"); // a drive always has its truck
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -204,8 +352,11 @@ public class DriveSessionPartsTests
         drive.Infos()[1].Truck!.Parts.Should().BeNull("the save can be from before the workshop"); // as above
     }
 
-    [Fact]
-    public void Add_ValuesHalfFilledAfterTheWorkshop_TheOldDriveDoesNotGetTheNewParts()
+    [Theory]
+    [InlineData("")]
+    [InlineData("button")]
+    [InlineData("option")]
+    public void Add_ValuesHalfFilledAfterTheWorkshop_TheOldDriveDoesNotGetTheNewParts(string alsoInThePause)
     {
         using var drive = new SimulatedDrive { Truck = WithPlate };
         drive.Drive(180).Pause(20);
@@ -213,6 +364,12 @@ public class DriveSessionPartsTests
         drive.Pause(5);
 
         drive.Truck = new DriveTruck { Id = WithPlate.Id };
+        drive.StartsNewDrive = alsoInThePause == "button";
+        if (alsoInThePause == "option")
+        {
+            drive.SetOption("g_brake_intensity", "0.5");
+        }
+
         drive.Drive(1);
         drive.Truck = WithPlate with { ForwardRatios = [14f, 1f] };
         drive.Drive(70);

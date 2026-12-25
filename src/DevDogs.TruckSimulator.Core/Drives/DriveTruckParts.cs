@@ -36,12 +36,12 @@ internal sealed class DriveTruckParts
     // A save can be read a little after it was written, for example when the game still had it open.
     private const int StretchesKept = 20;
 
-    private readonly List<DriveSavedTruck> _saves = []; // the oldest first
+    private readonly List<SeenSave> _saves = []; // the oldest first
     private readonly List<Stretch> _stretches = []; // the last ones, and before them those a save was written in
+    private readonly List<DateTime> _loads = []; // the first rows after another save may have been loaded
     private readonly List<SeenTruck> _trucks = [];
     private Stretch? _now;
-    private DriveTruck? _truck; // of the drive now, or of the last one
-    private DateTime _countsFrom; // older saves have parts the truck no longer had
+    private SeenTruck? _truck; // of the drive now, or of the last one
     private TruckGame? _game;
     private DriveProfile? _profile;
     private ulong _lastGameTimestamp;
@@ -62,7 +62,7 @@ internal sealed class DriveTruckParts
     }
 
     /// <summary>
-    /// Forgets the saves and trucks of another game or profile.
+    /// Forgets the saves and trucks of another game or profile. In a running drive, <see cref="Confirm"/> has to follow.
     /// </summary>
     /// <param name="game">The game now.</param>
     /// <param name="profile">The profile now; <see langword="null"/> when not known, which says nothing.</param>
@@ -70,13 +70,11 @@ internal sealed class DriveTruckParts
         TruckGame game,
         DriveProfile? profile)
     {
-        if ((_game is not null && _game != game)
-            || (_profile is { } known && profile is not null && !(known.IsSame(profile) && known.IsSameFolder(profile))))
+        if (_game != game || (_profile is { } known && profile is not null && !(known.IsSame(profile) && known.IsSameFolder(profile))))
         {
             _saves.Clear();
             _trucks.Clear();
-            _stretches.RemoveAll(stretch => stretch != _now);
-            (_truck, _countsFrom, _profile) = (null, default, null);
+            (_truck, _profile) = (null, null);
         }
 
         _game = game;
@@ -92,13 +90,19 @@ internal sealed class DriveTruckParts
         DriveRow row,
         DriveTruck truck)
     {
-        if (_saves.Count > MostOlderSaves)
+        _saves.RemoveRange(0, Math.Max(0, _saves.Count - MostOlderSaves));
+        if (_saves.Count > 0)
         {
-            _saves.RemoveRange(0, _saves.Count - MostOlderSaves);
-            _stretches.RemoveAll(stretch => stretch != _now && stretch.End < _saves[0].WrittenAt);
+            _stretches.RemoveAll(stretch => stretch.End < _saves[0].At && stretch != _now);
+            _loads.RemoveAll(load => load < _saves[0].At);
         }
 
         Follow(row, Note(truck, row.Utc) || IsAfterGap(row));
+        foreach (var save in _saves.Where(save => save.At > row.Utc))
+        {
+            // The PC's clock was set back. The save was seen before this row, so it is not from after it.
+            save.At = _now!.Start.AddTicks(-1); // not null: the row was just added
+        }
     }
 
     /// <summary>
@@ -108,7 +112,8 @@ internal sealed class DriveTruckParts
     public void Add(DriveRow row) => Follow(row, IsAfterGap(row));
 
     /// <summary>
-    /// The truck of the running drive is known better now: its values were not filled yet, or its licence plate was missing.
+    /// The truck of the running drive is known better now: its values were not filled yet, or its licence plate or the profile
+    /// was not known.
     /// </summary>
     /// <param name="truck">The truck.</param>
     /// <param name="startedAt">When the drive started, UTC.</param>
@@ -133,16 +138,15 @@ internal sealed class DriveTruckParts
     /// <param name="saved">The save's truck, or <see langword="null"/> when there is none.</param>
     public void Saw(DriveSavedTruck? saved)
     {
-        if (saved is null || saved.Truck.Parts is { Chassis: null, Cab: null, Engine: null, Transmission: null, Tyres.Count: 0 })
+        if (saved is null
+            || saved.Truck.Parts is { Chassis: null, Cab: null, Engine: null, Transmission: null, Tyres.Count: 0 }
+            || _saves.Exists(known => known.Saved.WrittenAt == saved.WrittenAt))
         {
             return;
         }
 
-        var place = _saves.FindLastIndex(known => known.WrittenAt <= saved.WrittenAt);
-        if (place < 0 || _saves[place].WrittenAt != saved.WrittenAt)
-        {
-            _saves.Insert(place + 1, saved);
-        }
+        // When a save is deleted, the newest one is one from before those seen.
+        _saves.Insert(_saves.FindLastIndex(known => known.At < saved.WrittenAt) + 1, new SeenSave(saved));
     }
 
     /// <summary>
@@ -167,83 +171,93 @@ internal sealed class DriveTruckParts
         var last = changedAfter ?? _now?.End ?? startedAt;
         Evidence? known = null;
         Evidence? others = null;
-        foreach (var saved in _saves)
+        DateTime? provenTo = null; // every row from the drive's first one to this moment had the known parts
+        foreach (var save in _saves)
         {
-            if (saved.WrittenAt < _countsFrom || !string.Equals(truckId, "vehicle." + saved.Truck.Model, StringComparison.OrdinalIgnoreCase))
+            if (save.At < _truck?.CountsFrom || !string.Equals(truckId, "vehicle." + save.Saved.Truck.Model, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            var stretch = _stretches.Find(stretch => stretch.Start <= saved.WrittenAt && saved.WrittenAt <= stretch.End);
-            var found = new Evidence(saved, SamePlate(plate, saved.Truck.LicensePlate), stretch?.Start ?? saved.WrittenAt, stretch?.End ?? saved.WrittenAt);
-
-            // Written while the drive drove, it is this truck's. In a pause of it, it can also be the truck driven before a
-            // quick job, and at another time any truck of the model: then only the same plate says that it is this one.
-            var isDriven = stretch is not null && found.From <= last && found.To >= startedAt;
-            var isInside = saved.WrittenAt >= startedAt && saved.WrittenAt <= last;
-            if (!isDriven && found.PlateMatches != true && !(isInside && found.PlateMatches is null))
+            var found = new Evidence(
+                save,
+                SamePlate(plate, save.Saved.Truck.LicensePlate),
+                _stretches.Find(stretch => stretch.Start <= save.At && save.At <= stretch.End));
+            if (!found.Counts(startedAt, last))
             {
                 continue;
             }
 
-            if (known is null)
-            {
-                // After a change the telemetry showed, a save has the parts from after it.
-                known = changedAfter is not null && saved.WrittenAt > last ? null : found;
-            }
-            else if (Same(known.Saved.Truck.Parts, saved.Truck.Parts))
-            {
-                known = found.With(known);
-                others = null;
-            }
-            else if (found.From <= startedAt)
-            {
-                // Every row of the drive so far is on this save's side of the last change: the older one was from before it.
-                known = found;
-                others = null;
-            }
-            else
+            var isSame = known is not null && Same(known.Parts, found.Parts);
+            if (known is not null && !isSame && found.From > startedAt)
             {
                 others = found;
+                continue;
             }
+
+            if (known is null && changedAfter is not null && save.At > last)
+            {
+                continue; // it can be from after the change the telemetry showed
+            }
+
+            // Either the first save, or the same parts again, or others that the drive had from its first row on: then the older
+            // save was from before a change made before the drive.
+            var isProven = found.From <= startedAt
+                || (isSame && provenTo is { } to && (found.Before <= to || IsJoined(known!, found))); // not null: the same parts as the known ones
+            provenTo = !isProven || found.PlateMatches == false
+                ? (isSame ? provenTo : null)
+                : found.To;
+            known = found;
+            others = null;
+        }
+
+        if (others is not null && changedAfter is null && known!.To < startedAt)
+        {
+            // The save from before the drive proves none of its rows, and a later one has other parts: the change can have been made
+            // on either side of the drive's start. When the telemetry showed a change, it was made after the drive.
+            known = null;
         }
 
         return (
-            known?.Info(startedAt, known.ProvenFrom <= startedAt && known.ProvenTo >= last),
-            others?.Info(startedAt, others.ProvenFrom <= last && others.ProvenTo >= last));
+            known?.Info(startedAt, provenTo >= last),
+            others?.Info(startedAt, others.PlateMatches != false && others.From <= last && others.To >= last));
     }
+
+    // Whether two saves with the same parts prove what is between them. Not when another save can have been loaded there, and not
+    // without a plate: a quick job in a truck of the same model shows nothing else.
+    private bool IsJoined(
+        Evidence earlier,
+        Evidence later) =>
+        earlier.PlateMatches == true
+        && later.PlateMatches == true
+        && !_loads.Exists(load => load > earlier.At && load <= later.At);
 
     // Remembers what the telemetry says of a truck. True when it is another one, or has other parts, than before.
     private bool Note(
         DriveTruck truck,
         DateTime since)
     {
-        var before = _truck;
-        var isOther = before is null
-            || !string.Equals(before.Id, truck.Id, StringComparison.Ordinal)
-            || SamePlate(before.LicensePlate, truck.LicensePlate) == false;
         var plate = Letters(truck.LicensePlate);
-        var seen = _trucks.Find(known => known.Id == truck.Id && known.Plate == plate);
-        if (seen is null)
+        var before = _truck;
+        var isOther = before is null || before.Id != truck.Id || (before.Plate.Length > 0 && plate.Length > 0 && before.Plate != plate);
+        _truck = _trucks.Find(known => known.Id == truck.Id && known.Plate == plate);
+        if (_truck is null)
         {
-            seen = new SeenTruck(truck.Id, plate);
-            _trucks.Add(seen);
+            _truck = new SeenTruck(truck.Id, plate);
+            _trucks.Add(_truck);
         }
 
-        var isChanged = (!isOther && HasOtherParts(before, truck)) || HasOtherParts(seen.Truck, truck);
-        _countsFrom = isChanged ? since : isOther || seen.CountsFrom > _countsFrom ? seen.CountsFrom : _countsFrom;
-        seen.CountsFrom = _countsFrom;
-        seen.Truck = truck.IsComplete ? truck : seen.Truck;
-        if (isOther)
+        var isChanged = _truck.HadOtherParts(truck);
+        if (!isOther && before != _truck)
         {
-            _truck = truck;
-        }
-        else
-        {
-            // Values that are missing for a moment are not forgotten.
-            _truck = (truck.IsComplete ? truck : before!) with { LicensePlate = plate.Length > 0 ? truck.LicensePlate : before!.LicensePlate }; // not null: not another truck
+            // The same truck: its plate became known, or is missing for a moment.
+            isChanged |= before!.HadOtherParts(truck); // not null: not another truck
+            _truck.Truck = before.Truck ?? _truck.Truck;
+            _truck.CountsFrom = before.CountsFrom > _truck.CountsFrom ? before.CountsFrom : _truck.CountsFrom;
         }
 
+        _truck.CountsFrom = isChanged ? since : _truck.CountsFrom;
+        _truck.Truck = truck.IsComplete ? truck : _truck.Truck;
         return isOther || isChanged;
     }
 
@@ -253,30 +267,32 @@ internal sealed class DriveTruckParts
     {
         if (_now is null || isNewStretch)
         {
+            // The game's own clock starts over when a save is loaded. Before the first row, and without that clock, nobody knows.
+            if (_now is null || row.GameTimestamp <= _lastGameTimestamp)
+            {
+                _loads.Add(row.Utc);
+            }
+
             _now = new Stretch(row.Utc, _now?.End ?? row.Utc);
             _stretches.Add(_now);
 
             // A stretch without a save in it proves nothing.
             var old = _stretches.Count - 1 - StretchesKept;
-            if (old >= 0 && !_saves.Exists(saved => saved.WrittenAt >= _stretches[old].Start && saved.WrittenAt <= _stretches[old].End))
+            if (old >= 0 && !_saves.Exists(save => save.At >= _stretches[old].Start && save.At <= _stretches[old].End))
             {
                 _stretches.RemoveAt(old);
             }
         }
 
         _now.End = row.Utc;
-        _lastGameTimestamp = row.GameTimestamp > 0 ? row.GameTimestamp : _lastGameTimestamp;
+        _lastGameTimestamp = row.GameTimestamp;
     }
 
-    // The game's own clock starts over when a save is loaded. The PC's clock can be set.
+    // Also when a save was loaded in a moment, or the PC's clock was set back.
     private bool IsAfterGap(DriveRow row) =>
         _now is not { } now
-        || (row.GameTimestamp > 0 && row.GameTimestamp < _lastGameTimestamp)
+        || row.GameTimestamp < _lastGameTimestamp
         || (row.Utc - now.End).TotalSeconds is < 0 or > ShortestGap;
-
-    private static bool HasOtherParts(
-        DriveTruck? before,
-        DriveTruck now) => before is { IsComplete: true } && now.IsComplete && !before.SameParts(now);
 
     // A part a save does not name says nothing.
     private static bool Same(
@@ -329,6 +345,14 @@ internal sealed class DriveTruckParts
         public DateTime Before { get; } = before;
     }
 
+    private sealed class SeenSave(DriveSavedTruck saved)
+    {
+        public DriveSavedTruck Saved { get; } = saved;
+
+        // When it was written, as far as the PC's clock can be believed.
+        public DateTime At { get; set; } = saved.WrittenAt;
+    }
+
     private sealed class SeenTruck(
         string id,
         string plate)
@@ -337,60 +361,61 @@ internal sealed class DriveTruckParts
 
         public string Plate { get; } = plate;
 
+        // As the telemetry last had it with all its values.
         public DriveTruck? Truck { get; set; }
 
+        // Older saves have parts the truck no longer has.
         public DateTime CountsFrom { get; set; }
+
+        public bool HadOtherParts(DriveTruck now) => Truck is not null && now.IsComplete && !Truck.SameParts(now);
     }
 
-    // A save, and the time it speaks for. With another plate than the telemetry's it proves nothing.
+    // A save, and the time it speaks for: the stretch it was written in, or its own moment in a gap.
     private sealed class Evidence(
-        DriveSavedTruck saved,
+        SeenSave save,
         bool? plateMatches,
-        DateTime from,
-        DateTime to)
+        Stretch? stretch)
     {
-        public DriveSavedTruck Saved { get; } = saved;
-
         public bool? PlateMatches { get; } = plateMatches;
 
-        public DateTime From { get; } = from;
+        public DateTime At { get; } = save.At;
 
-        public DateTime To { get; } = to;
+        public DateTime From { get; } = stretch?.Start ?? save.At;
 
-        public DateTime ProvenFrom { get; private set; } = plateMatches == false ? DateTime.MaxValue : from;
+        public DateTime To { get; } = stretch?.End ?? save.At;
 
-        public DateTime ProvenTo { get; private set; } = plateMatches == false ? DateTime.MinValue : to;
+        // No row is between this and From.
+        public DateTime Before { get; } = stretch?.Before ?? save.At;
 
-        // Two saves with the same parts prove what is between them too.
-        public Evidence With(Evidence earlier)
-        {
-            ProvenFrom = earlier.ProvenFrom < ProvenFrom ? earlier.ProvenFrom : ProvenFrom;
-            ProvenTo = earlier.ProvenTo > ProvenTo ? earlier.ProvenTo : ProvenTo;
-            return this;
-        }
+        public SaveTruckParts Parts => save.Saved.Truck.Parts;
+
+        // Written while the drive drove, it is this truck's. In a pause of it, it can also be the truck driven before a quick job,
+        // and at another time any truck of the model: then only the same plate says that it is this one.
+        public bool Counts(
+            DateTime startedAt,
+            DateTime last) =>
+            PlateMatches == true
+            || (stretch is not null && From <= last && To >= startedAt)
+            || (PlateMatches is null && At >= startedAt && At <= last);
 
         public DriveInfoParts Info(
             DateTime startedAt,
-            bool isSure)
+            bool isSure) => new()
         {
-            var parts = Saved.Truck.Parts;
-            return new DriveInfoParts
+            Chassis = Parts.Chassis,
+            Cab = Parts.Cab,
+            Engine = Parts.Engine,
+            Transmission = Parts.Transmission,
+            Tyres = Parts.Tyres.Select(tyre => new DriveInfoTyre { Path = tyre.Path, Offset = tyre.Offset }).ToList(),
+            Certainty = isSure ? DriveInfoParts.Sure : DriveInfoParts.Likely,
+            PlateMatches = PlateMatches,
+            Save = new DriveInfoSave
             {
-                Chassis = parts.Chassis,
-                Cab = parts.Cab,
-                Engine = parts.Engine,
-                Transmission = parts.Transmission,
-                Tyres = parts.Tyres.Select(tyre => new DriveInfoTyre { Path = tyre.Path, Offset = tyre.Offset }).ToList(),
-                Certainty = isSure ? DriveInfoParts.Sure : DriveInfoParts.Likely,
-                PlateMatches = PlateMatches,
-                Save = new DriveInfoSave
-                {
-                    Slot = Saved.Slot,
-                    WrittenAt = Saved.WrittenAt,
-                    Time = Math.Round((Saved.WrittenAt - startedAt).TotalSeconds, 3),
-                    GameMinutes = Saved.Truck.GameMinutes,
-                },
-            };
-        }
+                Slot = save.Saved.Slot,
+                WrittenAt = save.Saved.WrittenAt,
+                Time = Math.Round((save.Saved.WrittenAt - startedAt).TotalSeconds, 3),
+                GameMinutes = save.Saved.Truck.GameMinutes,
+            },
+        };
     }
 }

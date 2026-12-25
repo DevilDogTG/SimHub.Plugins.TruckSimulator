@@ -106,7 +106,8 @@ public class DriveRecorderTests
 
         recorder.Enabled = false;
 
-        Wait(() => recorder.Status.Stage == DriveStage.Off && drive.InfoFiles().Length == 1 && drive.Infos()[0].Complete);
+        // Not by reading the file again and again: that would be in the way of writing it.
+        Wait(() => recorder.Status.Stage == DriveStage.Off && !drive.Session.HasWork);
         drive.Infos().Single().EndReason.Should().Be("switched-off");
     }
 
@@ -180,6 +181,7 @@ public class DriveRecorderTests
         recorder.MarkMoment();
         Send(recorder, drive, 600, value => clock = value);
         disk.Set();
+        Wait(() => recorder.Status.Rows == 1300);
         recorder.Dispose();
 
         var drives = Directory.GetFiles(root, "*.json", SearchOption.AllDirectories).Order().Select(path => DriveInfoFile.Read(path)!).ToList(); // ours
@@ -246,6 +248,14 @@ public class DriveRecorderTests
         using var drive = new SimulatedDrive(options => options with { ShortestDrive = double.MaxValue });
         using var recorder = new DriveRecorder(drive.Session, drive.Log.Add, clock: () => clock) { Enabled = true };
         Send(recorder, drive, 700, value => clock = value, wait: true);
+
+        // As many rows as the updates below could need at once: how fast the other thread gives them back does not matter then.
+        var made = Enumerable.Range(1, 300).Select(i =>
+        {
+            clock += 0.05;
+            return recorder.Rent((ulong)(500_000 + i))!; // one step of the rows' rate has passed
+        }).ToList();
+        made.ForEach(recorder.Return);
         var truck = SimulatedDrive.Longhaul;
         float[] suspension = [0.01f, 0.02f, 0.03f, 0.04f, 0.05f, 0.06f];
 
@@ -253,7 +263,7 @@ public class DriveRecorderTests
         Updates(recorder, 200, i => clock = 2000 + (i * 0.05), truck, suspension);
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-        // A pool that is still growing may make a row now and then; a row an update would be 4 KB each.
+        // A row made for each update would be 4 KB.
         (allocated / 200).Should().BeLessThan(500);
     }
 

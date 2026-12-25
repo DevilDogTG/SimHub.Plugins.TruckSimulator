@@ -117,7 +117,9 @@ public static class DriveList
     {
         if (details.Truck?.Parts is not { } parts)
         {
-            return "Not known";
+            return details.Truck?.PartsAtEnd is { } atEnd
+                ? $"Not known. A save during or after the drive has: {Parts(atEnd)}"
+                : "Not known";
         }
 
         var text = Parts(parts);

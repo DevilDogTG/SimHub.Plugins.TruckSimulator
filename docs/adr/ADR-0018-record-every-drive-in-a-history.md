@@ -88,7 +88,8 @@ saves it has seen. A save proves the parts for every row of the stretch it was w
 
 `proven` names the stretches of the drive a save proves, as first and last time in the drive's clock: every row in them ran
 with these parts. `certainty` is **`sure`** when that is every row of the drive, otherwise **`likely`**: the other rows can
-have run with other parts. Where no save counts, `parts` is `null`.
+have run with other parts. Where no save counts, `parts` is `null`. A drive that a crash cut off is `likely` when it has rows
+from after the last time the information file was written.
 
 The game saves about every five minutes of driving, so a drive without a pause is `sure` after its first save, and one with
 short stretches between pauses mostly stays `likely`. Two saves with the same parts do not prove a stretch without a save
@@ -102,7 +103,8 @@ When a save names other parts than the ones before it:
   too, when the save counts for it. When the old drive's own parts were only known from a save made before it, they are
   `null`: the change can have been made on either side of its start.
 
-Times are compared on a clock of the plugin's own, so setting the PC's clock does not move a save to another stretch.
+Times are compared on a clock of the plugin's own. A save's place on it is worked out when the plugin first sees the save;
+when the PC's clock was set since the look before, the save proves nothing.
 
 The licence plate is compared in memory; it is not written to a file or to the log. Gear ratios are not compared with the
 save: it names the gearbox's file, not its ratios.

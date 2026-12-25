@@ -106,6 +106,14 @@ public static class DriveRepair
         info.SizeBytes = length;
         info.EndReason = reason;
         info.Complete = true;
+        foreach (var parts in new[] { info.Truck?.Parts, info.Truck?.PartsAtEnd })
+        {
+            // The information is older than the last rows: they can be from after a workshop.
+            if (parts is { Certainty: DriveInfoParts.Sure } && !parts.Proven.Exists(range => range[0] <= rows.LastTime && rows.LastTime <= range[1]))
+            {
+                parts.Certainty = DriveInfoParts.Likely;
+            }
+        }
     }
 
     // The name in the information file is lost; the folder has it with the characters a folder can have.

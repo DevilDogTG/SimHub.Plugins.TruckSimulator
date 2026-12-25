@@ -68,7 +68,9 @@ public sealed class DriveSession(DriveOptions options)
                 LookAtSetup(drive, row.Clock, afterPause: true);
             }
 
-            if ((EndedBy(drive, row, truck) ?? _setupChange) is { } reason)
+            // Rows that waited for the disk are older than what was found meanwhile: a save ends the drive at its own time.
+            var setupChange = _parts.IsAfterSaves(row) ? _setupChange : null;
+            if ((EndedBy(drive, row, truck) ?? setupChange) is { } reason)
             {
                 // Values that are not filled yet are others than the drive's: they do not say that the truck is still the same.
                 End(reason, row.Clock, IsStillThis(drive, truck) ? null : _parts.LastBefore(row));

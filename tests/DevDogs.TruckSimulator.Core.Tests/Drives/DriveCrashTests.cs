@@ -46,6 +46,38 @@ public class DriveCrashTests
     }
 
     [Theory]
+    [InlineData(5, "sure")] // nothing after the pause is in the file
+    [InlineData(20, "likely")] // the information file is from before the rows after the pause
+    [InlineData(45, "likely")]
+    public void Close_CutOffAfterAWorkshop_IsNotSureOfTheLastRows(
+        int seconds,
+        string certainty)
+    {
+        using var drive = new SimulatedDrive { Truck = SimulatedDrive.Longhaul with { LicensePlate = "AB 123 CD" } };
+        drive.Drive(100);
+        drive.Save();
+        drive.Drive(20).Pause(60).Drive(seconds);
+
+        var details = DriveRepair.Close(Cut(drive, 0), DriveEnds.Interrupted);
+
+        details!.Truck!.Parts!.Certainty.Should().Be(certainty); // saved in it
+        details.Truck.Parts.Proven.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Close_RowsWithTheNewPartsLost_IsNotSureOfThemAtTheEnd()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(100);
+        var copy = Cut(drive, 0);
+        var info = DriveInfoFile.Read(copy)!; // just written
+        info.Truck!.PartsAtEnd = new DriveInfoParts { Certainty = DriveInfoParts.Sure, Proven = [[200, 300]] }; // always written
+        DriveInfoFile.Write(copy, info);
+
+        DriveRepair.Close(copy, DriveEnds.Interrupted)!.Truck!.PartsAtEnd!.Certainty.Should().Be("likely"); // as above
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(500)]
     [InlineData(5000)]

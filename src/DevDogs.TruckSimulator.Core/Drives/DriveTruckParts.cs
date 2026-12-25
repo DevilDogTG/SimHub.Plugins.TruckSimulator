@@ -39,6 +39,7 @@ internal sealed class DriveTruckParts
     private SeenTruck? _truck; // of the drive now, or of the last one
     private double _startedAt;
     private DateTime _startedAtUtc;
+    private DateTime? _clockZero; // the PC's time at 0 on the rows' clock, at the last look for a save
     private TruckGame? _game;
     private DriveProfile? _profile;
     private ulong _lastGameTimestamp;
@@ -126,6 +127,9 @@ internal sealed class DriveTruckParts
         double clock,
         DateTime now)
     {
+        var zero = now.AddSeconds(-clock);
+        var isClockSet = _clockZero is { } before && Math.Abs((zero - before).TotalSeconds) > ShortestGap;
+        _clockZero = zero;
         if (saved is null
             || saved.Truck.Parts is { Chassis: null, Cab: null, Engine: null, Transmission: null, Tyres.Count: 0 }
             || _saves.Exists(known => known.Saved.WrittenAt == saved.WrittenAt))
@@ -133,13 +137,20 @@ internal sealed class DriveTruckParts
             return;
         }
 
-        // Written later than now: the PC's clock was set back since, and nobody knows when the save is from.
+        // The PC's clock was set since the last look, or since the save was written: nobody knows when it is from.
         var age = (now - saved.WrittenAt).TotalSeconds;
-        var at = age < -ShortestGap ? double.NegativeInfinity : clock - Math.Max(0, age);
+        var at = isClockSet || age < -ShortestGap ? double.NegativeInfinity : clock - Math.Max(0, age);
 
         // When a save is deleted, the newest one is one from before those seen.
         _saves.Insert(_saves.FindLastIndex(known => known.At <= at) + 1, new SeenSave(saved, at));
     }
+
+    /// <summary>
+    /// Whether a row is from after every save seen. It is not when rows still wait for the disk.
+    /// </summary>
+    /// <param name="row">The row.</param>
+    /// <returns><see langword="false"/> when a save was written later.</returns>
+    public bool IsAfterSaves(DriveRow row) => _saves.Count == 0 || row.Clock >= _saves[^1].At;
 
     /// <summary>
     /// The parts of the running drive, or of the one that ends.

@@ -340,6 +340,26 @@ public class DriveTruckPartsTests
         Find().Known!.Certainty.Should().Be(certainty); // the same plate
     }
 
+    [Theory]
+    [InlineData(500, 0)] // else it would be in the first stretch
+    [InlineData(-300, 0)]
+    [InlineData(1, 1)] // clocks do not agree to the millisecond
+    public void Saw_ClockSetSinceTheLookBefore_ProvesNothing(
+        double clockSetBy,
+        int proven)
+    {
+        Rows(100, 290, Truck);
+        Rows(500, 700);
+        _parts.Saw(null, 690, At(690));
+
+        _parts.Saw(SimulatedDrive.SavedTruck(695), 700, At(700 + clockSetBy));
+        Find().Known!.Proven.Should().HaveCount(proven); // the same plate
+
+        Rows(701, 800);
+        _parts.Saw(SimulatedDrive.SavedTruck(750 + clockSetBy), 800, At(800 + clockSetBy));
+        Find().Known!.Proven.Should().ContainSingle().Which.Should().Equal(400, 700); // the next save is in its place again
+    }
+
     [Fact]
     public void Saw_AgainAfterTheClockWasSetBack_KeepsItsPlace()
     {
@@ -348,6 +368,7 @@ public class DriveTruckPartsTests
         Rows(300, 400);
 
         _parts.Saw(SimulatedDrive.SavedTruck(150), 400, At(200));
+        _parts.Saw(SimulatedDrive.SavedTruck(150), 401, At(201));
 
         Find().Known!.Proven.Should().ContainSingle().Which.Should().Equal(0, 100); // the same plate
     }

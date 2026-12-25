@@ -40,7 +40,7 @@ public class DriveTruckPartsTests
     {
         DriveWithAPause(Truck with { LicensePlate = plate });
 
-        _parts.Saw(SimulatedDrive.SavedTruck(time, plate: savedPlate));
+        Saw(SimulatedDrive.SavedTruck(time, plate: savedPlate));
 
         var known = Find(plate: plate).Known;
         (known?.Certainty).Should().Be(certainty);
@@ -58,66 +58,74 @@ public class DriveTruckPartsTests
     {
         Rows(100, 400, Truck with { LicensePlate = plate });
 
-        _parts.Saw(SimulatedDrive.SavedTruck(390));
+        Saw(SimulatedDrive.SavedTruck(390));
 
         Find(plate: plate).Known!.Certainty.Should().Be(certainty); // written while it drove
     }
 
     [Theory]
-    [InlineData(300, 600, Plate, "sure")]
-    [InlineData(300, 705, Plate, "sure")] // the game saves as it closes
-    [InlineData(300, 600, "", "sure")] // one in each stretch
-    [InlineData(50, 600, Plate, "likely")] // an older save can have been loaded as the game started
-    [InlineData(50, 705, Plate, "likely")]
-    [InlineData(450, 600, Plate, "likely")]
-    public void Find_TwoSavesWithTheSameParts_ProveTheirStretchesAndWhatIsBetween(
+    [InlineData(300, 600, Plate, "sure", new[] { 0.0, 300, 400, 600 })]
+    [InlineData(300, 600, "", "sure", new[] { 0.0, 300, 400, 600 })]
+    [InlineData(300, 600, "XY 999", "likely", new double[0])]
+    [InlineData(300, 310, Plate, "likely", new[] { 0.0, 300 })]
+    [InlineData(300, 705, Plate, "likely", new[] { 0.0, 300 })] // after the drive: another engine can have come and gone in the pause
+    [InlineData(450, 600, Plate, "likely", new[] { 400.0, 600 })]
+    [InlineData(50, 705, Plate, "likely", new double[0])]
+    public void Find_TwoSavesWithTheSameParts_EachProvesItsOwnStretch(
         double one,
         double other,
         string plate,
-        string certainty)
+        string certainty,
+        double[] proven)
     {
         DriveWithAPause(Truck with { LicensePlate = plate });
 
-        _parts.Saw(SimulatedDrive.SavedTruck(one));
-        _parts.Saw(SimulatedDrive.SavedTruck(other));
+        Saw(SimulatedDrive.SavedTruck(one));
+        Saw(SimulatedDrive.SavedTruck(other));
 
         var known = Find(plate: plate).Known!; // written while it drove, or the same plate
         known.Certainty.Should().Be(certainty);
+        known.Proven.SelectMany(range => range).Should().Equal(proven);
         known.Save!.Time.Should().Be(other - 100); // always written with the parts
     }
 
-    [Theory]
-    [InlineData(Plate, false, "sure")]
-    [InlineData(Plate, true, "likely")] // the save that was loaded can have another engine
-    [InlineData("", false, "likely")] // a quick job in a truck of the same model
-    [InlineData("XY 999", false, "likely")]
-    public void Find_StretchWithoutASaveBetweenTwoWithTheSameParts_IsProvenByThePlateOnly(
-        string plate,
-        bool isLoaded,
-        string certainty)
+    [Fact]
+    public void Find_StretchWithoutASaveBetweenTwoWithTheSameParts_IsNotProven()
     {
-        Rows(100, 400, Truck with { LicensePlate = plate });
-        Rows(500, 700, isLoaded: isLoaded);
-        Rows(800, 1000, isLoaded: isLoaded);
+        DriveWithAPause(Truck);
+        Rows(800, 1000);
 
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
-        _parts.Saw(SimulatedDrive.SavedTruck(900));
+        Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(900));
 
-        Find(plate: plate).Known!.Certainty.Should().Be(certainty); // written while it drove
+        Find().Known!.Certainty.Should().Be("likely", "another engine can have been tried in the middle"); // written while it drove
     }
 
     [Fact]
-    public void Find_GameClockNotKnown_AnyGapCanBeALoadedSave()
+    public void Find_TwoEnginesSavedInOneStretch_ProveNothing()
     {
-        _parts.Start(new DriveRow { Utc = At(100) }, Truck);
-        _parts.Add(new DriveRow { Utc = At(102) });
-        _parts.Add(new DriveRow { Utc = At(200) });
-        _parts.Add(new DriveRow { Utc = At(300) });
-        _parts.Saw(SimulatedDrive.SavedTruck(101));
+        // Parts would then change while rows come, against everything known of the game.
+        Rows(100, 400, Truck);
+        Saw(SimulatedDrive.SavedTruck(200));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300, engine: "example_730"));
 
-        Find().Known!.Certainty.Should().Be("likely"); // written while it drove
+        var known = Find().Known!; // written while it drove
+        known.Certainty.Should().Be("likely");
+        known.Proven.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Find_DriveStartedInTheMiddleOfAStretch_IsProvenByASaveFromBeforeIt()
+    {
+        Rows(100, 200, Truck);
+        Saw(SimulatedDrive.SavedTruck(150));
+
+        Rows(201, 300, Truck); // the button
+
+        var known = Find(plate: "").Known!; // the same stretch
+        known.Certainty.Should().Be("sure");
+        known.Proven.Should().ContainSingle().Which.Should().Equal(0, 99);
     }
 
     [Theory]
@@ -130,7 +138,7 @@ public class DriveTruckPartsTests
         Rows(100, 400, Truck);
         Rows(400 + gap, 700);
 
-        _parts.Saw(SimulatedDrive.SavedTruck(600));
+        Saw(SimulatedDrive.SavedTruck(600));
 
         Find().Known!.Certainty.Should().Be(certainty); // written while it drove
     }
@@ -141,7 +149,7 @@ public class DriveTruckPartsTests
         Rows(100, 400, Truck);
         Rows(401, 700, isLoaded: true);
 
-        _parts.Saw(SimulatedDrive.SavedTruck(600));
+        Saw(SimulatedDrive.SavedTruck(600));
 
         Find().Known!.Certainty.Should().Be("likely"); // written while it drove
     }
@@ -154,7 +162,7 @@ public class DriveTruckPartsTests
     {
         Rows(100, 400, Truck);
 
-        _parts.Saw(SimulatedDrive.SavedTruck(300, model: model));
+        Saw(SimulatedDrive.SavedTruck(300, model: model));
 
         Find().Known.Should().BeNull();
     }
@@ -165,7 +173,7 @@ public class DriveTruckPartsTests
         Rows(100, 400, Truck);
         var saved = SimulatedDrive.SavedTruck(300);
 
-        _parts.Saw(saved with { Truck = saved.Truck with { Parts = new SaveTruckParts(null, null, null, null, []) } });
+        Saw(saved with { Truck = saved.Truck with { Parts = new SaveTruckParts(null, null, null, null, []) } });
 
         Find().Known.Should().BeNull();
     }
@@ -174,9 +182,9 @@ public class DriveTruckPartsTests
     public void Find_AnotherEngineAfterThePause_IsNotTheDrives()
     {
         DriveWithAPause(Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
 
         var (known, others) = Find();
         known!.Engine.Should().EndWith("example_500.sii"); // the first save
@@ -189,9 +197,9 @@ public class DriveTruckPartsTests
     public void Find_AnotherEngineSavedInTheGapAfterTheDrive_LeavesTheDriveSure()
     {
         Rows(100, 400, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(450, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(450, engine: "example_730"));
 
         var (known, others) = Find();
         known!.Certainty.Should().Be("sure"); // the first save
@@ -202,10 +210,10 @@ public class DriveTruckPartsTests
     public void Find_OlderSaveHasAnotherEngine_TheOneThatProvesEveryRowWins()
     {
         Rows(0, 60, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(50));
+        Saw(SimulatedDrive.SavedTruck(50));
         Rows(100, 400, Truck);
 
-        _parts.Saw(SimulatedDrive.SavedTruck(300, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(300, engine: "example_730"));
 
         var (known, others) = Find();
         known!.Engine.Should().EndWith("example_730.sii"); // asserted by this test
@@ -220,12 +228,12 @@ public class DriveTruckPartsTests
         bool isShown,
         string? certainty)
     {
-        _parts.Saw(SimulatedDrive.SavedTruck(50));
+        Saw(SimulatedDrive.SavedTruck(50));
         DriveWithAPause(Truck);
 
-        _parts.Saw(SimulatedDrive.SavedTruck(isShown ? 750 : 600, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(isShown ? 750 : 600, engine: "example_730"));
 
-        var (known, others) = Find(changedAfter: isShown ? At(700) : null);
+        var (known, others) = Find(changedAfter: isShown ? 700 : null);
         (known?.Certainty).Should().Be(certainty);
         others!.Engine.Should().EndWith("example_730.sii"); // asserted by this test
     }
@@ -240,9 +248,9 @@ public class DriveTruckPartsTests
     public void Find_OneOtherPart_AreOtherParts(string part)
     {
         DriveWithAPause(Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(With(SimulatedDrive.SavedTruck(600), parts => part switch
+        Saw(With(SimulatedDrive.SavedTruck(600), parts => part switch
         {
             "chassis" => parts with { Chassis = "/def/other.sii" },
             "cab" => parts with { Cab = "/def/other.sii" },
@@ -259,9 +267,9 @@ public class DriveTruckPartsTests
     public void Find_PartOneSaveDoesNotName_IsNotAnotherOne()
     {
         DriveWithAPause(Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(With(SimulatedDrive.SavedTruck(600), parts => parts with { Engine = null }));
+        Saw(With(SimulatedDrive.SavedTruck(600), parts => parts with { Engine = null }));
 
         Find().Others.Should().BeNull();
     }
@@ -276,9 +284,9 @@ public class DriveTruckPartsTests
         string certainty)
     {
         DriveWithAPause(Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(at, plate: plate, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(at, plate: plate, engine: "example_730"));
 
         Find().Others!.Certainty.Should().Be(certainty); // written in the drive
     }
@@ -288,9 +296,9 @@ public class DriveTruckPartsTests
     {
         DriveWithAPause(Truck);
         Rows(800, 900);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
 
         Find().Others!.Certainty.Should().Be("likely"); // written while it drove
     }
@@ -299,65 +307,77 @@ public class DriveTruckPartsTests
     public void Find_NoPlateAndSavedAfterTheTelemetryShowedAnotherTruck_IsTheOtherOnes()
     {
         DriveWithAPause(Truck with { LicensePlate = "" });
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
 
-        Find(plate: "", changedAfter: At(400)).Others.Should().BeNull();
+        Find(plate: "", changedAfter: 400).Others.Should().BeNull();
     }
 
     [Fact]
     public void Saw_NewestSaveDeleted_PutsTheOlderOneInItsPlace()
     {
         DriveWithAPause(Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
+        Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
 
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
         Find().Others!.Engine.Should().EndWith("example_730.sii"); // the later one
     }
 
-    [Fact]
-    public void Start_ClockSetBack_TheSaveSeenBeforeIsNotFromAfterIt()
+    [Theory]
+    [InlineData(-4, "likely")]
+    [InlineData(-1, "sure")] // clocks do not agree to the millisecond
+    public void Saw_WrittenLaterThanNow_ProvesNothing(
+        double age,
+        string certainty)
     {
-        _parts.Saw(SimulatedDrive.SavedTruck(50));
-        Rows(900, 1000, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(1050, engine: "example_730"));
+        Rows(100, 200, Truck);
 
-        Rows(100, 400, Truck);
+        _parts.Saw(SimulatedDrive.SavedTruck(199), 199, At(199 + age));
+        Rows(201, 300);
 
-        var (known, others) = Find();
-        known!.Engine.Should().EndWith("example_730.sii"); // the same plate
-        known.Certainty.Should().Be("likely");
-        others.Should().BeNull("a drive would end at once, and the next one too");
+        Find().Known!.Certainty.Should().Be(certainty); // the same plate
+    }
+
+    [Fact]
+    public void Saw_AgainAfterTheClockWasSetBack_KeepsItsPlace()
+    {
+        Rows(100, 200, Truck);
+        Saw(SimulatedDrive.SavedTruck(150));
+        Rows(300, 400);
+
+        _parts.Saw(SimulatedDrive.SavedTruck(150), 400, At(200));
+
+        Find().Known!.Proven.Should().ContainSingle().Which.Should().Equal(0, 100); // the same plate
     }
 
     [Fact]
     public void Start_AnotherTruckOfTheModel_HasItsOwnSavesAndHistory()
     {
         var other = Truck with { LicensePlate = "XY 999", ForwardRatios = [14f, 1f] };
-        _parts.Saw(SimulatedDrive.SavedTruck(50, plate: "XY 999"));
+        Saw(SimulatedDrive.SavedTruck(50, plate: "XY 999"));
         Rows(100, 200, Truck);
 
         Rows(300, 400, other);
-        Find(from: 300, plate: "XY 999").Known.Should().NotBeNull("its gears are not a change");
+        Find(plate: "XY 999").Known.Should().NotBeNull("its gears are not a change");
 
         Rows(500, 600, other with { ForwardRatios = [15f, 1f] });
         Rows(700, 800, Truck);
         Rows(900, 1000, other with { ForwardRatios = [15f, 1f] });
-        Find(from: 900, plate: "XY 999").Known.Should().BeNull("the save is from before its gears were changed");
+        Find(plate: "XY 999").Known.Should().BeNull("the save is from before its gears were changed");
     }
 
     [Fact]
     public void Start_AnotherModel_HasItsOwnHistory()
     {
         var city = Truck with { Id = "vehicle.example.city", LicensePlate = "", ForwardRatios = [14f, 1f] };
-        _parts.Saw(SimulatedDrive.SavedTruck(50));
+        Saw(SimulatedDrive.SavedTruck(50));
         Rows(100, 200, city);
 
         Rows(300, 400, Truck);
 
-        Find(from: 300).Known.Should().NotBeNull("its gears are not a change");
+        Find().Known.Should().NotBeNull("its gears are not a change");
     }
 
     [Theory]
@@ -367,28 +387,28 @@ public class DriveTruckPartsTests
     {
         var regeared = Truck with { ForwardRatios = [14f, 1f] };
         Rows(100, 200, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(150));
+        Saw(SimulatedDrive.SavedTruck(150));
 
         // Half filled at first.
         Rows(300, 310, isPlateMissing ? new DriveTruck { Id = Truck.Id } : new DriveTruck { Id = Truck.Id, LicensePlate = Plate });
-        _parts.Confirm(regeared, At(300));
+        _parts.Confirm(regeared);
 
-        Find(from: 300).Known.Should().BeNull();
-        _parts.Saw(SimulatedDrive.SavedTruck(305));
-        Find(from: 300).Known.Should().NotBeNull();
+        Find().Known.Should().BeNull();
+        Saw(SimulatedDrive.SavedTruck(305));
+        Find().Known.Should().NotBeNull();
     }
 
     [Fact]
     public void Confirm_SameGearsKnownLate_OlderSavesStillCount()
     {
         Rows(100, 200, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(150));
+        Saw(SimulatedDrive.SavedTruck(150));
 
         Rows(300, 310, new DriveTruck { Id = Truck.Id, LicensePlate = Plate });
-        Find(from: 300).Known.Should().NotBeNull("values that are not filled yet are not a change");
-        _parts.Confirm(Truck, At(300));
+        Find().Known.Should().NotBeNull("values that are not filled yet are not a change");
+        _parts.Confirm(Truck);
 
-        Find(from: 300).Known.Should().NotBeNull();
+        Find().Known.Should().NotBeNull();
     }
 
     [Theory]
@@ -399,7 +419,7 @@ public class DriveTruckPartsTests
     {
         var regeared = Truck with { ForwardRatios = [14f, 1f] };
         Rows(100, 200, Truck with { LicensePlate = "" });
-        _parts.Saw(SimulatedDrive.SavedTruck(150));
+        Saw(SimulatedDrive.SavedTruck(150));
 
         Rows(300, 310, gears switch
         {
@@ -407,43 +427,43 @@ public class DriveTruckPartsTests
             "before the plate" => regeared with { LicensePlate = "" },
             _ => new DriveTruck { Id = Truck.Id, LicensePlate = Plate },
         });
-        _parts.Confirm(regeared, At(300));
+        _parts.Confirm(regeared);
 
-        Find(from: 300).Known.Should().BeNull();
+        Find().Known.Should().BeNull();
     }
 
     [Fact]
     public void Confirm_PlateMissingAsTheGearsChanged_OlderSavesDoNotCount()
     {
         Rows(100, 200, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(150));
+        Saw(SimulatedDrive.SavedTruck(150));
 
         Rows(300, 310, Truck with { LicensePlate = "", ForwardRatios = [14f, 1f] });
-        _parts.Confirm(Truck with { ForwardRatios = [14f, 1f] }, At(300));
+        _parts.Confirm(Truck with { ForwardRatios = [14f, 1f] });
 
-        Find(from: 300).Known.Should().BeNull();
+        Find().Known.Should().BeNull();
     }
 
     [Fact]
     public void Find_GearsChangedInThePause_SavesCountOnTheirOwnSideOnly()
     {
         Rows(100, 400, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
-        _parts.Saw(SimulatedDrive.SavedTruck(450, engine: "example_730")); // before or after the workshop: nobody knows
+        Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(450, engine: "example_730")); // before or after the workshop: nobody knows
         var regeared = Truck with { ForwardRatios = [14f, 1f] };
         var row = Row(500);
-        var changedAfter = _parts.LastBefore(row, At(100));
+        var changedAfter = _parts.LastBefore(row);
 
         var before = Find(changedAfter: changedAfter);
         _parts.Start(row, regeared);
         Rows(501, 700);
 
-        changedAfter.Should().Be(At(400));
+        changedAfter.Should().Be(400);
         before.Known!.Engine.Should().EndWith("example_500.sii"); // saved in it
         before.Known.Certainty.Should().Be("sure");
-        Find(from: 500).Known.Should().BeNull();
-        _parts.Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
-        Find(from: 500).Known!.Certainty.Should().Be("sure"); // saved in it
+        Find().Known.Should().BeNull();
+        Saw(SimulatedDrive.SavedTruck(600, engine: "example_730"));
+        Find().Known!.Certainty.Should().Be("sure"); // saved in it
     }
 
     [Fact]
@@ -452,7 +472,8 @@ public class DriveTruckPartsTests
         Rows(100, 400, Truck);
         Rows(500, 502);
 
-        _parts.LastBefore(Row(503), At(100)).Should().Be(At(400));
+        _parts.LastBefore(Row(503)).Should().Be(400);
+        _parts.LastBefore(Row(600)).Should().Be(502);
     }
 
     [Fact]
@@ -460,7 +481,7 @@ public class DriveTruckPartsTests
     {
         _parts.Of(TruckGame.Ets2, SimulatedDrive.Profile1);
         Rows(100, 400, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(300));
+        Saw(SimulatedDrive.SavedTruck(300));
 
         _parts.Of(TruckGame.Ets2, null);
         _parts.Of(TruckGame.Ets2, SimulatedDrive.Profile1 with { });
@@ -479,30 +500,31 @@ public class DriveTruckPartsTests
     {
         _parts.Of(TruckGame.Ets2, SimulatedDrive.Profile1 with { Folder = "one" });
         Rows(100, 200, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(150));
+        Saw(SimulatedDrive.SavedTruck(150));
 
         _parts.Of(game, SimulatedDrive.Profile1 with { Folder = folder });
         Rows(300, 400, Truck with { ForwardRatios = [14f, 1f] });
 
-        Find(from: 300).Known.Should().BeNull();
-        _parts.Saw(SimulatedDrive.SavedTruck(250));
-        Find(from: 300).Known.Should().NotBeNull("another profile's truck had the other gears");
+        Find().Known.Should().BeNull();
+        Saw(SimulatedDrive.SavedTruck(250));
+        Find().Known.Should().NotBeNull("another profile's truck had the other gears");
     }
 
     [Fact]
-    public void Find_ManyPausesInADrive_KeepsWhatASaveProved()
+    public void Find_ManyPausesInADrive_IsSureOnlyWhenEachStretchHasASave()
     {
         Rows(0, 60, Truck);
-        _parts.Saw(SimulatedDrive.SavedTruck(30));
         for (var pause = 1; pause <= 100; pause++)
         {
+            Saw(SimulatedDrive.SavedTruck((pause * 100) - 50));
             Rows(pause * 100, (pause * 100) + 60);
         }
 
-        Find(from: 0).Known!.Certainty.Should().Be("likely"); // saved in it
-        _parts.Saw(SimulatedDrive.SavedTruck(100 * 100));
+        Find().Known!.Certainty.Should().Be("likely"); // saved in it
+        Saw(SimulatedDrive.SavedTruck((100 * 100) + 30));
 
-        Find(from: 0).Known!.Certainty.Should().Be("sure"); // as above
+        Find().Known!.Certainty.Should().Be("sure"); // as above
+        Find().Known!.Proven.Should().HaveCount(101); // as above
     }
 
     [Fact]
@@ -511,11 +533,10 @@ public class DriveTruckPartsTests
         for (var hour = 0; hour < 100; hour++)
         {
             Rows(hour * 3600, (hour * 3600) + 1800, Truck);
-            _parts.Saw(SimulatedDrive.SavedTruck((hour * 3600) + 1000));
+            Find().Known?.Certainty.Should().Be("likely"); // the same plate
+            Saw(SimulatedDrive.SavedTruck((hour * 3600) + 1000));
+            Find().Known!.Certainty.Should().Be("sure"); // saved in it
         }
-
-        Find(from: 99 * 3600).Known!.Certainty.Should().Be("sure"); // saved in the last drive
-        Find(from: 95 * 3600).Known!.Certainty.Should().Be("sure"); // saved in each
     }
 
     [Theory]
@@ -541,7 +562,7 @@ public class DriveTruckPartsTests
         DriveSavedTruck saved,
         Func<SaveTruckParts, SaveTruckParts> change) => saved with { Truck = saved.Truck with { Parts = change(saved.Truck.Parts) } };
 
-    private DriveRow Row(double time) => new() { Utc = At(time), GameTimestamp = (ulong)((time - _loadedAt + 1) * 1000) };
+    private DriveRow Row(double time) => new() { Clock = time, Utc = At(time), GameTimestamp = (ulong)((time - _loadedAt + 1) * 1000) };
 
     private void DriveWithAPause(DriveTruck truck)
     {
@@ -571,7 +592,8 @@ public class DriveTruckPartsTests
     }
 
     private (DriveInfoParts? Known, DriveInfoParts? Others) Find(
-        double from = 100,
         string plate = Plate,
-        DateTime? changedAfter = null) => _parts.Find(Truck.Id, plate, At(from), changedAfter);
+        double? changedAfter = null) => _parts.Find(Truck.Id, plate, changedAfter);
+
+    private void Saw(DriveSavedTruck saved) => _parts.Saw(saved, (saved.WrittenAt - SimulatedDrive.Start).TotalSeconds, saved.WrittenAt);
 }

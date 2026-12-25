@@ -48,6 +48,7 @@ internal sealed class SimulatedDrive : IDisposable
             Root = () => Root,
             Setup = (_, _, _) => Setup,
             GameRuns = _ => GameRuns,
+            Now = () => Start.AddSeconds(Clock - 1000 + ClockSetBy),
             Log = Log.Add,
         };
         Session = new DriveSession(change?.Invoke(options) ?? options);
@@ -64,6 +65,9 @@ internal sealed class SimulatedDrive : IDisposable
     public double Clock { get; set; } = 1000;
 
     public double LastContact { get; set; } = 1000;
+
+    /// <summary>How far somebody has set the PC's clock forward, or back when negative; the rows' clock does not change.</summary>
+    public double ClockSetBy { get; set; }
 
     public double SpeedKmh { get; set; } = 72;
 
@@ -147,7 +151,7 @@ internal sealed class SimulatedDrive : IDisposable
         var row = Fill(new DriveRow
         {
             Clock = Clock,
-            Utc = Start.AddSeconds(Clock - 1000),
+            Utc = Start.AddSeconds(Clock - 1000 + ClockSetBy),
             Game = Game,
             Profile = Profile,
             Truck = Truck,
@@ -199,7 +203,7 @@ internal sealed class SimulatedDrive : IDisposable
     public void Save(
         string engine = "example_500",
         string plate = "AB 123 CD|exampleland",
-        string model = "example.longhaul") => Setup = Setup with { SavedTruck = SavedTruck(Clock - 1000, model, plate, engine) };
+        string model = "example.longhaul") => Setup = Setup with { SavedTruck = SavedTruck(Clock - 1000 + ClockSetBy, model, plate, engine) };
 
     /// <summary>The information files written, by name.</summary>
     public string[] InfoFiles() => Directory.Exists(Root)

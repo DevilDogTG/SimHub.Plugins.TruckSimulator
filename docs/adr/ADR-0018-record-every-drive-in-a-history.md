@@ -86,20 +86,23 @@ saves it has seen. A save proves the parts for every row of the stretch it was w
 | Written before the drive or after it | only with the same licence plate |
 | Older than a change the telemetry showed (gear or axle ratios, wheels) | never, until SimHub is restarted |
 
-`certainty` is **`sure`** when every row of the drive is proven, otherwise **`likely`**: some rows, or all, can have run with
-other parts. Where no save counts, `parts` is `null`. A drive without a gap is proven by one save. With gaps, each stretch
-needs its own, with one exception: two saves with the same parts also prove what is between them when both have the drive's
-licence plate and no save was loaded in between (the game's own clock starts over then; before the first row nobody knows).
-So a drive is `likely` after a pause until the next save. Where the telemetry has the licence plate, the save the game makes as
-it closes proves the rest.
+`proven` names the stretches of the drive a save proves, as first and last time in the drive's clock: every row in them ran
+with these parts. `certainty` is **`sure`** when that is every row of the drive, otherwise **`likely`**: the other rows can
+have run with other parts. Where no save counts, `parts` is `null`.
+
+The game saves about every five minutes of driving, so a drive without a pause is `sure` after its first save, and one with
+short stretches between pauses mostly stays `likely`. Two saves with the same parts do not prove a stretch without a save
+between them: an older save, a quick job's truck or another engine tried for some minutes can be in it.
 
 When a save names other parts than the ones before it:
 - it was written in the stretch the drive started in: the drive had these parts from its first row on, and the older save was
   from before the change;
-- otherwise the drive ends (`truck-changed`) and has the new parts as `partsAtEnd`. The next one starts in the same stretch
-  and has them too, when the save counts for it. The change was made in a gap before that save, so the old drive's last rows,
-  up to about five minutes, ran with the new parts, and its own are `likely`. When its own were only known from a save made
-  before the drive, they are `null`: the change can have been made on either side of its start.
+- otherwise the drive ends (`truck-changed`) and has the new parts as `partsAtEnd`; there `certainty` is about the drive's last
+  row, and `proven` names the rows that ran with them, up to about five minutes at its end. The next drive has the new parts
+  too, when the save counts for it. When the old drive's own parts were only known from a save made before it, they are
+  `null`: the change can have been made on either side of its start.
+
+Times are compared on a clock of the plugin's own, so setting the PC's clock does not move a save to another stretch.
 
 The licence plate is compared in memory; it is not written to a file or to the log. Gear ratios are not compared with the
 save: it names the gearbox's file, not its ratios.
@@ -136,7 +139,7 @@ Added in 1.21.0-dev.4. The version stays 1: a reader that does not know them pas
 
 | Field | Holds |
 |---|---|
-| `truck.parts`, `truck.partsAtEnd` | `null`, or `chassis`, `cab`, `engine`, `transmission` (the game's own path, such as `/def/vehicle/truck/<model>/engine/<engine>.sii`, or `null`), `tyres` (`path`, and `offset` as the save has it: it counts within the front tyres and within the rear ones, two for each axle), `certainty` (`sure`, `likely`), `plateMatches` (`null` when one of the plates is not known), `save` |
+| `truck.parts`, `truck.partsAtEnd` | `null`, or `chassis`, `cab`, `engine`, `transmission` (the game's own path, such as `/def/vehicle/truck/<model>/engine/<engine>.sii`, or `null`), `tyres` (`path`, and `offset` as the save has it: it counts within the front tyres and within the rear ones, two for each axle), `certainty` (`sure`, `likely`), `proven` (a list of `[from, to]` in the drive's clock, empty when no save proves a row), `plateMatches` (`null` when one of the plates is not known), `save` |
 | `save` in both | `slot` (the save's folder), `writtenAt` (UTC), `t` (the same in the drive's clock; negative before the drive), `gameTimeMin` |
 | `truck.wear` | `null`, or `start` and `end`, each with `engine`, `transmission`, `cab`, `chassis`, `wheels` (0 to 1) |
 | `trailers[].wear` | the same with `body`, `chassis`, `wheels`, `cargo`; from when the trailer was coupled |

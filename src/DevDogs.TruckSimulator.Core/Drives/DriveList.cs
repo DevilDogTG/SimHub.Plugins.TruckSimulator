@@ -125,9 +125,11 @@ public static class DriveList
         var text = Parts(parts);
         if (parts.Certainty != DriveInfoParts.Sure)
         {
-            text += parts.PlateMatches == false
-                ? " (likely: the save has another licence plate)"
-                : " (likely: no save proves it for the whole drive)";
+            text += parts.Proven.Count > 0
+                ? $" (saves prove it for {DriveText.Clock(parts.Proven.Sum(range => range[1] - range[0]))} of {DriveText.Clock(details.DrivingSeconds)})"
+                : parts.PlateMatches == false
+                    ? " (likely: the save has another licence plate)"
+                    : " (likely: no save was made while it drove)";
         }
 
         return details.Truck.PartsAtEnd is { } later

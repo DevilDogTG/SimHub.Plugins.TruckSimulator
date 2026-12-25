@@ -229,15 +229,8 @@ public class DriveSessionPartsTests
         drive.Drive(70).Pause(60);
         drive.Save("example_730");
         drive.Pause(5);
-        for (var i = 0; i < 200 * DriveRecorder.RowsPerSecond; i++)
-        {
-            var row = drive.NextRow();
-            row.Utc = row.Utc.AddSeconds(-300);
-            drive.Session.Add(row);
-            drive.LastContact = drive.Clock;
-            drive.Session.Tick(drive.Clock, drive.Clock);
-        }
-
+        drive.ClockSetBy = -300;
+        drive.Drive(200);
         drive.Session.End(DriveEnds.SwitchedOff, drive.Clock);
 
         drive.Infos().Sum(details => details.Rows).Should().BeGreaterThan(265 * DriveRecorder.RowsPerSecond);

@@ -236,6 +236,46 @@ public class DriveSessionPartsTests
         drive.Infos().Sum(details => details.Rows).Should().BeGreaterThan(265 * DriveRecorder.RowsPerSecond);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(20)]
+    public void Add_RowsWaitedForTheDisk_AnotherEngineSplitsTheDriveOnce(int secondsBehind)
+    {
+        using var drive = new SimulatedDrive { Truck = WithPlate };
+        drive.Drive(100);
+        drive.Save();
+        drive.Drive(100).Pause(6); // the workshop
+        var waiting = new Queue<DriveRow>();
+        var saved = drive.Clock + 0.5;
+        for (var i = 0; i < 120 * DriveRecorder.RowsPerSecond; i++)
+        {
+            waiting.Enqueue(drive.NextRow());
+            if (drive.Clock > saved)
+            {
+                drive.Save("example_730");
+                saved = double.PositiveInfinity;
+            }
+
+            if (waiting.Count > secondsBehind * DriveRecorder.RowsPerSecond)
+            {
+                drive.Session.Add(waiting.Dequeue());
+            }
+
+            drive.Session.Tick(drive.Clock, drive.Clock);
+        }
+
+        while (waiting.Count > 0)
+        {
+            drive.Session.Add(waiting.Dequeue());
+        }
+
+        drive.Session.End(DriveEnds.SwitchedOff, drive.Clock);
+
+        drive.Infos().Should().HaveCount(2);
+        drive.Infos().Sum(details => details.Rows).Should().Be(320 * DriveRecorder.RowsPerSecond);
+        drive.Infos()[1].Truck!.Parts!.Certainty.Should().Be("sure"); // saved in it
+    }
+
     [Fact]
     public void Add_CopyOfTheProfile_DoesNotTakeTheOthersSave()
     {

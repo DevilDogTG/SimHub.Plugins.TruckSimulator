@@ -10,7 +10,10 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// file for itself at no time because of this: it is opened shared, and only read. Used by one thread at a time.
 /// </summary>
 /// <param name="log">Receives a line for SimHub's log.</param>
-internal sealed class DriveSaveReader(Action<string> log)
+/// <param name="read">Reads a file; <see langword="null"/> for a shared read, tests give their own.</param>
+internal sealed class DriveSaveReader(
+    Action<string> log,
+    Func<string, byte[]>? read = null)
 {
     // The recorder asks about once a second, and the game saves every five minutes: looking through the saves less often is enough.
     private const int LookEvery = 5;
@@ -18,6 +21,7 @@ internal sealed class DriveSaveReader(Action<string> log)
     // A save that does not decrypt is still being written, or is damaged for good.
     private const int MostTries = 3;
 
+    private readonly Func<string, byte[]> _readFile = read ?? SharedFile.ReadAllBytes;
     private string? _profile;
     private (string Path, DateTime Written)? _newest;
     private DriveSavedTruck? _truck;
@@ -86,7 +90,7 @@ internal sealed class DriveSaveReader(Action<string> log)
             return;
         }
 
-        var truck = SaveTruckFile.Read(SharedFile.ReadAllBytes(save.Path));
+        var truck = SaveTruckFile.Read(_readFile(save.Path));
         if (File.GetLastWriteTimeUtc(save.Path) != save.Written)
         {
             return; // written again while it was read: this may be the new one with the old one's time

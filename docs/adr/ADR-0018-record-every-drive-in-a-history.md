@@ -74,18 +74,32 @@ The newest save of the profile is read on the recorder's thread, at the drive's 
 as the drive ends: shared, once per save, and never written to. It is taken only when it is of the truck being driven: a
 wrong engine in a file is worse than none.
 
-| The save | Counts as |
-|---|---|
-| Another truck model, or no save that can be read | nothing: `parts` stays `null` |
-| Written between the drive's first and last row | `sure`; `likely` when its licence plate is not the telemetry's |
-| From before the first row or after the last one, with the same licence plate | `likely`; `sure` once saves from before and after name the same parts |
-| The same without a licence plate to compare, or with another one | nothing |
+Parts are changed, and another save is loaded, only while the game sends no driving data. So the plugin keeps the
+**stretches** of driving without a gap (three seconds or less; a pause, a workshop or a loading screen is longer) and the
+saves it has seen. A save proves the parts for every row of the stretch it was written in, and nothing beyond a gap.
 
-A later save of the truck with other parts ends the drive (`truck-changed`): the drive has them as `partsAtEnd`, and the next
-one starts with them. The change was made somewhere between the two saves, so the rows between them can be of either. After a
-change the telemetry shows itself (gear or axle ratios, wheels, licence plate) only saves made since then count. The licence
-plate is compared in memory; it is not written to a file or to the log. Gear ratios are not compared: a save names the gearbox's file,
-not its ratios.
+| The save | Counts |
+|---|---|
+| Of another truck model, or not readable | never |
+| Written in a stretch the drive has rows in | always; with another licence plate than the telemetry's it proves nothing |
+| Written in a pause of the drive | unless the licence plate is another one: it can be the truck driven before a quick job |
+| Written before the drive or after it | only with the same licence plate |
+| Older than a change the telemetry showed (gear or axle ratios, wheels) | never; that also holds for the drives after the next |
+
+`certainty` is **`sure`** when every row of the drive is proven: by one save in a drive without a gap, or by saves with the
+same parts on both sides of the gaps. Otherwise it is **`likely`**: some rows, or all, can have run with others. Where no
+save counts, `parts` is `null`. A long drive is `likely` after each pause until the next save, and mostly ends as `sure`,
+because the game saves as it closes.
+
+When a save names other parts than the ones before it:
+- it was written in the stretch the drive started in: the drive had these parts from its first row on, and the older save was
+  from before the change;
+- otherwise the drive ends (`truck-changed`), has the new parts as `partsAtEnd`, and the next one starts with them. The
+  change was made in a gap before that save, so the old drive's last rows, up to about five minutes, ran with the new parts,
+  and its own are `likely`.
+
+The licence plate is compared in memory; it is not written to a file or to the log. Gear ratios are not compared with the
+save: it names the gearbox's file, not its ratios.
 
 ### The files
 `<folder>/<ETS2|ATS>/<profile>/<truck id>/<yyyyMMdd-HHmmss>Z.csv.gz` and the same name with `.json`; the time is UTC. The
@@ -168,8 +182,9 @@ Stays as it is, with its property and action, for the replay tests. Its controls
 - SimHub does not give the wear that cannot be repaired, the wear of a single wheel, or the wipers' speed.
 - Whether the telemetry gives the licence plate in the form the save has it is to be checked in the game. Until it is, a save
   from outside the drive may say nothing; one from within it counts all the same.
-- On a quick job the save made as the job is taken still has the truck driven before. It is another model, or its parts are
-  corrected by the save the game makes after a few minutes on the road.
+- On a quick job the save made as the job is taken still has the truck driven before. When that is the same model and the
+  telemetry gives no licence plate, the drive goes on with the old truck's parts as `likely` until the first save on the road.
+- That the game sends no driving data while the truck is in a workshop is an assumption, to be checked in the game.
 - A truck without an id is not recorded, and a drive whose profile is not known is in the folder `unknown`.
 - A drive already recorded stays where it is when another folder is chosen.
 - Changing a game option on the road splits the drive there. Whether the game writes `config_local.cfg` as soon as the

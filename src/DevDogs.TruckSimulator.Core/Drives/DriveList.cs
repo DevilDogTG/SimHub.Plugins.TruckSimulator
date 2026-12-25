@@ -125,7 +125,7 @@ public static class DriveList
         {
             text += parts.PlateMatches == false
                 ? " (likely: the save has another licence plate)"
-                : " (likely: from a save made before or after the drive)";
+                : " (likely: no save proves it for the whole drive)";
         }
 
         return details.Truck.PartsAtEnd is { } later

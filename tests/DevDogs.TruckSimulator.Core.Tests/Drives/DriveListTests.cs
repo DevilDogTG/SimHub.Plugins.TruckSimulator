@@ -73,7 +73,7 @@ public class DriveListTests
 
     [Theory]
     [InlineData("sure", true, "engine example_500, gearbox example_12, cab high")]
-    [InlineData("likely", true, "engine example_500, gearbox example_12, cab high (likely: from a save made before or after the drive)")]
+    [InlineData("likely", true, "engine example_500, gearbox example_12, cab high (likely: no save proves it for the whole drive)")]
     [InlineData("likely", false, "engine example_500, gearbox example_12, cab high (likely: the save has another licence plate)")]
     public void Parts_FromASave_NamesTheFilesAndTheDoubt(
         string certainty,

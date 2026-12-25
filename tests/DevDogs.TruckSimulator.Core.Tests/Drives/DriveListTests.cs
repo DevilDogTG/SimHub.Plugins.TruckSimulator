@@ -95,6 +95,8 @@ public class DriveListTests
 
         DriveList.Parts(details).Should().Be(
             "engine example_500, gearbox example_12, cab high. Changed during or after the drive to: engine example_730, gearbox example_12, cab high");
+        details.Truck.Parts = null;
+        DriveList.Parts(details).Should().Be("Not known. A save during or after the drive has: engine example_730, gearbox example_12, cab high");
     }
 
     [Fact]

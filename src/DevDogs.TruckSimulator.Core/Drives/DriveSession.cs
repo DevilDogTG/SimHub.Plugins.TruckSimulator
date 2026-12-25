@@ -70,6 +70,7 @@ public sealed class DriveSession(DriveOptions options)
 
             if ((EndedBy(drive, row, truck) ?? _setupChange) is { } reason)
             {
+                // Values that are not filled yet are others than the drive's: they do not say that the truck is still the same.
                 End(reason, row.Clock, IsStillThis(drive, truck) ? null : _parts.LastBefore(row, drive.StartedAt));
             }
         }
@@ -275,6 +276,7 @@ public sealed class DriveSession(DriveOptions options)
                 {
                     // Now it is known whose options, mods and saves these are.
                     _parts.Of(row.Game, drive.Profile);
+                    _parts.Confirm(drive.Truck with { LicensePlate = drive.LicensePlate }, drive.StartedAt);
                     StartWithSetup(drive, row.Clock);
                 }
             }
@@ -318,10 +320,9 @@ public sealed class DriveSession(DriveOptions options)
     private static bool IsStillThis(
         DriveWriter drive,
         DriveTruck truck) =>
-        ReferenceEquals(truck, drive.Truck)
-        || (string.Equals(truck.Id, drive.Truck.Id, StringComparison.Ordinal)
-            && DriveTruckParts.SamePlate(drive.LicensePlate, truck.LicensePlate) != false
-            && (!drive.Truck.IsComplete || !truck.IsComplete || drive.Truck.SameParts(truck)));
+        string.Equals(truck.Id, drive.Truck.Id, StringComparison.Ordinal)
+        && DriveTruckParts.SamePlate(drive.LicensePlate, truck.LicensePlate) != false
+        && (!drive.Truck.IsComplete || drive.Truck.SameParts(truck));
 
     private (DriveInfoParts? Known, DriveInfoParts? Others) PartsOf(
         DriveWriter drive,

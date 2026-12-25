@@ -48,8 +48,8 @@ Option C, off until the player switches it on (*Record every drive* on the Histo
 ### What a drive is
 - It **starts** with the first game data while driving and **ends** when the game's program is gone, when the profile or the
   truck changes, when a game option or the mods change, when the history is switched off, when SimHub closes, or by the
-  action `StartNewDrive`. The same truck with other wheels, gear ratios or axle ratio is another drive too, so what the
-  information file says holds for every row.
+  action `StartNewDrive`. The same truck with other wheels, gear ratios or axle ratio is another drive too, so the
+  values the information file has from the telemetry hold for every row. The truck's parts from a save say how far they do.
 - The **game options** are eleven that change the physics or what the telemetry shows, from three files of the game: the
   profile's `config.cfg`, its `config_local.cfg` (braking intensity and the steering wheel's range; for a Steam Cloud
   profile it is not with the profile but in `Documents\<game>\steam_profiles\<same folder name>`), and the game's own
@@ -84,19 +84,22 @@ saves it has seen. A save proves the parts for every row of the stretch it was w
 | Written in a stretch the drive has rows in | always; with another licence plate than the telemetry's it proves nothing |
 | Written in a pause of the drive | unless the licence plate is another one: it can be the truck driven before a quick job |
 | Written before the drive or after it | only with the same licence plate |
-| Older than a change the telemetry showed (gear or axle ratios, wheels) | never; that also holds for the drives after the next |
+| Older than a change the telemetry showed (gear or axle ratios, wheels) | never, until SimHub is restarted |
 
-`certainty` is **`sure`** when every row of the drive is proven: by one save in a drive without a gap, or by saves with the
-same parts on both sides of the gaps. Otherwise it is **`likely`**: some rows, or all, can have run with others. Where no
-save counts, `parts` is `null`. A long drive is `likely` after each pause until the next save, and mostly ends as `sure`,
-because the game saves as it closes.
+`certainty` is **`sure`** when every row of the drive is proven, otherwise **`likely`**: some rows, or all, can have run with
+other parts. Where no save counts, `parts` is `null`. A drive without a gap is proven by one save. With gaps, each stretch
+needs its own, with one exception: two saves with the same parts also prove what is between them when both have the drive's
+licence plate and no save was loaded in between (the game's own clock starts over then; before the first row nobody knows).
+So a drive is `likely` after a pause until the next save. Where the telemetry has the licence plate, the save the game makes as
+it closes proves the rest.
 
 When a save names other parts than the ones before it:
 - it was written in the stretch the drive started in: the drive had these parts from its first row on, and the older save was
   from before the change;
-- otherwise the drive ends (`truck-changed`), has the new parts as `partsAtEnd`, and the next one starts with them. The
-  change was made in a gap before that save, so the old drive's last rows, up to about five minutes, ran with the new parts,
-  and its own are `likely`.
+- otherwise the drive ends (`truck-changed`) and has the new parts as `partsAtEnd`. The next one starts in the same stretch
+  and has them too, when the save counts for it. The change was made in a gap before that save, so the old drive's last rows,
+  up to about five minutes, ran with the new parts, and its own are `likely`. When its own were only known from a save made
+  before the drive, they are `null`: the change can have been made on either side of its start.
 
 The licence plate is compared in memory; it is not written to a file or to the log. Gear ratios are not compared with the
 save: it names the gearbox's file, not its ratios.

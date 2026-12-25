@@ -101,6 +101,7 @@ the end), the surfaces' names, the jumps, the player's `note` and `locked`. A va
 - **Damage in the middle** costs the damaged member only: the data file is written again from its whole members, and the
   damaged one stays beside it as `.csv.gz.damaged`. The rows before and after the gap are a jump apart. A member with a
   length of 0 or over 16 MB is damaged: after a power cut the end of a file can be zeros.
+  So is one whose compressed data does not say where it ends, even when its rows are right: other readers stop there.
 - The information file is written to disk under another name before it takes the old one's place. When it is missing or
   unreadable all the same, it is made again from the data file at the next start; the mods, the options and the profile's
   exact name are then `null` or the folder's. An unreadable one with something in it stays as `.json.damaged`. When the data

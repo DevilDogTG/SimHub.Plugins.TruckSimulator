@@ -15,7 +15,26 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 public sealed record DriveProfile(
     string Name,
     ProfileStorage Storage,
-    string? Folder);
+    string? Folder)
+{
+    /// <summary>
+    /// Whether another reading names the same profile: the watcher makes a new object after every loading screen, and learns the
+    /// storage and the folder a moment later than the name.
+    /// </summary>
+    /// <param name="other">The other reading.</param>
+    /// <returns><see langword="true"/> when nothing known of one speaks against the other.</returns>
+    public bool IsSame(DriveProfile other) =>
+        string.Equals(Name, other.Name, StringComparison.Ordinal)
+        && (Storage == other.Storage || Storage == ProfileStorage.Unknown || other.Storage == ProfileStorage.Unknown);
+
+    /// <summary>
+    /// Whether another reading has the same folder, or one of the two is not known.
+    /// </summary>
+    /// <param name="other">The other reading.</param>
+    /// <returns><see langword="true"/> when the folders are not known to differ.</returns>
+    public bool IsSameFolder(DriveProfile other) =>
+        Folder is null || other.Folder is null || string.Equals(Folder, other.Folder, StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>
 /// The truck of a drive: what does not change while it drives.

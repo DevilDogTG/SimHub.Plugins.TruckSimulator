@@ -218,6 +218,7 @@ public class DriveRecorderTests
         recorder.Dispose();
 
         drive.Infos().Single().Marks.Should().BeEmpty();
+        drive.Log.Should().NotContain(line => line.Contains("mark"), "it never came to the session");
     }
 
     [Fact]

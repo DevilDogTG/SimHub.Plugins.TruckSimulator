@@ -21,6 +21,9 @@ internal sealed class DriveWriter
     // A truck or a trailer that was just loaded can say 0 for a moment.
     private const double WearSettleSeconds = 2;
 
+    // Another program had the information file open: a mark in a pause must not wait for the next row.
+    private const double InfoRetrySeconds = 5;
+
     private readonly DriveOptions _options;
     private readonly string _root;
     private readonly DriveCsv _csv = new();
@@ -85,8 +88,8 @@ internal sealed class DriveWriter
     /// <summary>Gets or sets the truck's licence plate as far as it is known; not written to the files.</summary>
     public string LicensePlate { get; set; }
 
-    /// <summary>Gets or sets what the game's saves say of the truck's parts.</summary>
-    public DriveTruckParts Parts { get; set; } = new();
+    /// <summary>Gets or sets what the game's saves say of the truck's parts: the drive's, and others a later save names.</summary>
+    public (DriveInfoParts? Known, DriveInfoParts? Others) Parts { get; set; }
 
     /// <summary>Gets or sets the profile; set again only while the drive's folder is not made yet.</summary>
     public DriveProfile? Profile { get; set; }
@@ -176,15 +179,10 @@ internal sealed class DriveWriter
         _info.Marks.Add(Math.Round(Math.Max(0, clock - _startClock), 3));
         if (InfoPath is not null)
         {
+            _infoClock = clock;
             RefreshInfo();
         }
     }
-
-    /// <summary>
-    /// Looks for the truck's parts in a save.
-    /// </summary>
-    /// <param name="saved">The truck in the profile's newest save, or <see langword="null"/>.</param>
-    public void LookAtSave(DriveSavedTruck? saved) => Parts.Look(saved, Truck.Id, LicensePlate, StartedAt, _lastTime);
 
     /// <summary>
     /// Writes what waited long enough. Called with every row, and while the game is paused.
@@ -203,7 +201,7 @@ internal sealed class DriveWriter
             _blockClock = clock;
         }
 
-        if (InfoPath is not null && clock - _infoClock >= _options.InfoSeconds && _info.Rows != Rows)
+        if (InfoPath is not null && (_infoFailed ? clock - _infoClock >= InfoRetrySeconds : clock - _infoClock >= _options.InfoSeconds && _info.Rows != Rows))
         {
             _infoClock = clock;
             RefreshInfo();
@@ -360,7 +358,7 @@ internal sealed class DriveWriter
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Another program may have it open for a moment; the next one is 30 s away and the drive goes on.
+            // Another program may have it open for a moment; it is tried again soon and the drive goes on.
             if (!_infoFailed)
             {
                 _infoFailed = true;

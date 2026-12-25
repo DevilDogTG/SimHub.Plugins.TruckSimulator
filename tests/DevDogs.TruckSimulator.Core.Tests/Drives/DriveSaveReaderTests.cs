@@ -82,6 +82,29 @@ public sealed class DriveSaveReaderTests : IDisposable
     }
 
     [Fact]
+    public void Read_SaveWrittenAgainWhileItIsRead_DoesNotGetTheOldTime()
+    {
+        var path = Save("autosave", Noon, "old");
+        var isWrittenAgain = false;
+        var reader = new DriveSaveReader(_log.Add, file =>
+        {
+            if (!isWrittenAgain)
+            {
+                isWrittenAgain = true;
+                Save("autosave", Noon.AddMinutes(5), "new");
+            }
+
+            return File.ReadAllBytes(file);
+        });
+
+        reader.Read(_profile, atOnce: true).Should().BeNull();
+
+        var saved = reader.Read(_profile, atOnce: true)!;
+        (saved.WrittenAt, saved.Truck.Parts.Engine!.EndsWith("/new.sii")).Should().Be((Noon.AddMinutes(5), true)); // a save with a truck
+        File.Exists(path).Should().BeTrue();
+    }
+
+    [Fact]
     public void Read_DamagedSave_IsTriedThreeTimesAndLoggedOnce()
     {
         Write("autosave", Noon, "ScsC and then nothing that decrypts, longer than the header of a save has to be, by far"u8.ToArray());

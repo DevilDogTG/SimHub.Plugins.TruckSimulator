@@ -243,10 +243,10 @@ public sealed class DriveInfoTruck
 /// </summary>
 public sealed class DriveInfoParts
 {
-    /// <summary>What <see cref="Certainty"/> says when the save was written while this truck drove this drive.</summary>
+    /// <summary>What <see cref="Certainty"/> says when saves prove the parts for every row of the drive.</summary>
     public const string Sure = "sure";
 
-    /// <summary>What <see cref="Certainty"/> says when the save is of the same truck, but not of the drive itself.</summary>
+    /// <summary>What <see cref="Certainty"/> says when the truck may have had others in some of the rows, or in all.</summary>
     public const string Likely = "likely";
 
     /// <summary>Gets or sets the chassis.</summary>

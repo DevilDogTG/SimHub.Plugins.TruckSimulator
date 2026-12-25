@@ -20,6 +20,9 @@ public sealed class DriveSession(DriveOptions options)
     // Drives whose rows are safe, but whose information file was in use when they ended.
     private readonly List<DriveWriter> _unwritten = [];
 
+    // What the game's saves say of the trucks driven.
+    private readonly DriveTruckParts _parts = new();
+
     private DriveWriter? _drive;
     private string? _setupChange; // why the drive ends at its next row
     private bool _setupFailed;
@@ -58,7 +61,6 @@ public sealed class DriveSession(DriveOptions options)
             _error = null;
         }
 
-        var parts = new DriveTruckParts();
         if (_drive is { } drive)
         {
             if (row.AfterPause)
@@ -68,14 +70,15 @@ public sealed class DriveSession(DriveOptions options)
 
             if ((EndedBy(drive, row, truck) ?? _setupChange) is { } reason)
             {
-                End(reason, row.Clock);
-                parts = PartsAfter(drive, row, truck, reason);
+                End(reason, row.Clock, IsStillThis(drive, truck) ? null : _parts.LastBefore(row, drive.StartedAt));
             }
         }
 
         if (_drive is null)
         {
-            _drive = new DriveWriter(options, row, truck) { Parts = parts };
+            _parts.Of(row.Game, row.Profile);
+            _parts.Start(row, truck);
+            _drive = new DriveWriter(options, row, truck);
             _partsChangedAt = double.NaN;
             _setupFailed = false;
             StartWithSetup(_drive, row.Clock);
@@ -83,6 +86,10 @@ public sealed class DriveSession(DriveOptions options)
             // What happened before the drive is not part of it.
             row.AfterPause = false;
             row.DroppedBefore = 0;
+        }
+        else
+        {
+            _parts.Add(row);
         }
 
         Guard(row.Clock, () => _drive.Add(row));
@@ -153,7 +160,13 @@ public sealed class DriveSession(DriveOptions options)
     /// <param name="clock">The time on the rows' clock.</param>
     public void End(
         string reason,
-        double clock)
+        double clock) => End(reason, clock, truckChangedAfter: null);
+
+    // The time is the last one before the telemetry showed another truck, or other parts.
+    private void End(
+        string reason,
+        double clock,
+        DateTime? truckChangedAfter)
     {
         if (_drive is not { } drive)
         {
@@ -164,7 +177,9 @@ public sealed class DriveSession(DriveOptions options)
         _drive = null;
         try
         {
-            var kept = drive.Close(reason, ChangedAtTheEnd(drive, reason));
+            var changedOptions = ChangedAtTheEnd(drive, reason);
+            drive.Parts = PartsOf(drive, truckChangedAfter);
+            var kept = drive.Close(reason, changedOptions);
             options.Log(kept
                 ? $"drive history: drive ended ({reason}), {drive.Rows} rows, {drive.Dropped} dropped: {drive.InfoPath}"
                 : $"drive history: a drive of {drive.Stats.DrivingSeconds:0} s is too short to keep ({reason})");
@@ -249,7 +264,7 @@ public sealed class DriveSession(DriveOptions options)
         if (row.Profile is { } profile && !ReferenceEquals(profile, drive.Profile))
         {
             // The log names the profile a moment after the first data; until the folder is made it is not too late.
-            if (drive.Profile is null ? drive.InfoPath is null : SameProfile(drive.Profile, profile))
+            if (drive.Profile is null ? drive.InfoPath is null : drive.Profile.IsSame(profile))
             {
                 // The same profile is named again after a loading screen. That says nothing new about the rows so far, so what
                 // changed since the drive's start still ends it.
@@ -259,7 +274,7 @@ public sealed class DriveSession(DriveOptions options)
                 if (isNews && drive.InfoPath is null)
                 {
                     // Now it is known whose options, mods and saves these are.
-                    drive.Parts = new DriveTruckParts();
+                    _parts.Of(row.Game, drive.Profile);
                     StartWithSetup(drive, row.Clock);
                 }
             }
@@ -279,10 +294,9 @@ public sealed class DriveSession(DriveOptions options)
             return null;
         }
 
-        // Ten trucks of one model can have the same wheels and gears, but not the same plate.
-        var isSameTruck = DriveTruckParts.SamePlate(drive.LicensePlate, truck.LicensePlate) != false;
-        if (isSameTruck && (!drive.Truck.IsComplete || drive.Truck.SameParts(truck)))
+        if (IsStillThis(drive, truck))
         {
+            _parts.Confirm(truck, drive.StartedAt);
             drive.Truck = truck;
             drive.LicensePlate = truck.LicensePlate.Length > 0 ? truck.LicensePlate : drive.LicensePlate;
             _partsChangedAt = double.NaN;
@@ -299,24 +313,19 @@ public sealed class DriveSession(DriveOptions options)
         return row.AfterPause || row.Clock - _partsChangedAt >= PartsSettleSeconds ? DriveEnds.TruckChanged : null;
     }
 
-    // What is known of the truck's parts when a drive starts where another one ended.
-    private static DriveTruckParts PartsAfter(
-        DriveWriter before,
-        DriveRow row,
-        DriveTruck truck,
-        string reason)
-    {
-        if (reason is DriveEnds.ProfileChanged or DriveEnds.GameClosed
-            || !string.Equals(truck.Id, before.Truck.Id, StringComparison.Ordinal)
-            || DriveTruckParts.SamePlate(before.LicensePlate, truck.LicensePlate) == false)
-        {
-            return new DriveTruckParts(); // another truck
-        }
+    // Whether the telemetry says nothing against it being the drive's truck, with the parts it had. Ten trucks of one model can
+    // have the same wheels and gears, but not the same plate.
+    private static bool IsStillThis(
+        DriveWriter drive,
+        DriveTruck truck) =>
+        ReferenceEquals(truck, drive.Truck)
+        || (string.Equals(truck.Id, drive.Truck.Id, StringComparison.Ordinal)
+            && DriveTruckParts.SamePlate(drive.LicensePlate, truck.LicensePlate) != false
+            && (!drive.Truck.IsComplete || !truck.IsComplete || drive.Truck.SameParts(truck)));
 
-        return before.Truck.SameParts(truck)
-            ? DriveTruckParts.Continued(before.Parts, row.Utc, row.AfterPause)
-            : DriveTruckParts.Changed();
-    }
+    private (DriveInfoParts? Known, DriveInfoParts? Others) PartsOf(
+        DriveWriter drive,
+        DateTime? truckChangedAfter = null) => _parts.Find(drive.Truck.Id, drive.LicensePlate, drive.StartedAt, truckChangedAfter);
 
     private void StartWithSetup(
         DriveWriter drive,
@@ -327,9 +336,10 @@ public sealed class DriveSession(DriveOptions options)
         if (SetupNow(drive) is { } now)
         {
             drive.Setup = now;
-            drive.LookAtSave(now.SavedTruck);
-            drive.Parts.TakeNewest();
+            _parts.Saw(now.SavedTruck);
         }
+
+        drive.Parts = PartsOf(drive);
     }
 
     private void LookAtSetup(
@@ -351,7 +361,8 @@ public sealed class DriveSession(DriveOptions options)
             return;
         }
 
-        drive.LookAtSave(now.SavedTruck);
+        _parts.Saw(now.SavedTruck);
+        drive.Parts = PartsOf(drive);
         _setupChange = drive.Setup.EndedBy(now);
         if (_setupChange is null)
         {
@@ -373,7 +384,7 @@ public sealed class DriveSession(DriveOptions options)
             return null;
         }
 
-        drive.LookAtSave(now.SavedTruck);
+        _parts.Saw(now.SavedTruck);
         return drive.Setup.ChangedOptions(now);
     }
 
@@ -416,12 +427,6 @@ public sealed class DriveSession(DriveOptions options)
 
             return written;
         });
-
-    private static bool SameProfile(
-        DriveProfile known,
-        DriveProfile now) =>
-        string.Equals(known.Name, now.Name, StringComparison.Ordinal)
-        && (known.Storage == now.Storage || known.Storage == ProfileStorage.Unknown || now.Storage == ProfileStorage.Unknown);
 
     // Whatever goes wrong with a drive ends that drive only: the files are closed as far as they are whole, and the next
     // drive is tried later rather than at once, so a full disk does not fill with stubs.

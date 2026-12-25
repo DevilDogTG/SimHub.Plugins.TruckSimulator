@@ -18,6 +18,9 @@ internal sealed class DriveWriter
     /// </summary>
     internal const int LongestList = 500;
 
+    // A truck or a trailer that was just loaded can say 0 for a moment.
+    private const double WearSettleSeconds = 2;
+
     private readonly DriveOptions _options;
     private readonly string _root;
     private readonly DriveCsv _csv = new();
@@ -31,6 +34,10 @@ internal sealed class DriveWriter
     private bool _infoFailed;
     private double _lastTime;
     private ulong _lastGameTimestamp;
+    private readonly Dictionary<int, DriveInfoTrailer> _coupled = []; // the entries of the trailers coupled now, by their number
+    private DriveInfoWear<DriveTruckWear>? _truckWear;
+    private double _truckWearSince;
+    private DriveWear? _wear;
     private IReadOnlyList<DriveTrailer> _trailers = [];
     private DriveCargo? _cargo;
 
@@ -52,6 +59,7 @@ internal sealed class DriveWriter
         _infoClock = first.Clock;
         Game = first.Game;
         Truck = truck;
+        LicensePlate = truck.LicensePlate;
         Profile = first.Profile;
         StartedAt = first.Utc;
         _info = new DriveDetails
@@ -74,6 +82,12 @@ internal sealed class DriveWriter
     /// <summary>Gets or sets the truck; set again only when the game had not filled its values yet.</summary>
     public DriveTruck Truck { get; set; }
 
+    /// <summary>Gets or sets the truck's licence plate as far as it is known; not written to the files.</summary>
+    public string LicensePlate { get; set; }
+
+    /// <summary>Gets or sets what the game's saves say of the truck's parts.</summary>
+    public DriveTruckParts Parts { get; set; } = new();
+
     /// <summary>Gets or sets the profile; set again only while the drive's folder is not made yet.</summary>
     public DriveProfile? Profile { get; set; }
 
@@ -88,6 +102,9 @@ internal sealed class DriveWriter
 
     /// <summary>Gets the rows lost because the disk was too slow.</summary>
     public long Dropped { get; private set; }
+
+    /// <summary>Gets how many moments the player marked.</summary>
+    public int Marks => _info.Marks.Count;
 
     /// <summary>Gets the clock of the last row.</summary>
     public double LastClock => _startClock + _lastTime;
@@ -126,6 +143,7 @@ internal sealed class DriveWriter
 
         NoteTrailers(row.Trailers, time);
         NoteCargo(row.Cargo, time);
+        NoteWear(row.Wear, time);
         if (_info.Substances is null && row.Substances is { Count: > 0 } substances)
         {
             _info.Substances = [.. substances];
@@ -143,6 +161,30 @@ internal sealed class DriveWriter
 
         Tick(row.Clock);
     }
+
+    /// <summary>
+    /// Marks a moment the player asked for, and writes it at once, so a crash does not lose it.
+    /// </summary>
+    /// <param name="clock">The time of it on the rows' clock.</param>
+    public void Mark(double clock)
+    {
+        if (_info.Marks.Count >= LongestList)
+        {
+            return;
+        }
+
+        _info.Marks.Add(Math.Round(Math.Max(0, clock - _startClock), 3));
+        if (InfoPath is not null)
+        {
+            RefreshInfo();
+        }
+    }
+
+    /// <summary>
+    /// Looks for the truck's parts in a save.
+    /// </summary>
+    /// <param name="saved">The truck in the profile's newest save, or <see langword="null"/>.</param>
+    public void LookAtSave(DriveSavedTruck? saved) => Parts.Look(saved, Truck.Id, LicensePlate, StartedAt, _lastTime);
 
     /// <summary>
     /// Writes what waited long enough. Called with every row, and while the game is paused.
@@ -340,6 +382,9 @@ internal sealed class DriveWriter
             },
         };
         _info.Truck = InfoOf(Truck);
+        _info.Truck.Parts = Parts.Known;
+        _info.Truck.PartsAtEnd = Parts.Others;
+        _info.Truck.Wear = _truckWear;
         _info.GameVersion = Setup.GameVersion;
         _info.Mods = Setup.Mods?.ToList();
         _info.GameOptions = new SortedDictionary<string, string?>(
@@ -391,22 +436,67 @@ internal sealed class DriveWriter
 
         foreach (var trailer in trailers)
         {
-            if (!_trailers.Contains(trailer) && _info.Trailers.Count < LongestList)
+            if (_trailers.Contains(trailer))
             {
-                _info.Trailers.Add(new DriveInfoTrailer
-                {
-                    Time = time,
-                    Number = trailer.Number,
-                    Id = NullIfEmpty(trailer.Id),
-                    Brand = NullIfEmpty(trailer.Brand),
-                    BodyType = NullIfEmpty(trailer.BodyType),
-                    ChainType = NullIfEmpty(trailer.ChainType),
-                    WheelCount = trailer.WheelCount,
-                });
+                continue;
+            }
+
+            var entry = new DriveInfoTrailer
+            {
+                Time = time,
+                Number = trailer.Number,
+                Id = NullIfEmpty(trailer.Id),
+                Brand = NullIfEmpty(trailer.Brand),
+                BodyType = NullIfEmpty(trailer.BodyType),
+                ChainType = NullIfEmpty(trailer.ChainType),
+                WheelCount = trailer.WheelCount,
+            };
+            _coupled[trailer.Number] = entry;
+            if (_info.Trailers.Count < LongestList)
+            {
+                _info.Trailers.Add(entry);
             }
         }
 
+        foreach (var gone in _coupled.Keys.Where(number => trailers.All(trailer => trailer.Number != number)).ToList())
+        {
+            _coupled.Remove(gone);
+        }
+
         _trailers = trailers;
+    }
+
+    private void NoteWear(
+        DriveWear? wear,
+        double time)
+    {
+        if (wear is null || ReferenceEquals(wear, _wear))
+        {
+            return;
+        }
+
+        _wear = wear;
+        if (wear.Truck is { } truck)
+        {
+            if (_truckWear is null)
+            {
+                _truckWear = new DriveInfoWear<DriveTruckWear>();
+                _truckWearSince = time;
+            }
+
+            _truckWear.Start = time - _truckWearSince <= WearSettleSeconds ? truck : _truckWear.Start;
+            _truckWear.End = truck;
+        }
+
+        foreach (var (number, trailer) in wear.Trailers)
+        {
+            if (_coupled.TryGetValue(number, out var entry))
+            {
+                entry.Wear ??= new DriveInfoWear<DriveTrailerWear>();
+                entry.Wear.Start = entry.Wear.Start is null || time - entry.Time <= WearSettleSeconds ? trailer : entry.Wear.Start;
+                entry.Wear.End = trailer;
+            }
+        }
     }
 
     private void NoteCargo(

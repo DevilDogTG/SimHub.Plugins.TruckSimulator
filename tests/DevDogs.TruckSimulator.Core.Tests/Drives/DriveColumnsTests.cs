@@ -26,10 +26,18 @@ public class DriveColumnsTests
         + "trailer3_attached,trailer3_id,trailer3_heading,trailer3_pitch,trailer3_roll,trailer3_x,trailer3_y,trailer3_z,"
         + "trailer3_susp,trailer3_on_ground,trailer3_wheel_vel,trailer3_wheel_steer,trailer3_lift,trailer3_surface";
 
+    private const string Dev4Columns = "wipers,game_time_min";
+
     [Fact]
     public void Header_FormatVersion1_IsTheLoggersColumnsThenTheNewOnes()
     {
-        DriveColumns.Header.Should().Be(LoggerColumns + "," + NewColumns);
+        DriveColumns.Header.Should().Be(LoggerColumns + "," + NewColumns + "," + Dev4Columns);
+    }
+
+    [Fact]
+    public void FirstCount_ColumnsOfTheFirstDrives_AreAllBeforeTheOnesAddedLater()
+    {
+        string.Join(",", DriveColumns.All.Take(DriveColumns.FirstCount).Select(column => column.Name)).Should().Be(LoggerColumns + "," + NewColumns);
     }
 
     [Fact]

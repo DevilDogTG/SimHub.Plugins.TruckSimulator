@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
-using System.Text;
+using DevDogs.TruckSimulator.Core.GameFiles;
 
 namespace DevDogs.TruckSimulator.Core.Jobs;
 
@@ -54,6 +53,8 @@ public sealed record SaveJob(
 /// </summary>
 public static class SaveJobFile
 {
+    private const int LargestSave = 256 * 1024 * 1024;
+
     /// <summary>The fixed key of the game's save encryption.</summary>
     private static readonly byte[] Key =
     [
@@ -70,17 +71,8 @@ public static class SaveJobFile
     /// <exception cref="IOException">The file cannot be read.</exception>
     public static SaveJob? Read(string path)
     {
-        byte[] data;
-
         // The game may be writing the next save: read shared; a half-written file fails to decrypt (tried again later).
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-        using (var memory = new MemoryStream())
-        {
-            stream.CopyTo(memory);
-            data = memory.ToArray();
-        }
-
-        return Read(data);
+        return Read(SharedFile.ReadAllBytes(path));
     }
 
     /// <inheritdoc cref="Read(string)"/>
@@ -90,7 +82,8 @@ public static class SaveJobFile
         var plain = Decrypt(save ?? throw new ArgumentNullException(nameof(save)));
         if (StartsWith(plain, "BSII"))
         {
-            return new BsiiReader(plain).PlayerJob();
+            var reader = new BsiiReader(plain);
+            return PlayerJob(reader) is { } job ? Job(reader, job.Fields) : null;
         }
 
         return StartsWith(plain, "SiiNunit")
@@ -146,7 +139,14 @@ public static class SaveJobFile
         var iv = new byte[16];
         Buffer.BlockCopy(data, 36, iv, 0, 16);
         var size = BitConverter.ToInt32(data, 52);
-        byte[] inflated;
+        if (size is < 0 or > LargestSave)
+        {
+            throw new InvalidDataException($"The save says it inflates to {size} bytes.");
+        }
+
+        // Straight into its own size: a save is some 7 MB, and SimHub is a 32-bit process.
+        var inflated = new byte[size];
+        var length = 0;
         try
         {
             using var aes = Aes.Create();
@@ -159,18 +159,21 @@ public static class SaveJobFile
 
             // zlib: a 2-byte header, then deflate (the trailing Adler-32 is not checked).
             using var deflate = new DeflateStream(new MemoryStream(zlib, 2, zlib.Length - 2), CompressionMode.Decompress);
-            using var output = new MemoryStream(size > 0 ? size : 0);
-            deflate.CopyTo(output);
-            inflated = output.ToArray();
+            for (var read = -1; read != 0 && length < size; length += read)
+            {
+                read = deflate.Read(inflated, length, size - length);
+            }
+
+            length += deflate.ReadByte() >= 0 ? 1 : 0;
         }
         catch (CryptographicException ex)
         {
             throw new InvalidDataException("The save does not decrypt (still being written?).", ex);
         }
 
-        return inflated.Length == size
+        return length == size
             ? inflated
-            : throw new InvalidDataException($"The save inflates to {inflated.Length} bytes, not {size}.");
+            : throw new InvalidDataException($"The save inflates to {(length < size ? length + " bytes" : "more")}, not {size}.");
     }
 
     /// <summary>
@@ -181,10 +184,16 @@ public static class SaveJobFile
     internal static IReadOnlyList<(string Name, uint Type)> PlayerJobFields(byte[] save)
     {
         var plain = Decrypt(save);
-        return StartsWith(plain, "BSII") ? new BsiiReader(plain).PlayerJobFields() : [];
+        return StartsWith(plain, "BSII") && PlayerJob(new BsiiReader(plain)) is { } job ? job.Fields : [];
     }
 
-    private static bool StartsWith(
+    /// <summary>
+    /// Whether a file begins with these letters.
+    /// </summary>
+    /// <param name="data">The file's bytes.</param>
+    /// <param name="magic">The letters.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    internal static bool StartsWith(
         byte[] data,
         string magic)
     {
@@ -205,325 +214,76 @@ public static class SaveJobFile
     }
 
     /// <summary>
-    /// Binary SII: structure definitions (block type 0) and units (block type = a structure's id). Every value is
-    /// read past by its type until the <c>player_job</c> unit.
+    /// Reads up to the first value of the <c>player_job</c> unit.
     /// </summary>
-    private sealed class BsiiReader(byte[] data)
+    /// <param name="save">The save.</param>
+    /// <returns>Its structure, or <see langword="null"/> when the save has no such unit.</returns>
+    private static BsiiStructure? PlayerJob(BsiiReader save)
     {
-        private const string PlayerJobStructure = "player_job";
-
-        private readonly Dictionary<uint, (string Name, List<(string Name, uint Type)> Fields)> _structures = [];
-        private int _p;
-
-        /// <summary>The save's <c>player_job</c> unit, or <see langword="null"/> when it has none.</summary>
-        public SaveJob? PlayerJob() => Walk() is { } fields ? Job(fields) : null;
-
-        /// <summary>The <c>player_job</c> structure's fields, or none.</summary>
-        public IReadOnlyList<(string Name, uint Type)> PlayerJobFields() => Walk() ?? [];
-
-        /// <summary>
-        /// Walks the blocks to the <c>player_job</c> unit and stops at its first value.
-        /// </summary>
-        /// <returns>Its structure's fields, or <see langword="null"/> when the save has no such unit.</returns>
-        private List<(string Name, uint Type)>? Walk()
+        while (save.Next() is { } structure)
         {
-            _p = 8; // "BSII", version
-            while (_p < data.Length)
+            save.SkipId();
+            if (structure.Name == "player_job")
             {
-                var block = U32();
-                if (block == 0)
-                {
-                    if (U8() == 0)
-                    {
-                        continue; // the end of the definitions' list
-                    }
-
-                    var id = U32();
-                    var name = Str();
-                    var fields = new List<(string, uint)>();
-                    while (true)
-                    {
-                        var type = U32();
-                        if (type == 0)
-                        {
-                            break;
-                        }
-
-                        var fieldName = Str();
-                        if (type == 0x37)
-                        {
-                            // ordinal: its string table
-                            var n = U32();
-                            for (var i = 0; i < n; i++)
-                            {
-                                U32();
-                                Str();
-                            }
-                        }
-
-                        fields.Add((fieldName, type));
-                    }
-
-                    _structures[id] = (name, fields);
-                    continue;
-                }
-
-                if (!_structures.TryGetValue(block, out var structure))
-                {
-                    throw new InvalidDataException($"BSII unit of unknown structure {block} at {_p - 4}.");
-                }
-
-                Id();
-                if (structure.Name == PlayerJobStructure)
-                {
-                    return structure.Fields;
-                }
-
-                foreach (var (_, type) in structure.Fields)
-                {
-                    Skip(type);
-                }
+                return structure;
             }
 
-            return null;
+            save.SkipValues(structure);
         }
 
-        /// <summary>A <c>player_job</c> unit's values that tell the job and where it starts and goes.</summary>
-        private SaveJob Job(List<(string Name, uint Type)> fields)
+        return null;
+    }
+
+    /// <summary>A <c>player_job</c> unit's values that tell the job and where it starts and goes.</summary>
+    private static SaveJob Job(
+        BsiiReader save,
+        IReadOnlyList<(string Name, uint Type)> fields)
+    {
+        string special = "", cargo = "", company = "", sourceCompany = "";
+        long km = 0;
+        (double X, double Z)? target = null;
+        (double X, double Z)? source = null;
+        foreach (var (name, type) in fields)
         {
-            string special = "", cargo = "", company = "", sourceCompany = "";
-            long km = 0;
-            (double X, double Z)? target = null;
-            (double X, double Z)? source = null;
-            foreach (var (name, type) in fields)
+            switch (name)
             {
-                switch (name)
-                {
-                    case "special" when IsId(type):
-                        special = Id();
-                        break;
-                    case "cargo" when IsId(type):
-                        cargo = Id();
-                        break;
-                    case "target_company" when IsId(type):
-                        company = Id();
-                        break;
-                    case "source_company" when IsId(type):
-                        sourceCompany = Id();
-                        break;
-                    case "planned_distance_km":
-                        km = Number(type);
-                        break;
-                    case "target_placement" when type == 0x19:
-                        target = Position(Placement());
-                        break;
-                    case "source_placement" when type == 0x19:
-                        source = Position(Placement());
-                        break;
-                    default:
-                        Skip(type);
-                        break;
-                }
+                case "special" when BsiiReader.IsId(type):
+                    special = save.Id();
+                    break;
+                case "cargo" when BsiiReader.IsId(type):
+                    cargo = save.Id();
+                    break;
+                case "target_company" when BsiiReader.IsId(type):
+                    company = save.Id();
+                    break;
+                case "source_company" when BsiiReader.IsId(type):
+                    sourceCompany = save.Id();
+                    break;
+                case "planned_distance_km":
+                    km = save.Number(type);
+                    break;
+                case "target_placement" when type == 0x19:
+                    target = Position(save.Placement());
+                    break;
+                case "source_placement" when type == 0x19:
+                    source = Position(save.Placement());
+                    break;
+                default:
+                    save.Skip(type);
+                    break;
             }
-
-            const string prefix = "cargo.";
-            return new SaveJob(
-                special.Length > 0 && special != "null",
-                cargo.StartsWith(prefix, StringComparison.Ordinal) ? cargo.Substring(prefix.Length) : cargo,
-                (int)km,
-                company,
-                target?.X,
-                target?.Z,
-                source?.X,
-                source?.Z,
-                sourceCompany);
         }
 
-        private float[] Placement()
-        {
-            var placement = new float[8];
-            for (var i = 0; i < 8; i++)
-            {
-                placement[i] = F32();
-            }
-
-            return placement;
-        }
-
-        private static bool IsId(uint type) => type is 0x39 or 0x3B or 0x3D;
-
-        private static bool IsScalar(uint type) => type is 0x01 or 0x03 or 0x05 or 0x07 or 0x09 or 0x11 or 0x17 or 0x19
-            or 0x25 or 0x27 or 0x29 or 0x2B or 0x2F or 0x31 or 0x33 or 0x35 or 0x37 or 0x39 or 0x3B or 0x3D;
-
-        private static string Token(ulong v)
-        {
-            const string chars = "0123456789abcdefghijklmnopqrstuvwxyz_";
-            var s = new StringBuilder();
-            while (v != 0)
-            {
-                var r = (int)(v % 38);
-                if (r != 0)
-                {
-                    s.Append(chars[r - 1]);
-                }
-
-                v /= 38;
-            }
-
-            return s.ToString();
-        }
-
-        private long Number(uint type) => type switch
-        {
-            0x25 => I32(),
-            0x27 or 0x2F or 0x37 => U32(),
-            0x29 => (short)U16(),
-            0x2B => U16(),
-            0x31 or 0x33 => (long)U64(),
-            0x35 => U8(),
-            _ => SkipAndZero(type),
-        };
-
-        private long SkipAndZero(uint type)
-        {
-            Skip(type);
-            return 0;
-        }
-
-        private void Skip(uint type)
-        {
-            switch (type)
-            {
-                case 0x01:
-                    Advance((int)U32()); // string
-                    return;
-                case 0x03:
-                    Advance(8); // token
-                    return;
-                case 0x05:
-                    Advance(4); // float
-                    return;
-                case 0x07:
-                    Advance(8); // float x2
-                    return;
-                case 0x09:
-                case 0x11:
-                    Advance(12); // float x3, int x3
-                    return;
-                case 0x17:
-                    Advance(16); // float x4
-                    return;
-                case 0x19:
-                    Advance(32); // float x8 (placement)
-                    return;
-                case 0x25:
-                case 0x27:
-                case 0x2F:
-                case 0x37:
-                    Advance(4);
-                    return;
-                case 0x29:
-                case 0x2B:
-                    Advance(2);
-                    return;
-                case 0x31:
-                case 0x33:
-                    Advance(8);
-                    return;
-                case 0x35:
-                    Advance(1);
-                    return;
-                case 0x39:
-                case 0x3B:
-                case 0x3D:
-                    Id(); // unit ids
-                    return;
-            }
-
-            // arrays: the scalar type + 1
-            if (type % 2 == 0 && IsScalar(type - 1))
-            {
-                var n = U32();
-                for (var i = 0; i < n; i++)
-                {
-                    Skip(type - 1);
-                }
-
-                return;
-            }
-
-            throw new InvalidDataException($"BSII value type 0x{type:x} at {_p} is not known.");
-        }
-
-        /// <summary>A unit id: <c>_nameless.&lt;hex&gt;</c>, or its tokens joined by dots.</summary>
-        private string Id()
-        {
-            var n = U8();
-            if (n == 0xFF)
-            {
-                return "_nameless." + U64().ToString("x", CultureInfo.InvariantCulture);
-            }
-
-            var parts = new string[n];
-            for (var i = 0; i < n; i++)
-            {
-                parts[i] = Token(U64());
-            }
-
-            return string.Join(".", parts);
-        }
-
-        private void Advance(int n)
-        {
-            if (n < 0 || _p + n > data.Length)
-            {
-                throw new InvalidDataException("The BSII save is cut short.");
-            }
-
-            _p += n;
-        }
-
-        private float F32()
-        {
-            Advance(4);
-            return BitConverter.ToSingle(data, _p - 4);
-        }
-
-        private byte U8()
-        {
-            Advance(1);
-            return data[_p - 1];
-        }
-
-        private ushort U16()
-        {
-            Advance(2);
-            return BitConverter.ToUInt16(data, _p - 2);
-        }
-
-        private int I32()
-        {
-            Advance(4);
-            return BitConverter.ToInt32(data, _p - 4);
-        }
-
-        private uint U32()
-        {
-            Advance(4);
-            return BitConverter.ToUInt32(data, _p - 4);
-        }
-
-        private ulong U64()
-        {
-            Advance(8);
-            return BitConverter.ToUInt64(data, _p - 8);
-        }
-
-        private string Str()
-        {
-            var n = (int)U32();
-            Advance(n);
-            return Encoding.UTF8.GetString(data, _p - n, n);
-        }
+        const string prefix = "cargo.";
+        return new SaveJob(
+            special.Length > 0 && special != "null",
+            cargo.StartsWith(prefix, StringComparison.Ordinal) ? cargo.Substring(prefix.Length) : cargo,
+            (int)km,
+            company,
+            target?.X,
+            target?.Z,
+            source?.X,
+            source?.Z,
+            sourceCompany);
     }
 }

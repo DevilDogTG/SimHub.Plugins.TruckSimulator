@@ -45,6 +45,9 @@ public sealed class DriveRow
     /// <summary>Gets or sets the job's cargo; the same object as long as nothing changed.</summary>
     public DriveCargo? Cargo { get; set; }
 
+    /// <summary>Gets or sets the wear of truck and trailers; the same object until it is read again, <see langword="null"/> when not known.</summary>
+    public DriveWear? Wear { get; set; }
+
     /// <summary>Gets or sets the substances' names by index, for the surface columns; <see langword="null"/> when not known.</summary>
     public IReadOnlyList<string>? Substances { get; set; }
 
@@ -79,6 +82,7 @@ public sealed class DriveRow
         Truck = null;
         Trailers = [];
         Cargo = null;
+        Wear = null;
         Substances = null;
         GameTimestamp = 0;
         AfterPause = false;

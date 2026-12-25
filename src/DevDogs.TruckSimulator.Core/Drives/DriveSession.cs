@@ -58,6 +58,7 @@ public sealed class DriveSession(DriveOptions options)
             _error = null;
         }
 
+        var parts = new DriveTruckParts();
         if (_drive is { } drive)
         {
             if (row.AfterPause)
@@ -68,12 +69,13 @@ public sealed class DriveSession(DriveOptions options)
             if ((EndedBy(drive, row, truck) ?? _setupChange) is { } reason)
             {
                 End(reason, row.Clock);
+                parts = PartsAfter(drive, row, truck, reason);
             }
         }
 
         if (_drive is null)
         {
-            _drive = new DriveWriter(options, row, truck);
+            _drive = new DriveWriter(options, row, truck) { Parts = parts };
             _partsChangedAt = double.NaN;
             _setupFailed = false;
             StartWithSetup(_drive, row.Clock);
@@ -84,6 +86,22 @@ public sealed class DriveSession(DriveOptions options)
         }
 
         Guard(row.Clock, () => _drive.Add(row));
+    }
+
+    /// <summary>
+    /// Marks a moment in the drive for the player. Without a drive there is nothing to mark.
+    /// </summary>
+    /// <param name="clock">The time of it on the rows' clock.</param>
+    public void Mark(double clock)
+    {
+        if (_drive is { } drive)
+        {
+            Guard(clock, () => drive.Mark(clock));
+        }
+        else
+        {
+            options.Log("drive history: no drive to mark a moment in");
+        }
     }
 
     /// <summary>
@@ -208,6 +226,7 @@ public sealed class DriveSession(DriveOptions options)
             Metres = drive.Stats.Metres,
             Rows = drive.Rows,
             Dropped = drive.Dropped,
+            Marks = drive.Marks,
             InfoPath = drive.InfoPath,
         };
     }
@@ -239,7 +258,8 @@ public sealed class DriveSession(DriveOptions options)
                 drive.Profile = profile.Folder is null && drive.Profile?.Folder is { } folder ? profile with { Folder = folder } : profile;
                 if (isNews && drive.InfoPath is null)
                 {
-                    // Now it is known whose options and mods these are.
+                    // Now it is known whose options, mods and saves these are.
+                    drive.Parts = new DriveTruckParts();
                     StartWithSetup(drive, row.Clock);
                 }
             }
@@ -259,9 +279,12 @@ public sealed class DriveSession(DriveOptions options)
             return null;
         }
 
-        if (!drive.Truck.IsComplete || drive.Truck.SameParts(truck))
+        // Ten trucks of one model can have the same wheels and gears, but not the same plate.
+        var isSameTruck = DriveTruckParts.SamePlate(drive.LicensePlate, truck.LicensePlate) != false;
+        if (isSameTruck && (!drive.Truck.IsComplete || drive.Truck.SameParts(truck)))
         {
             drive.Truck = truck;
+            drive.LicensePlate = truck.LicensePlate.Length > 0 ? truck.LicensePlate : drive.LicensePlate;
             _partsChangedAt = double.NaN;
             return null;
         }
@@ -276,13 +299,37 @@ public sealed class DriveSession(DriveOptions options)
         return row.AfterPause || row.Clock - _partsChangedAt >= PartsSettleSeconds ? DriveEnds.TruckChanged : null;
     }
 
+    // What is known of the truck's parts when a drive starts where another one ended.
+    private static DriveTruckParts PartsAfter(
+        DriveWriter before,
+        DriveRow row,
+        DriveTruck truck,
+        string reason)
+    {
+        if (reason is DriveEnds.ProfileChanged or DriveEnds.GameClosed
+            || !string.Equals(truck.Id, before.Truck.Id, StringComparison.Ordinal)
+            || DriveTruckParts.SamePlate(before.LicensePlate, truck.LicensePlate) == false)
+        {
+            return new DriveTruckParts(); // another truck
+        }
+
+        return before.Truck.SameParts(truck)
+            ? DriveTruckParts.Continued(before.Parts, row.Utc, row.AfterPause)
+            : DriveTruckParts.Changed();
+    }
+
     private void StartWithSetup(
         DriveWriter drive,
         double clock)
     {
         _setupReadAt = clock;
         _setupChange = null;
-        drive.Setup = SetupNow(drive) ?? drive.Setup;
+        if (SetupNow(drive) is { } now)
+        {
+            drive.Setup = now;
+            drive.LookAtSave(now.SavedTruck);
+            drive.Parts.TakeNewest();
+        }
     }
 
     private void LookAtSetup(
@@ -304,20 +351,31 @@ public sealed class DriveSession(DriveOptions options)
             return;
         }
 
+        drive.LookAtSave(now.SavedTruck);
         _setupChange = drive.Setup.EndedBy(now);
         if (_setupChange is null)
         {
             drive.Setup = drive.Setup.With(now);
+
+            // An engine changed in the workshop: the telemetry does not show it, the next save does.
+            _setupChange = drive.Parts.Others is null ? null : DriveEnds.TruckChanged;
         }
     }
 
-    // The game may write its options only as it closes. When they changed is not known then, but that they did is.
+    // The game may write its options only as it closes, and saves then too. When something changed is not known then, but that
+    // it did is.
     private IReadOnlyDictionary<string, string>? ChangedAtTheEnd(
         DriveWriter drive,
-        string reason) =>
-        drive.InfoPath is null || reason is DriveEnds.OptionsChanged or DriveEnds.ModsChanged || SetupNow(drive) is not { } now
-            ? null
-            : drive.Setup.ChangedOptions(now);
+        string reason)
+    {
+        if (drive.InfoPath is null || reason is DriveEnds.OptionsChanged or DriveEnds.ModsChanged || SetupNow(drive) is not { } now)
+        {
+            return null;
+        }
+
+        drive.LookAtSave(now.SavedTruck);
+        return drive.Setup.ChangedOptions(now);
+    }
 
     // Twice, because a file that changed counts from the second look on.
     private DriveSetup? SetupNow(DriveWriter drive)

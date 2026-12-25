@@ -84,6 +84,13 @@ public static class DriveText
     public static string Count(int count) => count == 1 ? "1 drive" : count.ToString(CultureInfo.InvariantCulture) + " drives";
 
     /// <summary>
+    /// A number of marked moments.
+    /// </summary>
+    /// <param name="count">The number.</param>
+    /// <returns><c>1 mark</c>, <c>12 marks</c>.</returns>
+    public static string Marks(int count) => count == 1 ? "1 mark" : count.ToString(CultureInfo.InvariantCulture) + " marks";
+
+    /// <summary>
     /// The status line of the History tab.
     /// </summary>
     /// <param name="status">The recorder's state.</param>
@@ -102,7 +109,8 @@ public static class DriveText
 
         var drive = $"{status.Game}, {status.Profile ?? "unknown profile"}, {status.Truck}: "
             + $"{Clock(status.DrivingSeconds)}, {Distance(status.Metres / 1000)}, "
-            + $"{status.Rows.ToString(CultureInfo.InvariantCulture)} rows, {status.Dropped.ToString(CultureInfo.InvariantCulture)} dropped";
+            + $"{status.Rows.ToString(CultureInfo.InvariantCulture)} rows, {status.Dropped.ToString(CultureInfo.InvariantCulture)} dropped"
+            + (status.Marks > 0 ? ", " + Marks(status.Marks) : "");
         return (status.Stage, status.Paused) switch
         {
             (DriveStage.Starting, _) => $"Started {drive}. Kept from the first minute of driving on.",

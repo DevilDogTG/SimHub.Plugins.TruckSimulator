@@ -74,6 +74,7 @@ public static class DriveList
             Date(drive),
             Load(drive.Info),
             Mods(drive.Info),
+            Parts(drive.Info),
             drive.Info.Note ?? "");
         return words.All(word => text.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
     }
@@ -106,6 +107,39 @@ public static class DriveList
         var text = string.Join(", ", trailers.Concat(cargo));
         return text.Length > 0 ? text : "No trailer";
     }
+
+    /// <summary>
+    /// The parts of a drive's truck, by the names of their files.
+    /// </summary>
+    /// <param name="details">What its information file says.</param>
+    /// <returns>For example <c>engine d13k540, gearbox at2612f_r, chassis 6x4, cab l2h2</c>, and how sure it is when it is not.</returns>
+    public static string Parts(DriveDetails details)
+    {
+        if (details.Truck?.Parts is not { } parts)
+        {
+            return "Not known";
+        }
+
+        var text = Parts(parts);
+        if (parts.Certainty != DriveInfoParts.Sure)
+        {
+            text += parts.PlateMatches == false
+                ? " (likely: the save has another licence plate)"
+                : " (likely: from a save made before or after the drive)";
+        }
+
+        return details.Truck.PartsAtEnd is { } later
+            ? $"{text}. Changed during or after the drive to: {Parts(later)}"
+            : text;
+    }
+
+    /// <summary>
+    /// The moments marked in a drive.
+    /// </summary>
+    /// <param name="details">What its information file says.</param>
+    /// <returns>The first ten in the drive's own time, for example <c>0:42, 1:05:09</c>; empty without any.</returns>
+    public static string Marks(DriveDetails details) =>
+        string.Join(", ", details.Marks.Take(10).Select(DriveText.Clock)) + (details.Marks.Count > 10 ? ", ..." : "");
 
     /// <summary>
     /// The mods of a drive with their versions.
@@ -176,6 +210,12 @@ public static class DriveList
         DriveEntry drive,
         string? running) =>
         !drive.Info.Complete || string.Equals(drive.InfoPath, running, StringComparison.OrdinalIgnoreCase);
+
+    private static string Parts(DriveInfoParts parts) => string.Join(
+        ", ",
+        new[] { ("engine", parts.Engine), ("gearbox", parts.Transmission), ("chassis", parts.Chassis), ("cab", parts.Cab) }
+            .Where(part => !string.IsNullOrEmpty(part.Item2))
+            .Select(part => part.Item1 + " " + part.Item2!.Substring(part.Item2.LastIndexOf('/') + 1).Replace(".sii", ""))); // not null: filtered above
 
     private static string Mod(DriveInfoMod mod)
     {

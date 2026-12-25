@@ -15,7 +15,7 @@ public sealed record DriveOptions
     public Func<string> Root { get; init; } = () => "";
 
     /// <summary>
-    /// Gets what reads the mods, options and version the game runs with now. Called again and again, off SimHub's thread; the
+    /// Gets what reads the mods, options, version and newest save of the game now. Called again and again, off SimHub's thread; the
     /// last argument says that the game was paused or loading, so its log may name other mods.
     /// </summary>
     public Func<TruckGame, DriveProfile?, bool, DriveSetup> Setup { get; init; } = (_, _, _) => DriveSetup.Unknown;
@@ -104,6 +104,9 @@ public sealed record DriveStatus(DriveStage Stage)
 
     /// <summary>Gets the rows lost because the disk was too slow.</summary>
     public long Dropped { get; init; }
+
+    /// <summary>Gets how many moments the player marked.</summary>
+    public int Marks { get; init; }
 
     /// <summary>Gets the information file of the drive being recorded; <see langword="null"/> before it exists.</summary>
     public string? InfoPath { get; init; }

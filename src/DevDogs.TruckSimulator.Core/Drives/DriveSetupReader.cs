@@ -12,17 +12,19 @@ using DevDogs.TruckSimulator.Core.Jobs;
 namespace DevDogs.TruckSimulator.Core.Drives;
 
 /// <summary>
-/// Reads what a drive runs with from <c>game.log.txt</c>, the profile's <c>profile.sii</c> and the <c>config.cfg</c> and
-/// <c>config_local.cfg</c> files, again and again while it drives: a file is only read when it changed. Reads the disk, so
-/// never on SimHub's thread; used by one thread at a time.
+/// Reads what a drive runs with from <c>game.log.txt</c>, the profile's <c>profile.sii</c> and newest save, and the
+/// <c>config.cfg</c> and <c>config_local.cfg</c> files, again and again while it drives: a file is only read when it changed.
+/// Reads the disk, so never on SimHub's thread; used by one thread at a time.
 /// </summary>
-public sealed class DriveSetupReader
+/// <param name="log">Receives a line for SimHub's log.</param>
+public sealed class DriveSetupReader(Action<string>? log = null)
 {
     private static readonly Regex ModCount = new(
         @"^\s*active_mods\s*:\s*(?<count>\d+)",
         RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     private readonly Dictionary<string, WatchedFile> _files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly DriveSaveReader _save = new(log ?? (_ => { }));
     private string? _logRead;
     private IReadOnlyList<DriveInfoMod> _logged = [];
     private string? _gameVersion;
@@ -33,7 +35,10 @@ public sealed class DriveSetupReader
     /// </summary>
     /// <param name="folders">Where the game keeps its files; <see langword="null"/> when not known.</param>
     /// <param name="profileFolder">The loaded profile's folder; <see langword="null"/> when not known.</param>
-    /// <param name="logToo">Whether to read the log again: it lists the mods each time a profile loads.</param>
+    /// <param name="logToo">
+    /// Whether the game was paused or loading: the log is read again, which lists the mods each time a profile loads, and a
+    /// new save is looked for at once.
+    /// </param>
     /// <returns>What it runs with. A file that changed since the last call counts from the next call on, once it stays the same.</returns>
     public DriveSetup Read(
         GameFolders? folders,
@@ -52,7 +57,10 @@ public sealed class DriveSetupReader
             DriveSurroundings.Mods(active, _logged),
             DriveSurroundings.OptionNames.ToDictionary(
                 name => name,
-                name => configs.Select(config => Value(config, name)).FirstOrDefault(value => value is not null)));
+                name => configs.Select(config => Value(config, name)).FirstOrDefault(value => value is not null)))
+        {
+            SavedTruck = _save.Read(profileFolder, logToo),
+        };
     }
 
     // The profile's own options first; a few (g_abs) are only in the game's own file, which every profile shares.

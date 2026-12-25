@@ -18,6 +18,9 @@ public sealed record DriveSetup(
     IReadOnlyList<DriveInfoMod>? Mods,
     IReadOnlyDictionary<string, string?> Options)
 {
+    /// <summary>Gets the truck in the profile's newest save, or <see langword="null"/>; <see cref="DriveTruckParts"/> says whether it is the drive's.</summary>
+    public DriveSavedTruck? SavedTruck { get; init; }
+
     /// <summary>Gets a setup of which nothing is known.</summary>
     public static DriveSetup Unknown { get; } = new(null, null, new Dictionary<string, string?>());
 

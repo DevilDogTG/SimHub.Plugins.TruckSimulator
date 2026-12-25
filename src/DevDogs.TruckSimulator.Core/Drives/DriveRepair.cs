@@ -170,7 +170,7 @@ public static class DriveRepair
                 return (rows, data.Length);
             }
 
-            length = Copy(data, whole, temp, withHeader: rows.HeaderMissing);
+            length = Copy(data, whole, temp, rows.MissingHeader);
         }
 
         // Damaged in the middle: a new file of the whole parts. The damaged one is kept, the first time it happens: it has the most.
@@ -209,12 +209,12 @@ public static class DriveRepair
         FileStream data,
         List<(long Start, long End)> parts,
         string path,
-        bool withHeader)
+        string? missingHeader)
     {
         using var copy = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-        if (withHeader)
+        if (missingHeader is not null)
         {
-            var header = Encoding.UTF8.GetBytes(DriveColumns.Header + "\n");
+            var header = Encoding.UTF8.GetBytes(missingHeader + "\n");
             DriveBlocks.Write(copy, header, header.Length);
         }
 
@@ -271,8 +271,8 @@ public static class DriveRepair
         /// <summary>Gets the last row's time.</summary>
         public double LastTime { get; private set; }
 
-        /// <summary>Gets a value indicating whether the block with the columns' names is lost, and the rows are of today's columns.</summary>
-        public bool HeaderMissing { get; private set; }
+        /// <summary>Gets the first line when the block with it is lost, and the rows are of today's columns or the first ones of them.</summary>
+        public string? MissingHeader { get; private set; }
 
         /// <summary>Gets a value indicating whether nobody can tell the columns: the names are lost, or it is another table.</summary>
         public bool IsForeign { get; private set; }
@@ -302,8 +302,10 @@ public static class DriveRepair
                 if (_places is null)
                 {
                     var named = cells[0] == DriveColumns.Time.Name;
-                    HeaderMissing = !named && cells.Count == DriveColumns.All.Count;
-                    IsForeign = !named && !HeaderMissing;
+                    MissingHeader = !named && cells.Count >= DriveColumns.FirstCount && cells.Count <= DriveColumns.All.Count
+                        ? string.Join(",", DriveColumns.All.Take(cells.Count).Select(column => column.Name))
+                        : null;
+                    IsForeign = !named && MissingHeader is null;
                     _places = Wanted.ToDictionary(column => column, column => named ? cells.IndexOf(column.Name) : column.Index);
                     if (named)
                     {

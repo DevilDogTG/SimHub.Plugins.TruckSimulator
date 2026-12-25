@@ -95,14 +95,22 @@ public static class DriveBlocks
             return null;
         }
 
+        // The bits that say where the compressed data ends are in no checksum. With one of them wrong other readers go on into
+        // the trailer. Nothing can go on with these bytes: they are no block of deflate, and in a block they give more data.
+        var crc = Number(body, body.Length - TrailerLength);
+        for (var i = body.Length - TrailerLength; i < body.Length; i++)
+        {
+            body[i] = 0xFF;
+        }
+
         try
         {
             var data = new byte[length];
-            using var compressed = new MemoryStream(body, 0, body.Length - TrailerLength);
+            using var compressed = new MemoryStream(body);
             using var deflate = new DeflateStream(compressed, CompressionMode.Decompress);
             return TryRead(deflate, data, data.Length)
-                && Crc(data, data.Length) == Number(body, body.Length - TrailerLength)
-                && deflate.ReadByte() < 0 // other readers go on to the data's own end
+                && Crc(data, data.Length) == crc
+                && deflate.ReadByte() < 0 // the data ends here for other readers too
                     ? data
                     : null;
         }

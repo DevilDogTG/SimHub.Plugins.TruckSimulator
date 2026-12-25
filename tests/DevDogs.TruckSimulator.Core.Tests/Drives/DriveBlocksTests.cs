@@ -53,6 +53,31 @@ public class DriveBlocksTests
         DriveBlocks.Read(file).Should().BeNull();
     }
 
+    [Fact]
+    public void Read_AnyOneBitFlipped_TakesOnlyWhatOtherReadersReadToTheEnd()
+    {
+        // The bits that say where the compressed data ends are in no checksum: with one wrong, the data is right, and another
+        // reader still goes on into the checksum and stops there. Bits that only fill the last byte are of no use to anybody.
+        byte[] all = [.. First, .. Second];
+        var file = TwoBlocks().ToArray();
+        DriveBlocks.Read(new MemoryStream(file)).Should().Equal(First);
+        var length = (int)BitConverter.ToUInt32(file, 16);
+        var wrong = new List<int>();
+
+        for (var bit = 0; bit < length * 8; bit++)
+        {
+            file[bit / 8] ^= (byte)(1 << (bit % 8));
+            if (DriveBlocks.Read(new MemoryStream(file)) is { } data && !(data.SequenceEqual(First) && IsReadAs(file, all)))
+            {
+                wrong.Add(bit);
+            }
+
+            file[bit / 8] ^= (byte)(1 << (bit % 8));
+        }
+
+        wrong.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(8)]
     [InlineData(12)]
@@ -119,6 +144,23 @@ public class DriveBlocksTests
         DriveBlocks.Write(file, First, 0);
 
         file.Length.Should().Be(0);
+    }
+
+    private static bool IsReadAs(
+        byte[] file,
+        byte[] expected)
+    {
+        try
+        {
+            using var gzip = new GZipStream(new MemoryStream(file), CompressionMode.Decompress);
+            using var all = new MemoryStream();
+            gzip.CopyTo(all);
+            return all.ToArray().SequenceEqual(expected);
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 
     private static MemoryStream TwoBlocks()

@@ -18,7 +18,7 @@ public static class DriveEnds
     /// <summary>Another game profile was loaded.</summary>
     public const string ProfileChanged = "profile-changed";
 
-    /// <summary>Another truck, or the same one with other wheels, gearbox, axle or engine.</summary>
+    /// <summary>Another truck, or the same one with other wheels, gearbox, axle, engine, cab, chassis or tyres.</summary>
     public const string TruckChanged = "truck-changed";
 
     /// <summary>A game option in <see cref="DriveSurroundings.OptionNames"/> has another value.</summary>
@@ -150,6 +150,10 @@ public sealed class DriveDetails
     [JsonProperty("jumps")]
     public List<double> Jumps { get; set; } = [];
 
+    /// <summary>Gets or sets the moments the player marked, in the data file's clock.</summary>
+    [JsonProperty("marks")]
+    public List<double> Marks { get; set; } = [];
+
     /// <summary>Gets or sets the player's note.</summary>
     [JsonProperty("note")]
     public string? Note { get; set; }
@@ -217,6 +221,120 @@ public sealed class DriveInfoTruck
     /// <summary>Gets or sets the engine's top speed, rpm.</summary>
     [JsonProperty("rpmMax")]
     public double? RpmMax { get; set; }
+
+    /// <summary>Gets or sets the parts, from one of the game's saves; <see langword="null"/> when no save is known to be of this truck.</summary>
+    [JsonProperty("parts")]
+    public DriveInfoParts? Parts { get; set; }
+
+    /// <summary>
+    /// Gets or sets the parts a later save has, when they are others: they were changed after <see cref="Parts"/> was saved and
+    /// before this one, so some of the rows may have run with them. <see langword="null"/> when there are none.
+    /// </summary>
+    [JsonProperty("partsAtEnd")]
+    public DriveInfoParts? PartsAtEnd { get; set; }
+
+    /// <summary>Gets or sets the wear; <see langword="null"/> when SimHub does not give it.</summary>
+    [JsonProperty("wear")]
+    public DriveInfoWear<DriveTruckWear>? Wear { get; set; }
+}
+
+/// <summary>
+/// A truck's parts in a drive's information file, each as the path of its definition in the game's files.
+/// </summary>
+public sealed class DriveInfoParts
+{
+    /// <summary>What <see cref="Certainty"/> says when the save was written while this truck drove this drive.</summary>
+    public const string Sure = "sure";
+
+    /// <summary>What <see cref="Certainty"/> says when the save is of the same truck, but not of the drive itself.</summary>
+    public const string Likely = "likely";
+
+    /// <summary>Gets or sets the chassis.</summary>
+    [JsonProperty("chassis")]
+    public string? Chassis { get; set; }
+
+    /// <summary>Gets or sets the cab.</summary>
+    [JsonProperty("cab")]
+    public string? Cab { get; set; }
+
+    /// <summary>Gets or sets the engine.</summary>
+    [JsonProperty("engine")]
+    public string? Engine { get; set; }
+
+    /// <summary>Gets or sets the gearbox.</summary>
+    [JsonProperty("transmission")]
+    public string? Transmission { get; set; }
+
+    /// <summary>Gets or sets the tyres, the front ones first.</summary>
+    [JsonProperty("tyres")]
+    public List<DriveInfoTyre> Tyres { get; set; } = [];
+
+    /// <summary>Gets or sets how sure it is that the drive ran with them, <see cref="Sure"/> or <see cref="Likely"/>.</summary>
+    [JsonProperty("certainty")]
+    public string? Certainty { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the save's licence plate is the one the game gave while driving; <see langword="null"/> when one
+    /// of the two is not known. The plate itself is not written.
+    /// </summary>
+    [JsonProperty("plateMatches")]
+    public bool? PlateMatches { get; set; }
+
+    /// <summary>Gets or sets the save they are from.</summary>
+    [JsonProperty("save")]
+    public DriveInfoSave? Save { get; set; }
+}
+
+/// <summary>
+/// The tyres of an axle in a drive's information file.
+/// </summary>
+public sealed class DriveInfoTyre
+{
+    /// <summary>Gets or sets their definition: <c>f_tire</c> in it for a front axle, <c>r_tire</c> for a rear one.</summary>
+    [JsonProperty("path")]
+    public string? Path { get; set; }
+
+    /// <summary>Gets or sets the save's own number, two for each axle of a kind.</summary>
+    [JsonProperty("offset")]
+    public int Offset { get; set; }
+}
+
+/// <summary>
+/// A game save in a drive's information file.
+/// </summary>
+public sealed class DriveInfoSave
+{
+    /// <summary>Gets or sets its folder, for example <c>autosave_drive_1</c>.</summary>
+    [JsonProperty("slot")]
+    public string? Slot { get; set; }
+
+    /// <summary>Gets or sets when it was written, UTC.</summary>
+    [JsonProperty("writtenAt")]
+    public DateTime? WrittenAt { get; set; }
+
+    /// <summary>Gets or sets the same in the data file's clock: negative before the drive.</summary>
+    [JsonProperty("t")]
+    public double Time { get; set; }
+
+    /// <summary>Gets or sets the game's time in it, in minutes, as the data file's <c>game_time_min</c>.</summary>
+    [JsonProperty("gameTimeMin")]
+    public long? GameMinutes { get; set; }
+}
+
+/// <summary>
+/// Wear at the start and at the end of a drive, 0 (none) to 1. A repair in the drive makes the end the smaller one.
+/// </summary>
+/// <typeparam name="T">What wears.</typeparam>
+public sealed class DriveInfoWear<T>
+    where T : class
+{
+    /// <summary>Gets or sets the wear at the start; for a trailer, when it was coupled.</summary>
+    [JsonProperty("start")]
+    public T? Start { get; set; }
+
+    /// <summary>Gets or sets the last wear read; for a trailer, until it was uncoupled.</summary>
+    [JsonProperty("end")]
+    public T? End { get; set; }
 }
 
 /// <summary>
@@ -277,6 +395,10 @@ public sealed class DriveInfoTrailer
     /// <summary>Gets or sets the number of wheels.</summary>
     [JsonProperty("wheelCount")]
     public int WheelCount { get; set; }
+
+    /// <summary>Gets or sets the wear; <see langword="null"/> when SimHub does not give it.</summary>
+    [JsonProperty("wear")]
+    public DriveInfoWear<DriveTrailerWear>? Wear { get; set; }
 }
 
 /// <summary>

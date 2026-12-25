@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using DevDogs.TruckSimulator.Core.Drives;
 using DevDogs.TruckSimulator.Core.GameConfig;
+using DevDogs.TruckSimulator.Core.Jobs;
 using DevDogs.TruckSimulator.Core.Telemetry;
 
 namespace DevDogs.TruckSimulator.Core.Tests.Drives;
@@ -82,6 +83,8 @@ internal sealed class SimulatedDrive : IDisposable
 
     public DriveCargo? Cargo { get; set; }
 
+    public DriveWear? Wear { get; set; }
+
     public IReadOnlyList<string>? Substances { get; set; }
 
     /// <summary>What the game runs with now.</summary>
@@ -150,6 +153,7 @@ internal sealed class SimulatedDrive : IDisposable
             Truck = Truck,
             Trailers = Trailers,
             Cargo = Cargo,
+            Wear = Wear,
             Substances = Substances,
             GameTimestamp = GameTimestamp,
             AfterPause = AfterPause,
@@ -167,6 +171,35 @@ internal sealed class SimulatedDrive : IDisposable
     public void SetOption(
         string name,
         string? value) => Setup = Setup with { Options = new Dictionary<string, string?>(Setup.Options.ToDictionary(o => o.Key, o => o.Value)) { [name] = value } };
+
+    /// <summary>The truck in a save written this long after <see cref="Start"/>.</summary>
+    public static DriveSavedTruck SavedTruck(
+        double time,
+        string model = "example.longhaul",
+        string plate = "AB 123 CD|exampleland",
+        string engine = "example_500")
+    {
+        var folder = $"/def/vehicle/truck/{model}/";
+        return new DriveSavedTruck(
+            "autosave_drive",
+            Start.AddSeconds(time),
+            new SaveTruck(
+                model,
+                plate,
+                12345,
+                new SaveTruckParts(
+                    folder + "chassis/4x2.sii",
+                    folder + "cabin/high.sii",
+                    folder + "engine/" + engine + ".sii",
+                    folder + "transmission/example_12.sii",
+                    [new SaveTyre("/def/vehicle/f_tire/example.sii", 0), new SaveTyre("/def/vehicle/r_tire/example.sii", 0)])));
+    }
+
+    /// <summary>The game writes a save now.</summary>
+    public void Save(
+        string engine = "example_500",
+        string plate = "AB 123 CD|exampleland",
+        string model = "example.longhaul") => Setup = Setup with { SavedTruck = SavedTruck(Clock - 1000, model, plate, engine) };
 
     /// <summary>The information files written, by name.</summary>
     public string[] InfoFiles() => Directory.Exists(Root)

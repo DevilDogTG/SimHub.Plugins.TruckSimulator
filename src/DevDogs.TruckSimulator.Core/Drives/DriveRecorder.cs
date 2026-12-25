@@ -17,6 +17,7 @@ public sealed class DriveRecorder : IDisposable
     // SimHub's update can come a few milliseconds early; it must not cost the row.
     private const double Early = 0.004;
     private const double TickSeconds = 0.5;
+    private const int MostMarksWaiting = 100;
 
     private static readonly TimeSpan LongestClose = TimeSpan.FromSeconds(5);
 
@@ -27,6 +28,7 @@ public sealed class DriveRecorder : IDisposable
     private readonly object _gate = new();
     private readonly Queue<DriveRow> _queue;
     private readonly Stack<DriveRow> _free;
+    private readonly Queue<double> _marks = new();
     private int _made;
     private Thread? _worker;
     private bool _stopping;
@@ -111,6 +113,21 @@ public sealed class DriveRecorder : IDisposable
     /// Asks for a new drive: the running one ends and the next row starts another. Safe from any thread.
     /// </summary>
     public void StartNewDrive() => _startNew = true;
+
+    /// <summary>
+    /// Marks this moment in the drive being recorded, also in a pause of it. Safe from any thread.
+    /// </summary>
+    public void MarkMoment()
+    {
+        lock (_gate)
+        {
+            if (_enabled && !_stopping && _marks.Count < MostMarksWaiting)
+            {
+                _marks.Enqueue(_clock());
+                Monitor.Pulse(_gate);
+            }
+        }
+    }
 
     /// <summary>
     /// Says on each update whether SimHub has the game running. Called by SimHub's thread before <see cref="Rent"/>.
@@ -248,18 +265,24 @@ public sealed class DriveRecorder : IDisposable
         while (true)
         {
             DriveRow? row = null;
+            double? mark = null;
             bool enabled;
             bool stopping;
             bool forgetFailure;
             lock (_gate)
             {
-                if (_queue.Count == 0 && !_stopping)
+                if (_queue.Count == 0 && _marks.Count == 0 && !_stopping)
                 {
                     // Off and nothing left to end: sleep until something happens.
                     Monitor.Wait(_gate, _enabled || _session.HasWork ? TimeSpan.FromSeconds(TickSeconds) : Timeout.InfiniteTimeSpan);
                 }
 
-                if (_queue.Count > 0)
+                // A mark goes where it belongs among the rows: one of them may end the drive.
+                if (_marks.Count > 0 && (_queue.Count == 0 || _queue.Peek().Clock > _marks.Peek()))
+                {
+                    mark = _marks.Dequeue();
+                }
+                else if (_queue.Count > 0)
                 {
                     row = _queue.Dequeue();
                 }
@@ -277,7 +300,11 @@ public sealed class DriveRecorder : IDisposable
                     _session.ForgetFailure();
                 }
 
-                if (row is not null)
+                if (mark is { } moment)
+                {
+                    _session.Mark(moment);
+                }
+                else if (row is not null)
                 {
                     _session.Add(row);
                 }
@@ -309,7 +336,7 @@ public sealed class DriveRecorder : IDisposable
             {
                 Return(row);
             }
-            else if (stopping)
+            else if (stopping && mark is null)
             {
                 return;
             }

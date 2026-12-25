@@ -164,6 +164,63 @@ public class DriveRecorderTests
     }
 
     [Fact]
+    public void MarkMoment_BetweenRows_BelongsToTheDriveOfItsTime()
+    {
+        var clock = 1000.0;
+        var root = Directory.CreateTempSubdirectory("ddtruck-marks-").FullName;
+        using var disk = new ManualResetEventSlim();
+        using var drive = new SimulatedDrive(options => options with { Root = () => Blocked(disk) is null ? "" : root });
+        using var recorder = new DriveRecorder(drive.Session, drive.Log.Add, capacity: 5000, clock: () => clock) { Enabled = true };
+
+        // The recorder's thread stands: every row and mark waits and must be put in order.
+        Send(recorder, drive, 1300, value => clock = value);
+        recorder.MarkMoment();
+        recorder.StartNewDrive();
+        Send(recorder, drive, 700, value => clock = value);
+        recorder.MarkMoment();
+        Send(recorder, drive, 600, value => clock = value);
+        disk.Set();
+        recorder.Dispose();
+
+        var drives = Directory.GetFiles(root, "*.json", SearchOption.AllDirectories).Order().Select(path => DriveInfoFile.Read(path)!).ToList(); // ours
+        Directory.Delete(root, recursive: true);
+        drives.Select(details => details.Marks.Count).Should().Equal(1, 1);
+        drives[0].Marks[0].Should().BeApproximately(1299 * 0.05, 0.1);
+        drives[1].Marks[0].Should().BeApproximately(699 * 0.05, 0.1);
+    }
+
+    [Fact]
+    public void MarkMoment_InAPause_IsWrittenWithoutARow()
+    {
+        var clock = 1000.0;
+        using var drive = new SimulatedDrive();
+        using var recorder = new DriveRecorder(drive.Session, drive.Log.Add, capacity: 5000, clock: () => clock) { Enabled = true };
+        Send(recorder, drive, 1300, value => clock = value);
+        Wait(() => drive.InfoFiles().Length == 1);
+
+        clock += 20;
+        recorder.MarkMoment();
+
+        Wait(() => recorder.Status.Marks == 1);
+        drive.Infos().Single().Marks.Should().ContainSingle().Which.Should().BeApproximately((1299 * 0.05) + 20, 0.1);
+    }
+
+    [Fact]
+    public void MarkMoment_SwitchedOff_IsForgotten()
+    {
+        var clock = 1000.0;
+        using var drive = new SimulatedDrive();
+        using var recorder = new DriveRecorder(drive.Session, drive.Log.Add, capacity: 5000, clock: () => clock);
+
+        recorder.MarkMoment();
+        recorder.Enabled = true;
+        Send(recorder, drive, 1300, value => clock = value);
+        recorder.Dispose();
+
+        drive.Infos().Single().Marks.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Submit_AfterAPause_MarksTheNextRowOnly()
     {
         var clock = 1000.0;
@@ -220,7 +277,7 @@ public class DriveRecorderTests
 
         host.Properties.Should().Equal("DriveHistory.Recording");
         host.Values.Should().Equal(true, false);
-        host.Actions.Should().Contain("StartNewDrive");
+        host.Actions.Should().Equal("StartNewDrive", "MarkMoment");
     }
 
     private static void Updates(

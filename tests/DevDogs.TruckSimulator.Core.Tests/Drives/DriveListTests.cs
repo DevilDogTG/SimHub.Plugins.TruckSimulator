@@ -71,6 +71,42 @@ public class DriveListTests
         DriveList.Mods(new DriveDetails()).Should().Be("Not known");
     }
 
+    [Theory]
+    [InlineData("sure", true, "engine example_500, gearbox example_12, cab high")]
+    [InlineData("likely", true, "engine example_500, gearbox example_12, cab high (likely: from a save made before or after the drive)")]
+    [InlineData("likely", false, "engine example_500, gearbox example_12, cab high (likely: the save has another licence plate)")]
+    public void Parts_FromASave_NamesTheFilesAndTheDoubt(
+        string certainty,
+        bool plateMatches,
+        string expected)
+    {
+        var details = WithParts("example_500", certainty, plateMatches);
+
+        DriveList.Parts(details).Should().Be(expected);
+        DriveList.Parts(new DriveDetails()).Should().Be("Not known");
+        DriveList.Groups([new DriveEntry("x.json", details, 1)], "example_500").Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Parts_OthersLater_NamesBoth()
+    {
+        var details = WithParts("example_500", "sure", true);
+        details.Truck!.PartsAtEnd = WithParts("example_730", "sure", true).Truck!.Parts; // made with both
+
+        DriveList.Parts(details).Should().Be(
+            "engine example_500, gearbox example_12, cab high. Changed during or after the drive to: engine example_730, gearbox example_12, cab high");
+    }
+
+    [Fact]
+    public void Marks_Moments_AreInTheDrivesOwnTime()
+    {
+        DriveList.Marks(new DriveDetails { Marks = [42.5, 3909] }).Should().Be("0:42, 1:05:09");
+        DriveList.Marks(new DriveDetails { Marks = [.. Enumerable.Range(0, 12).Select(i => (double)i)] }).Should().EndWith("0:09, ...");
+        DriveList.Marks(new DriveDetails()).Should().BeEmpty();
+        DriveText.Marks(1).Should().Be("1 mark");
+        DriveText.Marks(3).Should().Be("3 marks");
+    }
+
     [Fact]
     public void Deletion_SomeLockedAndOneRunning_NamesTheCountTheSizeAndWhatIsKept()
     {
@@ -104,6 +140,24 @@ public class DriveListTests
     }
 
     private static DriveInfoTrailer Trailer(string body) => new() { Id = "trailer.example", BodyType = body };
+
+    private static DriveDetails WithParts(
+        string engine,
+        string certainty,
+        bool plateMatches) => new()
+    {
+        Truck = new DriveInfoTruck
+        {
+            Parts = new DriveInfoParts
+            {
+                Engine = $"/def/vehicle/truck/example.longhaul/engine/{engine}.sii",
+                Transmission = "/def/vehicle/truck/example.longhaul/transmission/example_12.sii",
+                Cab = "/def/vehicle/truck/example.longhaul/cabin/high.sii",
+                Certainty = certainty,
+                PlateMatches = plateMatches,
+            },
+        },
+    };
 
     private static DriveEntry Drive(
         string name,

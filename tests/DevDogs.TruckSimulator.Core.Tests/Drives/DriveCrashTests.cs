@@ -134,6 +134,41 @@ public class DriveCrashTests
     }
 
     [Fact]
+    public void Close_OlderFileWithItsFirstBlockDamaged_GetsItsOwnColumnsNamesBack()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(200);
+        var copy = Cut(drive, 0);
+        var data = DriveFolders.DataPath(copy);
+        AsWrittenByDev3(data);
+        Flip(data, 400);
+
+        var details = DriveRepair.Close(copy, DriveEnds.Interrupted);
+
+        var lines = SimulatedDrive.LinesOf(data);
+        lines[0].Should().Be(string.Join(",", DriveColumns.Header.Split(',').Take(149)));
+        lines.Should().HaveCountGreaterThan(170 * DriveRecorder.RowsPerSecond).And.OnlyContain(line => line.Split(',').Length == 149);
+        details!.Rows.Should().Be(lines.Length - 1); // a drive of this format
+        details.TopSpeedKmh.Should().Be(72);
+    }
+
+    [Fact]
+    public void Close_MarkedAndCutOff_KeepsTheMarksAndTheParts()
+    {
+        using var drive = new SimulatedDrive();
+        drive.Drive(65);
+        drive.Save();
+        drive.Drive(40);
+        drive.Session.Mark(drive.Clock);
+        var copy = Cut(drive, 0);
+
+        var details = DriveRepair.Close(copy, DriveEnds.Interrupted);
+
+        details!.Marks.Should().ContainSingle().Which.Should().BeApproximately(104.95, 0.01); // a drive of this format
+        details.Truck!.Parts!.Certainty.Should().Be("sure"); // saved in it
+    }
+
+    [Fact]
     public void Close_OnlyTheEndDamaged_CutsItWithoutACopy()
     {
         using var drive = new SimulatedDrive();
@@ -279,6 +314,23 @@ public class DriveCrashTests
         }
 
         return starts;
+    }
+
+    // The same rows without the columns that came later, in blocks as before.
+    private static void AsWrittenByDev3(string dataPath)
+    {
+        var older = new MemoryStream();
+        using (var data = File.OpenRead(dataPath))
+        {
+            while (DriveBlocks.Read(data) is { } block)
+            {
+                var lines = System.Text.Encoding.UTF8.GetString(block).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                var bytes = System.Text.Encoding.UTF8.GetBytes(string.Concat(lines.Select(line => string.Join(",", line.Split(',').Take(149)) + "\n")));
+                DriveBlocks.Write(older, bytes, bytes.Length);
+            }
+        }
+
+        File.WriteAllBytes(dataPath, older.ToArray());
     }
 
     private static int RowsAt(

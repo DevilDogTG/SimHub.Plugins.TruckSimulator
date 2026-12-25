@@ -360,6 +360,20 @@ public static class DriveColumns
         Trailer("trailer3_"),
     ];
 
+    // New with 1.21.0-dev.4, at the end: the columns before are those of every drive recorded until then.
+
+    /// <summary>Whether the wipers are on.</summary>
+    public static readonly DriveColumn Wipers = Bit("wipers");
+
+    /// <summary>The game's time, whole minutes since its first day began.</summary>
+    public static readonly DriveColumn GameMinutes = Number("game_time_min", 0);
+
+    /// <summary>
+    /// How many columns the first drives have (1.21.0-dev.1 to dev.3). Columns are only added at the end, so a row with fewer
+    /// than today's has the first ones.
+    /// </summary>
+    public const int FirstCount = 149;
+
     /// <summary>Gets every column, in the file's order.</summary>
     public static ReadOnlyCollection<DriveColumn> All { get; } = Registered.AsReadOnly();
 

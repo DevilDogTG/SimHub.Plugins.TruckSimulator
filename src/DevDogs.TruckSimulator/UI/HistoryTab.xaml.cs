@@ -221,8 +221,9 @@ public partial class HistoryTab : UserControl
                 details.Dropped > 0 ? $" ({details.Dropped} dropped)" : "",
                 DriveList.IsRecording(picked[0], _running) ? "Still being recorded" : DriveText.End(details.EndReason)),
             $"Game version {details.GameVersion ?? "not known"}, recorded by plugin version {details.PluginVersion ?? "not known"}.",
+            "Truck parts: " + DriveList.Parts(details),
             "Trailer and cargo: " + DriveList.Load(details),
-            "Mods: " + DriveList.Mods(details)
+            (details.Marks.Count > 0 ? $"{DriveText.Marks(details.Marks.Count)} at {DriveList.Marks(details)}\n" : "") + "Mods: " + DriveList.Mods(details)
             + (DriveList.ChangedOptions(details) is { Length: > 0 } changed ? "\nGame options changed during or after the drive: " + changed : ""));
 
         // A note being typed is not lost when the list is read again.
@@ -591,6 +592,9 @@ public partial class HistoryTab : UserControl
 
         /// <summary>Gets the mods with their versions.</summary>
         public string Mods => DriveList.Mods(drive.Info);
+
+        /// <summary>Gets how many moments are marked; empty without any.</summary>
+        public string Marks => drive.Info.Marks.Count > 0 ? drive.Info.Marks.Count.ToString(CultureInfo.InvariantCulture) : "";
 
         /// <summary>Gets the player's note.</summary>
         public string Note => drive.Info.Note ?? "";

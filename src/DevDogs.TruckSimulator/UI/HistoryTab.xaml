@@ -61,7 +61,7 @@
             <DockPanel Height="40">
               <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Text="Filter" Margin="0,0,8,0" />
               <TextBox x:Name="FilterBox" DockPanel.Dock="Left" Width="240" VerticalAlignment="Center"
-                       ToolTip="Profile, truck, trailer, cargo, mod, date or note; every word must be found."
+                       ToolTip="Profile, truck, engine or another part, trailer, cargo, mod, date or note; every word must be found."
                        TextChanged="FilterBox_TextChanged" />
               <TextBlock x:Name="SummaryText" VerticalAlignment="Center" Margin="24,0,0,0" TextTrimming="CharacterEllipsis" />
             </DockPanel>
@@ -77,6 +77,7 @@
                 <DataGridTextColumn Header="Distance" Binding="{Binding Distance}" Width="Auto" />
                 <DataGridTextColumn Header="Trailer and cargo" Binding="{Binding Load}" Width="3*" />
                 <DataGridTextColumn Header="Mods" Binding="{Binding Mods}" Width="3*" />
+                <DataGridTextColumn Header="Marks" Binding="{Binding Marks}" Width="Auto" />
                 <DataGridTextColumn Header="Note" Binding="{Binding Note}" Width="2*" />
                 <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="Auto" />
                 <DataGridTextColumn Header="State" Binding="{Binding State}" Width="Auto" />

@@ -42,12 +42,17 @@ internal sealed class DriveReader(
         ("truck wheels", ReadTruckWheels),
         ("trailers", ReadTrailers),
         ("trailer wheels", ReadTrailerWheels),
+        ("wipers", ReadWipers),
+        ("game time", ReadGameTime),
     ];
 
     private static readonly bool[] GroupMissing = new bool[Groups.Length];
     private static bool _substancesMissing;
     private static bool _trailersMissing;
     private static bool _truckMissing;
+    private static bool _plateMissing;
+    private static bool _truckWearMissing;
+    private static bool _trailerWearMissing;
 
     // AZOM's settings change when somebody turns a slider, its torque and angle all the time.
     private static readonly (string Name, DriveColumn Column)[] AzomSettings =
@@ -72,6 +77,7 @@ internal sealed class DriveReader(
     private DriveTruck? _truck;
     private IReadOnlyList<DriveTrailer> _trailers = [];
     private DriveCargo? _cargo;
+    private DriveWear? _wear;
 
     /// <summary>
     /// Records this update when a row is due.
@@ -124,6 +130,7 @@ internal sealed class DriveReader(
         row.Truck = _truck;
         row.Trailers = _trailers;
         row.Cargo = Cargo(sdk);
+        row.Wear = _wear;
         row.Substances = _substances.Names;
         row.Set(DriveColumns.Game, DriveFolders.GameName(game));
         ReadStatus(status, row);
@@ -376,8 +383,18 @@ internal sealed class DriveReader(
         }
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ReadWipers(
+        SCSTelemetry sdk,
+        DriveRow row) => row.Set(DriveColumns.Wipers, sdk.TruckValues?.CurrentValues?.DashboardValues?.Wipers);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ReadGameTime(
+        SCSTelemetry sdk,
+        DriveRow row) => row.Set(DriveColumns.GameMinutes, sdk.CommonValues?.GameTime?.Minutes);
+
     /// <summary>
-    /// Reads what rarely changes: the truck's and the trailers' fixed values and AZOM's settings, once a second or as soon
+    /// Reads what rarely changes: the truck's and the trailers' fixed values, their wear and AZOM's settings, once a second or as soon
     /// as the truck is another one. The objects stay the same while nothing changed, so a comparison is all a row costs.
     /// </summary>
     /// <param name="sdk">The raw telemetry.</param>
@@ -403,7 +420,8 @@ internal sealed class DriveReader(
             _azomSettings[i] = Azom(AzomSettings[i].Name);
         }
 
-        _truck = Try(ref _truckMissing, () => Truck(sdk)) is { } truck && !Same(truck, _truck) ? truck : _truck;
+        var plate = Try(ref _plateMissing, () => LicensePlate(sdk)) ?? "";
+        _truck = Try(ref _truckMissing, () => Truck(sdk, plate)) is { } truck && !Same(truck, _truck) ? truck : _truck;
         if (_truck?.Id != sdk.TruckValues?.ConstantsValues?.Id)
         {
             // A SimHub without the truck's fixed values: its id is all there is.
@@ -415,12 +433,43 @@ internal sealed class DriveReader(
             _trailers = trailers;
         }
 
+        var truckWear = Try(ref _truckWearMissing, () => TruckWear(sdk));
+        _wear = new DriveWear(truckWear, Try(ref _trailerWearMissing, () => TrailerWear(sdk)) ?? []);
+
         // Another game or other mods can number the surfaces another way.
         Try(ref _substancesMissing, () => Substances(sdk, _substances));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static DriveTruck Truck(SCSTelemetry sdk)
+    private static string? LicensePlate(SCSTelemetry sdk) => sdk.TruckValues?.ConstantsValues?.LicensePlate;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static DriveTruckWear? TruckWear(SCSTelemetry sdk) =>
+        sdk.TruckValues?.CurrentValues?.DamageValues is { } wear
+            ? new DriveTruckWear(Wear(wear.Engine), Wear(wear.Transmission), Wear(wear.Cabin), Wear(wear.Chassis), Wear(wear.WheelsAvg))
+            : null;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static List<(int Number, DriveTrailerWear Wear)> TrailerWear(SCSTelemetry sdk)
+    {
+        var trailers = new List<(int Number, DriveTrailerWear Wear)>();
+        for (var i = 0; i < (sdk.TrailerValues?.Length ?? 0); i++)
+        {
+            if (sdk.TrailerValues![i] is { Attached: true, DamageValues: { } wear }) // not null: its length was just read
+            {
+                trailers.Add((i + 1, new DriveTrailerWear(Wear(wear.Body), Wear(wear.Chassis), Wear(wear.Wheels), Wear(wear.Cargo))));
+            }
+        }
+
+        return trailers;
+    }
+
+    private static double? Wear(float value) => float.IsNaN(value) || float.IsInfinity(value) ? null : Math.Round(value, 6);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static DriveTruck Truck(
+        SCSTelemetry sdk,
+        string plate)
     {
         var constants = sdk.TruckValues?.ConstantsValues;
         var motor = constants?.MotorValues;
@@ -441,6 +490,7 @@ internal sealed class DriveReader(
             DifferentialRatio = motor?.DifferentialRation ?? 0,
             RetarderSteps = (int)(motor?.RetarderStepCount ?? 0),
             RpmMax = motor?.EngineRpmMax ?? 0,
+            LicensePlate = plate,
         };
     }
 
@@ -506,6 +556,7 @@ internal sealed class DriveReader(
         && now.Id == before.Id
         && now.Brand == before.Brand
         && now.Name == before.Name
+        && now.LicensePlate == before.LicensePlate
         && now.IsComplete == before.IsComplete
         && now.SameParts(before);
 

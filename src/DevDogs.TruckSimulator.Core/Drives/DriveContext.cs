@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using DevDogs.TruckSimulator.Core.GameConfig;
+using Newtonsoft.Json;
 
 namespace DevDogs.TruckSimulator.Core.Drives;
 
@@ -59,6 +60,11 @@ public sealed record DriveTruck
 
     /// <summary>Gets the engine's top speed, rpm.</summary>
     public float RpmMax { get; init; }
+
+    /// <summary>
+    /// Gets the licence plate, empty when not known. It tells two trucks of one model apart, and is never written to a file.
+    /// </summary>
+    public string LicensePlate { get; init; } = "";
 
     /// <summary>
     /// Gets a value indicating whether the game has filled the truck's values: while it loads a truck they can be empty.
@@ -119,3 +125,40 @@ public sealed record DriveCargo(
     string Name,
     double MassKg,
     bool? Loaded);
+
+/// <summary>
+/// How worn a truck is, 0 (not at all) to 1. The game gives one value for all the wheels.
+/// </summary>
+/// <param name="Engine">The engine.</param>
+/// <param name="Transmission">The gearbox.</param>
+/// <param name="Cab">The cab.</param>
+/// <param name="Chassis">The chassis.</param>
+/// <param name="Wheels">The wheels, their average.</param>
+public sealed record DriveTruckWear(
+    [property: JsonProperty("engine")] double? Engine,
+    [property: JsonProperty("transmission")] double? Transmission,
+    [property: JsonProperty("cab")] double? Cab,
+    [property: JsonProperty("chassis")] double? Chassis,
+    [property: JsonProperty("wheels")] double? Wheels);
+
+/// <summary>
+/// How worn a trailer is and how damaged its cargo, 0 (not at all) to 1.
+/// </summary>
+/// <param name="Body">The body.</param>
+/// <param name="Chassis">The chassis.</param>
+/// <param name="Wheels">The wheels, their average.</param>
+/// <param name="Cargo">The cargo's damage.</param>
+public sealed record DriveTrailerWear(
+    [property: JsonProperty("body")] double? Body,
+    [property: JsonProperty("chassis")] double? Chassis,
+    [property: JsonProperty("wheels")] double? Wheels,
+    [property: JsonProperty("cargo")] double? Cargo);
+
+/// <summary>
+/// The wear read at one moment.
+/// </summary>
+/// <param name="Truck">The truck's, or <see langword="null"/> when not known.</param>
+/// <param name="Trailers">Each coupled trailer's, by its <see cref="DriveTrailer.Number"/>.</param>
+public sealed record DriveWear(
+    DriveTruckWear? Truck,
+    IReadOnlyList<(int Number, DriveTrailerWear Wear)> Trailers);

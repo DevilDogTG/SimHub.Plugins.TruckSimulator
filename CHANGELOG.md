@@ -15,6 +15,12 @@ All notable changes to this project. Versions follow [semantic versioning](https
 - The **History** tab lists the drives by game, profile and truck, with a filter, the total size, and for each drive a
   note, a lock and delete. Drives are deleted only by you, after a question, and go to the Recycle Bin; locked drives and
   the one being recorded stay. The files stay on this PC; an information file names your profile and its mods.
+- Each drive names the truck's **engine, gearbox, chassis, cab and tyres**, read from the game's own saves, with the save they
+  are from and how sure that is, or `null`: never a guess. The licence plate that tells two trucks of a model apart is not
+  written anywhere. A save with other parts for the truck starts a new drive.
+- Action `MarkMoment`, for a button on the wheel: writes the moment into the drive being recorded. The tab shows each drive's
+  marks.
+- Each drive has the **wear** of truck and trailers at its start and end, and the columns `wipers` and `game_time_min`.
 - `DriveHistory.Recording`: a drive is being recorded. Action `StartNewDrive`: ends the drive and starts another now.
 
 ### Changed

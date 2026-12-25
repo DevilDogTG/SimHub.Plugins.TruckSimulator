@@ -19,6 +19,9 @@ Facts that shaped the design (SimHub 9.13):
   results do that too, so it does not mean that the game was closed.
 - .NET Framework's `GZipStream.Flush` writes nothing. A gzip file cut off by a crash can lose far more than the last
   seconds, and nothing says how much.
+- The telemetry names the truck's model, not its engine, gearbox, cab or tyres. The game's saves name them all. The game
+  saves when a job is taken, every few minutes of driving, and when the game or the profile is left, but not when a truck is
+  changed or the workshop is left; and one company can have several trucks of a model with different engines.
 - SimHub's types have per-wheel suspension, velocity, steering, lift and surface for the truck and the trailers. Whether the
   games fill them is only seen in a drive.
 - Other people use this plugin: a file with somebody's profile name and mod list must not appear without being asked for.
@@ -62,7 +65,27 @@ Option C, off until the player switches it on (*Record every drive* on the Histo
   data; then it ends.
 - A **pause** writes no rows and does not end the drive. A **load, teleport or ferry** is noted in `jumps`: a step longer
   than the speed allows, or the game's own clock going back.
+- The action `MarkMoment` writes the time of a moment into the running drive (`marks`), also in a pause; it is on the disk
+  at once.
 - **Less than a minute** of driving is not kept. Until then the drive is only in memory, so there is nothing to clean up.
+
+### The truck's parts, from the game's saves
+The newest save of the profile is read on the recorder's thread, at the drive's first row, every few seconds after that and
+as the drive ends: shared, once per save, and never written to. It is taken only when it is of the truck being driven: a
+wrong engine in a file is worse than none.
+
+| The save | Counts as |
+|---|---|
+| Another truck model, or no save that can be read | nothing: `parts` stays `null` |
+| Written between the drive's first and last row | `sure`; `likely` when its licence plate is not the telemetry's |
+| From before the first row or after the last one, with the same licence plate | `likely`; `sure` once saves from before and after name the same parts |
+| The same without a licence plate to compare, or with another one | nothing |
+
+A later save of the truck with other parts ends the drive (`truck-changed`): the drive has them as `partsAtEnd`, and the next
+one starts with them. The change was made somewhere between the two saves, so the rows between them can be of either. After a
+change the telemetry shows itself (gear or axle ratios, wheels, licence plate) only saves made since then count. The licence
+plate is compared in memory; it is not written to a file or to the log. Gear ratios are not compared: a save names the gearbox's file,
+not its ratios.
 
 ### The files
 `<folder>/<ETS2|ATS>/<profile>/<truck id>/<yyyyMMdd-HHmmss>Z.csv.gz` and the same name with `.json`; the time is UTC. The
@@ -80,15 +103,27 @@ value for each wheel has `;` between them, in the game's own order of the wheels
 | Truck's wheels | `truck_susp` (m), `truck_on_ground`, `truck_wheel_vel` (turns/s), `truck_wheel_steer` (turns), `truck_lift` (0 to 1), `truck_surface` (place in `substances`) |
 | Truck's body | `truck_heading` (turns), `lin_acc_*`, `lin_vel_*`, `ang_vel_*`, `ang_acc_*` (the game's own axes and units), `air_psi`, `fuel_l`, `diff_lock`, `cruise_on`, `game_brake`, `game_steer`, `game_clutch` |
 | Up to three trailers: `trailer_`, `trailer2_`, `trailer3_` | `id`, `heading`, `pitch`, `roll` (turns), `x`, `y`, `z` (m, in the axes of the truck's `x`, `y`, `z`: `z` is the height), `susp`, `on_ground`, `wheel_vel`, `wheel_steer`, `lift`, `surface` |
+| Added in 1.21.0-dev.4, at the end | `wipers` (1/0), `game_time_min` (whole minutes since the start of the game's calendar) |
 
-`Drives/DriveColumns.cs` is the full list. A reader looks columns up by name: later versions can add some.
+`Drives/DriveColumns.cs` is the full list. A reader looks columns up by name: later versions can add some, always at the end.
+Earlier builds of 1.21.0 wrote the first 149.
 
 **Information file** (`"format": "ddtruck-drive", "version": 1`): plugin and game version, profile, start and end, why it
 ended (`endReason`: `game-closed`, `no-data`, `profile-changed`, `truck-changed`, `options-changed`, `mods-changed`,
 `new-drive`, `switched-off`, `simhub-closed`, `write-failed`, `interrupted`), `complete`, rows and dropped rows, driving
 time, distance, top speed, the truck with its wheels, gear and axle ratios, trailers and cargo with the time each was first
 seen, the active mods with their versions, the game options (`gameOptions`, and `gameOptionsAtEnd` when some differed at
-the end), the surfaces' names, the jumps, the player's `note` and `locked`. A value not known is `null`.
+the end), the surfaces' names, the jumps, the marks, the player's `note` and `locked`. A value not known is `null`.
+
+Added in 1.21.0-dev.4. The version stays 1: a reader that does not know them passes them over.
+
+| Field | Holds |
+|---|---|
+| `truck.parts`, `truck.partsAtEnd` | `null`, or `chassis`, `cab`, `engine`, `transmission` (the game's own path, such as `/def/vehicle/truck/<model>/engine/<engine>.sii`, or `null`), `tyres` (`path`, and `offset` as the save has it: it counts within the front tyres and within the rear ones, two for each axle), `certainty` (`sure`, `likely`), `plateMatches` (`null` when one of the plates is not known), `save` |
+| `save` in both | `slot` (the save's folder), `writtenAt` (UTC), `t` (the same in the drive's clock; negative before the drive), `gameTimeMin` |
+| `truck.wear` | `null`, or `start` and `end`, each with `engine`, `transmission`, `cab`, `chassis`, `wheels` (0 to 1) |
+| `trailers[].wear` | the same with `body`, `chassis`, `wheels`, `cargo`; from when the trailer was coupled |
+| `marks` | the times of `MarkMoment`, in seconds since the start |
 
 ### Never slow SimHub, never lose a drive
 - SimHub's thread fills a row that is used again and puts it in a queue of at most 600 (half a minute). It never waits for
@@ -130,6 +165,11 @@ Stays as it is, with its property and action, for the replay tests. Its controls
   0; `motor_brake` and `retarder_level` come from the game.
 - Which of the wheel and trailer columns the games fill is to be checked in ETS2 and in ATS before the release.
 - About 40 MB an hour (an estimate from simulated values). There is no limit, so the page shows the total size.
+- SimHub does not give the wear that cannot be repaired, the wear of a single wheel, or the wipers' speed.
+- Whether the telemetry gives the licence plate in the form the save has it is to be checked in the game. Until it is, a save
+  from outside the drive may say nothing; one from within it counts all the same.
+- On a quick job the save made as the job is taken still has the truck driven before. It is another model, or its parts are
+  corrected by the save the game makes after a few minutes on the road.
 - A truck without an id is not recorded, and a drive whose profile is not known is in the folder `unknown`.
 - A drive already recorded stays where it is when another folder is chosen.
 - Changing a game option on the road splits the drive there. Whether the game writes `config_local.cfg` as soon as the

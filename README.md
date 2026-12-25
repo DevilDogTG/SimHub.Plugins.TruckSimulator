@@ -387,6 +387,7 @@ not reachable from other PCs):
 | `JobStatusReset` | Forgets the tracked job so the status is worked out again. |
 | `ToggleTelemetryRecording` | Starts or stops a telemetry recording. |
 | `StartNewDrive` | Ends the drive the history is recording and starts another, for example to compare two settings. Only while **Record every drive** is on. |
+| `MarkMoment` | Writes this moment into the drive the history is recording, to find it again later. For a button on the wheel; works in a pause too. |
 | `SetTruckSteeringLock` / `SetCarSteeringLock` | Sets the MOZA base to the running game's truck / car lock now, until you next change between a truck and a car. Only while **Steering lock** is on; ETS2 has no car lock. |
 
 ## Moving from TruckSimulatorPlugin
@@ -412,6 +413,12 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
   intensity, ABS, automatic retarder and engine brake, adaptive transmission, driveshaft torque, and the steering wheel's
   range. When the game saves a change only as it closes, the information file has it under `gameOptionsAtEnd`: some of the
   drive may have run with it.
+- **Truck parts:** engine, gearbox, chassis, cab and tyres are read from the game's own saves, which are only read. The game
+  saves every few minutes of driving, so a new truck's parts are in the drive after its first autosave. The information file
+  says which save they are from and how sure that is (`sure` or `likely`), or `null` when no save fits. A save with other
+  parts for the truck starts a new drive.
+- **Marks:** `MarkMoment` on a button writes the time into the drive; the tab shows how many a drive has, and where.
+- **Wear** of truck and trailer is written at the start and the end of the drive.
 - **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and
   its active mods, so look at it before you give a drive to somebody.
 - **Nothing is deleted by itself**, and there is no size limit; the tab shows the total. Deleting asks first and moves the

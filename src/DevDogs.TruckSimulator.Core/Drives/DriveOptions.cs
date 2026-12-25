@@ -23,6 +23,9 @@ public sealed record DriveOptions
     /// <summary>Gets what tells whether the game's program still runs.</summary>
     public Func<TruckGame, bool> GameRuns { get; init; } = _ => true;
 
+    /// <summary>Gets what gives the time on the PC's clock, UTC: the game's saves have their time from it.</summary>
+    public Func<DateTime> Now { get; init; } = () => DateTime.UtcNow;
+
     /// <summary>Gets what receives a line for SimHub's log.</summary>
     public Action<string> Log { get; init; } = _ => { };
 

@@ -243,7 +243,10 @@ public sealed class DriveInfoTruck
 /// </summary>
 public sealed class DriveInfoParts
 {
-    /// <summary>What <see cref="Certainty"/> says when saves prove the parts for every row of the drive.</summary>
+    /// <summary>
+    /// What <see cref="Certainty"/> says when saves prove the parts for every row of the drive; for the parts at its end, for its
+    /// last row.
+    /// </summary>
     public const string Sure = "sure";
 
     /// <summary>What <see cref="Certainty"/> says when the truck may have had others in some of the rows, or in all.</summary>
@@ -272,6 +275,12 @@ public sealed class DriveInfoParts
     /// <summary>Gets or sets how sure it is that the drive ran with them, <see cref="Sure"/> or <see cref="Likely"/>.</summary>
     [JsonProperty("certainty")]
     public string? Certainty { get; set; }
+
+    /// <summary>
+    /// Gets or sets the parts of the drive that surely ran with them, each as its first and last time in the data file's clock.
+    /// </summary>
+    [JsonProperty("proven")]
+    public List<double[]> Proven { get; set; } = [];
 
     /// <summary>
     /// Gets or sets whether the save's licence plate is the one the game gave while driving; <see langword="null"/> when one

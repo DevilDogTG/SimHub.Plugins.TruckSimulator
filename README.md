@@ -415,9 +415,10 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
   drive may have run with it.
 - **Truck parts:** engine, gearbox, chassis, cab and tyres are read from the game's own saves, which are only read. The game
   saves every few minutes of driving, so a new truck's parts are in the drive after its first autosave. The information file
-  says which save they are from and how sure that is: `sure` when saves prove it for the whole drive, `likely` when the
-  truck may have had others in a part of it, for example before a pause. When no save fits it says `null`. A save with other
-  parts for the truck starts a new drive.
+  says which save they are from and how sure that is. A save proves the parts from the pause before it to the pause after it,
+  because parts can only change in a pause; the file names those times (`proven`). `sure` means the whole drive, `likely`
+  that the truck may have had others in the rest of it. When no save fits it says `null`. A save with other parts for the
+  truck starts a new drive.
 - **Marks:** `MarkMoment` on a button writes the time into the drive; the tab shows how many a drive has, and where.
 - **Wear** of truck and trailer is written at the start and the end of the drive.
 - **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and

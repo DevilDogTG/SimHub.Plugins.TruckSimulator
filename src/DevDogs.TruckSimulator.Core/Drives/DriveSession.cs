@@ -71,7 +71,7 @@ public sealed class DriveSession(DriveOptions options)
             if ((EndedBy(drive, row, truck) ?? _setupChange) is { } reason)
             {
                 // Values that are not filled yet are others than the drive's: they do not say that the truck is still the same.
-                End(reason, row.Clock, IsStillThis(drive, truck) ? null : _parts.LastBefore(row, drive.StartedAt));
+                End(reason, row.Clock, IsStillThis(drive, truck) ? null : _parts.LastBefore(row));
             }
         }
 
@@ -167,7 +167,7 @@ public sealed class DriveSession(DriveOptions options)
     private void End(
         string reason,
         double clock,
-        DateTime? truckChangedAfter)
+        double? truckChangedAfter)
     {
         if (_drive is not { } drive)
         {
@@ -178,7 +178,7 @@ public sealed class DriveSession(DriveOptions options)
         _drive = null;
         try
         {
-            var changedOptions = ChangedAtTheEnd(drive, reason);
+            var changedOptions = ChangedAtTheEnd(drive, reason, clock);
             drive.Parts = PartsOf(drive, truckChangedAfter);
             var kept = drive.Close(reason, changedOptions);
             options.Log(kept
@@ -276,7 +276,7 @@ public sealed class DriveSession(DriveOptions options)
                 {
                     // Now it is known whose options, mods and saves these are.
                     _parts.Of(row.Game, drive.Profile);
-                    _parts.Confirm(drive.Truck with { LicensePlate = drive.LicensePlate }, drive.StartedAt);
+                    _parts.Confirm(drive.Truck with { LicensePlate = drive.LicensePlate });
                     StartWithSetup(drive, row.Clock);
                 }
             }
@@ -298,7 +298,7 @@ public sealed class DriveSession(DriveOptions options)
 
         if (IsStillThis(drive, truck))
         {
-            _parts.Confirm(truck, drive.StartedAt);
+            _parts.Confirm(truck);
             drive.Truck = truck;
             drive.LicensePlate = truck.LicensePlate.Length > 0 ? truck.LicensePlate : drive.LicensePlate;
             _partsChangedAt = double.NaN;
@@ -326,7 +326,7 @@ public sealed class DriveSession(DriveOptions options)
 
     private (DriveInfoParts? Known, DriveInfoParts? Others) PartsOf(
         DriveWriter drive,
-        DateTime? truckChangedAfter = null) => _parts.Find(drive.Truck.Id, drive.LicensePlate, drive.StartedAt, truckChangedAfter);
+        double? truckChangedAfter = null) => _parts.Find(drive.Truck.Id, drive.LicensePlate, truckChangedAfter);
 
     private void StartWithSetup(
         DriveWriter drive,
@@ -337,7 +337,7 @@ public sealed class DriveSession(DriveOptions options)
         if (SetupNow(drive) is { } now)
         {
             drive.Setup = now;
-            _parts.Saw(now.SavedTruck);
+            _parts.Saw(now.SavedTruck, clock, options.Now());
         }
 
         drive.Parts = PartsOf(drive);
@@ -362,7 +362,7 @@ public sealed class DriveSession(DriveOptions options)
             return;
         }
 
-        _parts.Saw(now.SavedTruck);
+        _parts.Saw(now.SavedTruck, clock, options.Now());
         drive.Parts = PartsOf(drive);
         _setupChange = drive.Setup.EndedBy(now);
         if (_setupChange is null)
@@ -378,14 +378,15 @@ public sealed class DriveSession(DriveOptions options)
     // it did is.
     private IReadOnlyDictionary<string, string>? ChangedAtTheEnd(
         DriveWriter drive,
-        string reason)
+        string reason,
+        double clock)
     {
         if (drive.InfoPath is null || reason is DriveEnds.OptionsChanged or DriveEnds.ModsChanged || SetupNow(drive) is not { } now)
         {
             return null;
         }
 
-        _parts.Saw(now.SavedTruck);
+        _parts.Saw(now.SavedTruck, clock, options.Now());
         return drive.Setup.ChangedOptions(now);
     }
 

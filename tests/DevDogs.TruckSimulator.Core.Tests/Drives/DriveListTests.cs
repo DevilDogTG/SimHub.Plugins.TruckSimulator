@@ -14,10 +14,10 @@ public class DriveListTests
     {
         var groups = DriveList.Groups([Newest, Middle, Oldest, Other], "");
 
-        groups.Select(group => (group.Title, group.Drives.Count, group.SizeBytes)).Should().Equal(
-            ("ETS2, Test Driver, vehicle.example.city", 2, 4_000_000),
-            ("ETS2, Test Driver, vehicle.example.longhaul", 1, 2_000_000),
-            ("ATS, unknown profile, vehicle.example.city", 1, 500));
+        groups.Select(group => (group.Place, group.Truck, group.Drives.Count, group.SizeBytes)).Should().Equal(
+            ("ETS2, Test Driver", "vehicle.example.city", 2, 4_000_000),
+            ("ETS2, Test Driver", "vehicle.example.longhaul", 1, 2_000_000),
+            ("ATS, unknown profile", "vehicle.example.city", 1, 500));
     }
 
     [Theory]
@@ -50,6 +50,8 @@ public class DriveListTests
         };
 
         DriveList.Load(details).Should().Be("curtainside, trailer.example, Example goods 18.0 t");
+        DriveList.Trailers(details).Should().Equal("curtainside", "trailer.example");
+        DriveList.Cargo(details).Should().Equal("Example goods 18.0 t");
         DriveList.Load(new DriveDetails()).Should().Be("No trailer");
     }
 
@@ -71,42 +73,63 @@ public class DriveListTests
         DriveList.Mods(new DriveDetails()).Should().Be("Not known");
     }
 
+    [Fact]
+    public void PartRows_FromASave_NamesTheFiles()
+    {
+        var details = WithParts("example_500", "sure", true);
+
+        DriveList.PartRows(details.Truck!.Parts).Should().Equal(("Engine", "example_500"), ("Gearbox", "example_12"), ("Cab", "high")); // made with a truck
+        DriveList.PartRows(null).Should().BeEmpty();
+    }
+
     [Theory]
-    [InlineData("sure", true, "engine example_500, gearbox example_12, cab high")]
-    [InlineData("likely", true, "engine example_500, gearbox example_12, cab high (likely: no save was made while it drove)")]
-    [InlineData("likely", false, "engine example_500, gearbox example_12, cab high (likely: the save has another licence plate)")]
-    public void Parts_FromASave_NamesTheFilesAndTheDoubt(
+    [InlineData("sure", true, "")]
+    [InlineData("likely", true, "Likely: no save was made while it drove.")]
+    [InlineData("likely", false, "Likely: the save has another licence plate.")]
+    public void PartsDoubt_FromASave_SaysHowSureItIs(
         string certainty,
         bool plateMatches,
         string expected)
     {
-        var details = WithParts("example_500", certainty, plateMatches);
-
-        DriveList.Parts(details).Should().Be(expected);
-        DriveList.Parts(new DriveDetails()).Should().Be("Not known");
-        DriveList.Groups([new DriveEntry("x.json", details, 1)], "example_500").Should().ContainSingle();
+        DriveList.PartsDoubt(WithParts("example_500", certainty, plateMatches)).Should().Be(expected);
+        DriveList.PartsDoubt(new DriveDetails()).Should().Be("Not known.");
     }
 
     [Fact]
-    public void Parts_ProvenForSomeOfTheDrive_SaysForHowLong()
+    public void PartsDoubt_ProvenForSomeOfTheDrive_SaysForHowLong()
     {
         var details = WithParts("example_500", "likely", true);
         details.DrivingSeconds = 1800;
         details.Truck!.Parts!.Proven = [[0, 300.5], [700, 1000]]; // made with both
 
-        DriveList.Parts(details).Should().Be("engine example_500, gearbox example_12, cab high (saves prove it for 10:00 of 30:00)");
+        DriveList.PartsDoubt(details).Should().Be("Saves prove it for 10:00 of 30:00.");
+        details.DrivingSeconds = 598;
+        DriveList.PartsDoubt(details).Should().Be("Saves prove it for almost the whole drive.");
     }
 
     [Fact]
-    public void Parts_OthersLater_NamesBoth()
+    public void PartsDoubt_OthersLater_NamesThem()
     {
         var details = WithParts("example_500", "sure", true);
         details.Truck!.PartsAtEnd = WithParts("example_730", "sure", true).Truck!.Parts; // made with both
 
-        DriveList.Parts(details).Should().Be(
-            "engine example_500, gearbox example_12, cab high. Changed during or after the drive to: engine example_730, gearbox example_12, cab high");
+        DriveList.PartsDoubt(details).Should().Be("Changed during or after the drive to: engine example_730, gearbox example_12, cab high.");
         details.Truck.Parts = null;
-        DriveList.Parts(details).Should().Be("Not known. A save during or after the drive has: engine example_730, gearbox example_12, cab high");
+        DriveList.PartsDoubt(details).Should().Be("Not known. A save during or after the drive has: engine example_730, gearbox example_12, cab high.");
+    }
+
+    [Theory]
+    [InlineData("example_500", 1)]
+    [InlineData("example_730", 1)]
+    [InlineData("example_900", 0)]
+    public void Groups_FilterForAPart_LooksAtTheStartAndTheEnd(
+        string filter,
+        int expected)
+    {
+        var details = WithParts("example_500", "sure", true);
+        details.Truck!.PartsAtEnd = WithParts("example_730", "sure", true).Truck!.Parts; // made with both
+
+        DriveList.Groups([new DriveEntry("x.json", details, 1)], filter).Should().HaveCount(expected);
     }
 
     [Fact]

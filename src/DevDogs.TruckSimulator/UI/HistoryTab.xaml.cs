@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -16,8 +17,9 @@ using DevDogs.TruckSimulator.Core.Drives;
 namespace DevDogs.TruckSimulator.UI;
 
 /// <summary>
-/// The History tab (docs/adr/ADR-0018): the switch and status of the drive history, the recorded drives with their note, lock
-/// and delete, and, folded away, the telemetry recording for tests. The disk is read and written on pool threads only.
+/// The History tab (docs/adr/ADR-0018): the switch and status of the drive history, the recorded drives with lock and delete, one
+/// drive's details and note in a <see cref="DrivePopup"/> over it, and, folded away, the telemetry recording for tests. The disk
+/// is read and written on pool threads only.
 /// </summary>
 public partial class HistoryTab : UserControl
 {
@@ -27,11 +29,15 @@ public partial class HistoryTab : UserControl
     private SettingsPageModel? _model;
     private IReadOnlyList<DriveEntry> _drives = [];
     private IReadOnlyList<DriveEntry> _toDelete = [];
+    private IReadOnlyList<HistoryRow> _rows = [];
+    private string? _open; // the information file of the drive in the pop-up
     private string? _running;
+    private string? _filledRunning;
     private DateTime _scannedAt = DateTime.MinValue;
     private bool _scanning;
     private bool _scanAgain;
     private bool _filling;
+    private bool _filled;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HistoryTab"/> class; <see cref="Attach"/> gives it something to show.
@@ -40,6 +46,12 @@ public partial class HistoryTab : UserControl
     {
         InitializeComponent();
         _timer.Tick += (_, _) => Refresh();
+        Popup.CloseAsked += ClosePopup;
+        Popup.StepAsked += Step;
+        Popup.LockAsked += drive => Lock([drive]);
+        Popup.DeleteAsked += AskFor;
+        Popup.ShowFileAsked += ShowFile;
+        Popup.NoteTyped += SaveNote;
     }
 
     private HistoryPage? History => _model?.History;
@@ -63,8 +75,14 @@ public partial class HistoryTab : UserControl
         IReadOnlyList<DriveEntry> drives,
         string? running)
     {
-        _drives = drives;
+        // The same drives as before: the table stays as it is, and nothing moves away under the mouse.
         _running = running;
+        if (_filled && running == _filledRunning && drives.SequenceEqual(_drives))
+        {
+            return;
+        }
+
+        _drives = drives;
         Fill();
     }
 
@@ -83,6 +101,22 @@ public partial class HistoryTab : UserControl
 
         return null;
     }
+
+    // The row an event in the table came from; null on a header, and on a button, which does something of its own.
+    private static HistoryRow? RowAt(object source)
+    {
+        for (var at = source as Visual; at is not null and not ButtonBase; at = VisualTreeHelper.GetParent(at) as Visual)
+        {
+            if (at is DataGridRow row)
+            {
+                return row.Item as HistoryRow;
+            }
+        }
+
+        return null;
+    }
+
+    private static DriveEntry DriveOf(object button) => ((HistoryRow)((FrameworkElement)button).DataContext).Drive;
 
     private void UserControl_Loaded(
         object sender,
@@ -162,84 +196,126 @@ public partial class HistoryTab : UserControl
     private void Fill()
     {
         var picked = new HashSet<string>(Picked().Select(drive => drive.InfoPath), StringComparer.OrdinalIgnoreCase);
-        var groups = DriveList.Groups(_drives, FilterBox.Text);
-        var rows = groups
+        var offset = ScrollViewerIn(DrivesGrid)?.VerticalOffset ?? 0;
+        _filled = true;
+        _filledRunning = _running;
+        _rows = DriveList.Groups(_drives, FilterBox.Text)
             .Select(group => new HistoryGroup(group))
             .SelectMany(group => group.Drives.Select(drive => new HistoryRow(drive, group, DriveList.IsRecording(drive, _running))))
             .ToList();
         _filling = true;
-        var view = new ListCollectionView(rows);
+        var view = new ListCollectionView(_rows.ToList());
         view.GroupDescriptions!.Add(new PropertyGroupDescription(nameof(HistoryRow.Group))); // a ListCollectionView can group
         DrivesGrid.ItemsSource = view;
         DrivesGrid.UnselectAll();
-        foreach (var row in rows.Where(row => picked.Contains(row.Drive.InfoPath)))
+        foreach (var row in _rows.Where(row => picked.Contains(row.Drive.InfoPath)))
         {
             DrivesGrid.SelectedItems.Add(row);
         }
 
         _filling = false;
         var all = $"{DriveText.Count(_drives.Count)}, {DriveText.Size(_drives.Sum(drive => drive.SizeBytes))}";
-        SummaryText.Text = rows.Count == _drives.Count
+        SummaryText.Text = _rows.Count == _drives.Count
             ? all
-            : $"{DriveText.Count(rows.Count)} of {all}";
+            : $"{DriveText.Count(_rows.Count)} of {all}";
         DrivesGrid.Visibility = _drives.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         HintText.Text = _drives.Count > 0
-            ? "Pick a drive for its details, its note, and to lock or delete it. Ctrl or Shift picks several."
+            ? "Show, a double click or Enter opens a drive. Ctrl or Shift picks several, to lock or delete them together."
             : "No drives yet. Switch Record every drive on and drive for more than a minute.";
-        ShowPicked(keepNote: true);
+        if (offset > 0)
+        {
+            DrivesGrid.UpdateLayout();
+            ScrollViewerIn(DrivesGrid)?.ScrollToVerticalOffset(offset);
+        }
+
+        ShowPicked();
+        ShowOpen();
     }
 
     private IReadOnlyList<DriveEntry> Picked() => DrivesGrid.SelectedItems.OfType<HistoryRow>().Select(row => row.Drive).ToList();
 
-    private void ShowPicked(bool keepNote)
+    // One drive has its buttons on its row; several have them beside the filter, in place of the total.
+    private void ShowPicked()
     {
         var picked = Picked();
-        DetailsPanel.Visibility = picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        NotePanel.Visibility = ShowFileButton.Visibility = picked.Count == 1 ? Visibility.Visible : Visibility.Collapsed;
-        LockButton.Content = picked.Count > 0 && picked.All(drive => drive.Info.Locked) ? "Unlock" : "Lock";
-        DeleteButton.Content = picked.Count > 1 ? $"Delete {DriveText.Count(picked.Count)}" : "Delete";
-        if (picked.Count != 1)
+        PickedPanel.Visibility = picked.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        SummaryText.Visibility = picked.Count > 1 ? Visibility.Collapsed : Visibility.Visible;
+        PickedText.Text = $"{DriveText.Count(picked.Count)} picked, {DriveText.Size(picked.Sum(drive => drive.SizeBytes))}";
+        LockPickedButton.Content = picked.All(drive => drive.Info.Locked) ? "Unlock" : "Lock";
+    }
+
+    private void Open(DriveEntry drive)
+    {
+        _open = drive.InfoPath;
+        if (_rows.FirstOrDefault(row => row.Drive.InfoPath == _open) is { } row)
         {
-            DetailsText.Text = picked.Count == 0
-                ? ""
-                : $"{DriveText.Count(picked.Count)} picked, {DriveText.Size(picked.Sum(drive => drive.SizeBytes))}.";
-            NoteBox.Tag = null;
+            DrivesGrid.SelectedItem = row;
+            DrivesGrid.ScrollIntoView(row);
+        }
+
+        ShowOpen();
+        Popup.Visibility = Visibility.Visible;
+        Popup.Focus();
+    }
+
+    // The drive in the pop-up as it is now; a drive that is gone closes it. One whose file was in use as the folder was read is not
+    // gone: it is in the next list.
+    private void ShowOpen()
+    {
+        if (_open is null)
+        {
             return;
         }
 
-        var details = picked[0].Info;
-        DetailsText.Text = string.Join(
-            "\n",
-            $"{DriveList.Title(picked[0])}, {DriveList.Date(picked[0])}",
-            string.Format(
-                CultureInfo.InvariantCulture,
-                "{0}, {1}, top speed {2:0} km/h, {3} rows{4}. {5}.",
-                DriveText.Length(details.DrivingSeconds),
-                DriveText.Distance(details.DistanceKm),
-                details.TopSpeedKmh,
-                details.Rows,
-                details.Dropped > 0 ? $" ({details.Dropped} dropped)" : "",
-                DriveList.IsRecording(picked[0], _running) ? "Still being recorded" : DriveText.End(details.EndReason)),
-            $"Game version {details.GameVersion ?? "not known"}, recorded by plugin version {details.PluginVersion ?? "not known"}.",
-            "Truck parts: " + DriveList.Parts(details),
-            "Trailer and cargo: " + DriveList.Load(details),
-            (details.Marks.Count > 0 ? $"{DriveText.Marks(details.Marks.Count)} at {DriveList.Marks(details)}\n" : "") + "Mods: " + DriveList.Mods(details)
-            + (DriveList.ChangedOptions(details) is { Length: > 0 } changed ? "\nGame options changed during or after the drive: " + changed : ""));
-
-        // A note being typed is not lost when the list is read again.
-        var typing = keepNote && Equals(NoteBox.Tag, picked[0].InfoPath) && SaveNoteButton.IsEnabled;
-        if (!typing)
+        if (_drives.FirstOrDefault(drive => drive.InfoPath == _open) is not { } drive)
         {
-            NoteBox.Tag = picked[0].InfoPath;
-            NoteBox.Text = details.Note ?? "";
-            SaveNoteButton.IsEnabled = false;
+            if (!File.Exists(_open))
+            {
+                HidePopup();
+            }
+
+            return;
         }
+
+        var at = RowOfOpen();
+        Popup.Show(
+            drive,
+            DriveList.IsRecording(drive, _running),
+            DriveMods.Compare(drive.Info, DriveMods.Before(_drives, drive)),
+            above: at > 0,
+            below: at >= 0 && at < _rows.Count - 1);
+    }
+
+    private int RowOfOpen() => _rows.Select(row => row.Drive.InfoPath).ToList().IndexOf(_open!); // not null: only asked with a drive open
+
+    private void Step(int by)
+    {
+        var to = RowOfOpen() + by;
+        if (to >= 0 && to < _rows.Count)
+        {
+            Popup.SaveTypedNote();
+            Open(_rows[to].Drive);
+        }
+    }
+
+    private void ClosePopup()
+    {
+        Popup.SaveTypedNote();
+        HidePopup();
+    }
+
+    private void HidePopup()
+    {
+        _open = null;
+        Popup.Visibility = Visibility.Collapsed;
+        DrivesGrid.Focus();
     }
 
     private void Say(string? message)
     {
         MessageText.Text = message ?? "";
         MessageText.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
+        Popup.Say(message);
     }
 
     // Changes files on a pool thread, says what went wrong, and reads the folder again.
@@ -257,22 +333,62 @@ public partial class HistoryTab : UserControl
         Rescan();
     }
 
-    private void Ask(IReadOnlyList<DriveEntry> drives)
+    private void AskFor(DriveEntry drive) => Ask($"{DriveList.Truck(drive)}, {DriveList.Date(drive)}", [drive]);
+
+    private void Ask(
+        string title,
+        IReadOnlyList<DriveEntry> drives)
     {
         var (deletable, question) = DriveList.Deletion(drives, _running);
         _toDelete = deletable;
         Say(null);
+        QuestionTitle.Text = title;
         ConfirmText.Text = question;
         ConfirmButton.Visibility = deletable.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         CancelButton.Content = deletable.Count > 0 ? "Cancel" : "Close";
-        ConfirmPanel.Visibility = Visibility.Visible;
-        ConfirmPanel.BringIntoView();
+        Question.Visibility = Visibility.Visible;
+        CancelButton.Focus();
     }
 
     private void CloseQuestion()
     {
         _toDelete = [];
-        ConfirmPanel.Visibility = Visibility.Collapsed;
+        Question.Visibility = Visibility.Collapsed;
+        if (_open is null)
+        {
+            DrivesGrid.Focus();
+        }
+        else
+        {
+            Popup.Focus();
+        }
+    }
+
+    private void Lock(IReadOnlyList<DriveEntry> drives)
+    {
+        var locked = !drives.All(drive => drive.Info.Locked);
+        Change(() =>
+        {
+            foreach (var drive in drives)
+            {
+                DriveInfoFile.SetLocked(drive.InfoPath, locked);
+            }
+
+            return null;
+        });
+    }
+
+    private void SaveNote(
+        DriveEntry drive,
+        string note) =>
+        Change(() => DriveInfoFile.SetNote(drive.InfoPath, note) ? null : "The note could not be saved: the file is not a drive any more.");
+
+    private void ShowFile(DriveEntry drive)
+    {
+        if (File.Exists(drive.InfoPath))
+        {
+            Process.Start("explorer.exe", $"/select,\"{drive.InfoPath}\"");
+        }
     }
 
     private void RecordSwitch_Click(
@@ -344,7 +460,6 @@ public partial class HistoryTab : UserControl
         }
 
         var dispatcher = Dispatcher;
-        CloseQuestion();
         Change(() =>
         {
             if (folder.Length > 0)
@@ -375,11 +490,7 @@ public partial class HistoryTab : UserControl
 
     private void FilterBox_TextChanged(
         object sender,
-        TextChangedEventArgs e)
-    {
-        CloseQuestion();
-        Fill();
-    }
+        TextChangedEventArgs e) => Fill();
 
     private void DrivesGrid_SelectionChanged(
         object sender,
@@ -387,8 +498,29 @@ public partial class HistoryTab : UserControl
     {
         if (!_filling)
         {
-            CloseQuestion();
-            ShowPicked(keepNote: true);
+            ShowPicked();
+        }
+    }
+
+    private void DrivesGrid_MouseDoubleClick(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left && RowAt(e.OriginalSource) is { } row)
+        {
+            e.Handled = true;
+            Open(row.Drive);
+        }
+    }
+
+    private void DrivesGrid_PreviewKeyDown(
+        object sender,
+        KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && RowAt(e.OriginalSource) is { } row)
+        {
+            e.Handled = true;
+            Open(row.Drive);
         }
     }
 
@@ -408,7 +540,19 @@ public partial class HistoryTab : UserControl
     // The table takes the height the rest of the page leaves, so a short page does not scroll twice.
     private void Scroller_SizeChanged(
         object sender,
-        SizeChangedEventArgs e) => DrivesGrid.MaxHeight = Math.Max(260, e.NewSize.Height - 420);
+        SizeChangedEventArgs e) => DrivesGrid.MaxHeight = Math.Max(320, e.NewSize.Height - 480);
+
+    private void ShowRow_Click(
+        object sender,
+        RoutedEventArgs e) => Open(DriveOf(sender));
+
+    private void LockRow_Click(
+        object sender,
+        RoutedEventArgs e) => Lock([DriveOf(sender)]);
+
+    private void DeleteRow_Click(
+        object sender,
+        RoutedEventArgs e) => AskFor(DriveOf(sender));
 
     private void DeleteGroup_Click(
         object sender,
@@ -416,13 +560,32 @@ public partial class HistoryTab : UserControl
     {
         if ((sender as FrameworkElement)?.Tag is HistoryGroup group)
         {
-            Ask(group.Drives);
+            Ask($"{group.Truck}, {group.Place}", group.Drives);
         }
     }
 
-    private void Delete_Click(
+    private void LockPicked_Click(
         object sender,
-        RoutedEventArgs e) => Ask(Picked());
+        RoutedEventArgs e) => Lock(Picked());
+
+    private void DeletePicked_Click(
+        object sender,
+        RoutedEventArgs e) => Ask("The drives picked", Picked());
+
+    private void ClearPicked_Click(
+        object sender,
+        RoutedEventArgs e) => DrivesGrid.UnselectAll();
+
+    private void Question_PreviewKeyDown(
+        object sender,
+        KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            CloseQuestion();
+        }
+    }
 
     private void Confirm_Click(
         object sender,
@@ -443,66 +606,6 @@ public partial class HistoryTab : UserControl
     private void Cancel_Click(
         object sender,
         RoutedEventArgs e) => CloseQuestion();
-
-    private void Lock_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        var picked = Picked();
-        var locked = !picked.All(drive => drive.Info.Locked);
-        CloseQuestion();
-        Change(() =>
-        {
-            foreach (var drive in picked)
-            {
-                DriveInfoFile.SetLocked(drive.InfoPath, locked);
-            }
-
-            return null;
-        });
-    }
-
-    private void NoteBox_TextChanged(
-        object sender,
-        TextChangedEventArgs e) =>
-        SaveNoteButton.IsEnabled = Picked() is { Count: 1 } picked && NoteBox.Text.Trim() != (picked[0].Info.Note ?? "");
-
-    private void NoteBox_KeyDown(
-        object sender,
-        KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && SaveNoteButton.IsEnabled)
-        {
-            e.Handled = true;
-            SaveNote();
-        }
-    }
-
-    private void SaveNote_Click(
-        object sender,
-        RoutedEventArgs e) => SaveNote();
-
-    private void SaveNote()
-    {
-        if (NoteBox.Tag is not string path)
-        {
-            return;
-        }
-
-        var note = NoteBox.Text;
-        SaveNoteButton.IsEnabled = false;
-        Change(() => DriveInfoFile.SetNote(path, note) ? null : "The note could not be saved: the file is not a drive any more.");
-    }
-
-    private void ShowFile_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        if (Picked() is { Count: 1 } picked && File.Exists(picked[0].InfoPath))
-        {
-            Process.Start("explorer.exe", $"/select,\"{picked[0].InfoPath}\"");
-        }
-    }
 
     private void RecordButton_Click(
         object sender,
@@ -551,8 +654,11 @@ public partial class HistoryTab : UserControl
     /// <param name="group">The drives.</param>
     internal sealed class HistoryGroup(DriveGroup group)
     {
-        /// <summary>Gets the game, profile and truck.</summary>
-        public string Title => group.Title;
+        /// <summary>Gets the truck's name.</summary>
+        public string Truck => group.Truck;
+
+        /// <summary>Gets the game and profile.</summary>
+        public string Place => group.Place;
 
         /// <summary>Gets the number and size of the drives.</summary>
         public string Summary { get; } = $"{DriveText.Count(group.Drives.Count)}, {DriveText.Size(group.SizeBytes)}";
@@ -590,19 +696,19 @@ public partial class HistoryTab : UserControl
         /// <summary>Gets the trailers and cargo.</summary>
         public string Load => DriveList.Load(drive.Info);
 
-        /// <summary>Gets the mods with their versions.</summary>
-        public string Mods => DriveList.Mods(drive.Info);
-
-        /// <summary>Gets how many moments are marked; empty without any.</summary>
-        public string Marks => drive.Info.Marks.Count > 0 ? drive.Info.Marks.Count.ToString(CultureInfo.InvariantCulture) : "";
-
         /// <summary>Gets the player's note.</summary>
         public string Note => drive.Info.Note ?? "";
+
+        /// <summary>Gets the note for a tooltip; <see langword="null"/>, so no tooltip, without one.</summary>
+        public string? NoteTip => drive.Info.Note;
 
         /// <summary>Gets the size of its files.</summary>
         public string Size => DriveText.Size(drive.SizeBytes);
 
-        /// <summary>Gets whether it is being recorded or locked.</summary>
-        public string State => recording ? "Recording" : drive.Info.Locked ? "Locked" : "";
+        /// <summary>Gets a value indicating whether it is locked against deleting.</summary>
+        public bool Locked => drive.Info.Locked;
+
+        /// <summary>Gets a value indicating whether it is still being recorded.</summary>
+        public bool Recording => recording;
     }
 }

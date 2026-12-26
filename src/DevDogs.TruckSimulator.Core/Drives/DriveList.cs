@@ -8,10 +8,12 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// <summary>
 /// The drives of one truck of one profile in one game.
 /// </summary>
-/// <param name="Title">The game, profile and truck, for the page.</param>
+/// <param name="Truck">The truck's name.</param>
+/// <param name="Place">The game and profile.</param>
 /// <param name="Drives">The drives, newest first.</param>
 public sealed record DriveGroup(
-    string Title,
+    string Truck,
+    string Place,
     IReadOnlyList<DriveEntry> Drives)
 {
     /// <summary>Gets the size of all its files.</summary>
@@ -36,20 +38,26 @@ public static class DriveList
             .Where(drive => Matches(drive, filter))
             .GroupBy(drive => (Game: drive.Info.Game ?? "", Profile: drive.Profile ?? "", drive.TruckId))
             .Select(group => new DriveGroup(
-                Title(group.FirstOrDefault(drive => drive.Info.Truck?.Name is not null) ?? group.First()), // a rebuilt drive knows only the truck's id
+                Truck(group.FirstOrDefault(drive => drive.Info.Truck?.Name is not null) ?? group.First()), // a rebuilt drive knows only the truck's id
+                Place(group.First()),
                 group.ToList()))
             .ToList();
 
     /// <summary>
-    /// A group's title.
+    /// The name of a drive's truck.
     /// </summary>
-    /// <param name="drive">One of its drives.</param>
-    /// <returns>For example <c>ETS2, Test Driver, Example Longhaul</c>.</returns>
-    public static string Title(DriveEntry drive) => string.Join(
-        ", ",
-        drive.Info.Game ?? "",
-        string.IsNullOrEmpty(drive.Profile) ? "unknown profile" : drive.Profile!, // not null: checked just before
-        DriveText.Truck(drive.Info.Truck?.Brand, drive.Info.Truck?.Name, drive.Info.Truck?.Id));
+    /// <param name="drive">The drive.</param>
+    /// <returns>For example <c>Example Longhaul</c>.</returns>
+    public static string Truck(DriveEntry drive) =>
+        DriveText.Truck(drive.Info.Truck?.Brand, drive.Info.Truck?.Name, drive.Info.Truck?.Id);
+
+    /// <summary>
+    /// The game and profile a drive is from.
+    /// </summary>
+    /// <param name="drive">The drive.</param>
+    /// <returns>For example <c>ETS2, Test Driver</c>.</returns>
+    public static string Place(DriveEntry drive) =>
+        (drive.Info.Game ?? "") + ", " + (string.IsNullOrEmpty(drive.Profile) ? "unknown profile" : drive.Profile);
 
     /// <summary>
     /// Whether a drive has every word of a filter in what the page shows of it.
@@ -69,12 +77,14 @@ public static class DriveList
 
         var text = string.Join(
             "\n",
-            Title(drive),
+            Place(drive),
+            Truck(drive),
             drive.TruckId,
             Date(drive),
             Load(drive.Info),
             Mods(drive.Info),
-            Parts(drive.Info),
+            Parts(drive.Info.Truck?.Parts),
+            Parts(drive.Info.Truck?.PartsAtEnd),
             drive.Info.Note ?? "");
         return words.All(word => text.IndexOf(word, StringComparison.CurrentCultureIgnoreCase) >= 0);
     }
@@ -88,53 +98,74 @@ public static class DriveList
         drive.Info.StartedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "";
 
     /// <summary>
-    /// The trailers and cargo of a drive.
+    /// The trailers and cargo of a drive in one line.
     /// </summary>
     /// <param name="details">What its information file says.</param>
     /// <returns>For example <c>curtainside, Example goods 18.0 t</c>; <c>No trailer</c> without any.</returns>
     public static string Load(DriveDetails details)
     {
-        var trailers = details.Trailers
-            .Select(trailer => trailer.BodyType ?? trailer.Id)
-            .Where(name => !string.IsNullOrEmpty(name))
-            .Distinct(StringComparer.OrdinalIgnoreCase);
-        var cargo = details.Cargo
-            .Where(entry => !string.IsNullOrEmpty(entry.Name))
-            .GroupBy(entry => entry.Name)
-            .Select(group => group.Key + (group.Max(entry => entry.MassKg) is > 0 and var mass
-                ? string.Format(CultureInfo.InvariantCulture, " {0:0.0} t", mass / 1000)
-                : ""));
-        var text = string.Join(", ", trailers.Concat(cargo));
+        var text = string.Join(", ", Trailers(details).Concat(Cargo(details)));
         return text.Length > 0 ? text : "No trailer";
     }
 
     /// <summary>
-    /// The parts of a drive's truck, by the names of their files.
+    /// The trailers of a drive.
     /// </summary>
     /// <param name="details">What its information file says.</param>
-    /// <returns>For example <c>engine d13k540, gearbox at2612f_r, chassis 6x4, cab l2h2</c>, and how sure it is when it is not.</returns>
-    public static string Parts(DriveDetails details)
+    /// <returns>Each kind once.</returns>
+    public static IReadOnlyList<string> Trailers(DriveDetails details) =>
+        details.Trailers
+            .Select(trailer => trailer.BodyType ?? trailer.Id ?? "")
+            .Where(name => name.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>
+    /// The cargo of a drive.
+    /// </summary>
+    /// <param name="details">What its information file says.</param>
+    /// <returns>Each cargo once, for example <c>Example goods 18.0 t</c>.</returns>
+    public static IReadOnlyList<string> Cargo(DriveDetails details) =>
+        details.Cargo
+            .Where(entry => !string.IsNullOrEmpty(entry.Name))
+            .GroupBy(entry => entry.Name)
+            .Select(group => group.Key + (group.Max(entry => entry.MassKg) is > 0 and var mass
+                ? string.Format(CultureInfo.InvariantCulture, " {0:0.0} t", mass / 1000)
+                : ""))
+            .ToList();
+
+    /// <summary>
+    /// The parts of a truck, by the names of their files.
+    /// </summary>
+    /// <param name="parts">The parts from a save, or <see langword="null"/>.</param>
+    /// <returns>For example <c>Engine</c> with <c>d13k540</c>; empty when they are not known.</returns>
+    public static IReadOnlyList<(string Part, string Name)> PartRows(DriveInfoParts? parts) =>
+        new[] { ("Engine", parts?.Engine), ("Gearbox", parts?.Transmission), ("Chassis", parts?.Chassis), ("Cab", parts?.Cab) }
+            .Where(part => !string.IsNullOrEmpty(part.Item2))
+            .Select(part => (part.Item1, part.Item2!.Substring(part.Item2.LastIndexOf('/') + 1).Replace(".sii", ""))) // not null: filtered above
+            .ToList();
+
+    /// <summary>
+    /// How sure the parts of a drive's truck are, and what a later save has instead.
+    /// </summary>
+    /// <param name="details">What its information file says.</param>
+    /// <returns>For example <c>Saves prove it for 2:51 of 3:57.</c>; empty when the parts are sure for the whole drive.</returns>
+    public static string PartsDoubt(DriveDetails details)
     {
+        var later = Parts(details.Truck?.PartsAtEnd);
         if (details.Truck?.Parts is not { } parts)
         {
-            return details.Truck?.PartsAtEnd is { } atEnd
-                ? $"Not known. A save during or after the drive has: {Parts(atEnd)}"
-                : "Not known";
+            return later.Length > 0 ? $"Not known. A save during or after the drive has: {later}." : "Not known.";
         }
 
-        var text = Parts(parts);
-        if (parts.Certainty != DriveInfoParts.Sure)
-        {
-            text += parts.Proven.Count > 0
-                ? $" (saves prove it for {DriveText.Clock(parts.Proven.Sum(range => range[1] - range[0]))} of {DriveText.Clock(details.DrivingSeconds)})"
-                : parts.PlateMatches == false
-                    ? " (likely: the save has another licence plate)"
-                    : " (likely: no save was made while it drove)";
-        }
-
-        return details.Truck.PartsAtEnd is { } later
-            ? $"{text}. Changed during or after the drive to: {Parts(later)}"
-            : text;
+        // The proven times are on the drive's clock, which runs on through short pauses; the driving time leaves them out.
+        var proven = parts.Proven.Sum(range => range[1] - range[0]);
+        var doubt = parts.Certainty == DriveInfoParts.Sure ? ""
+            : proven >= details.DrivingSeconds && proven > 0 ? "Saves prove it for almost the whole drive."
+            : parts.Proven.Count > 0 ? $"Saves prove it for {DriveText.Clock(proven)} of {DriveText.Clock(details.DrivingSeconds)}."
+            : parts.PlateMatches == false ? "Likely: the save has another licence plate."
+            : "Likely: no save was made while it drove.";
+        return later.Length > 0 ? $"{doubt} Changed during or after the drive to: {later}.".TrimStart() : doubt;
     }
 
     /// <summary>
@@ -215,17 +246,19 @@ public static class DriveList
         string? running) =>
         !drive.Info.Complete || string.Equals(drive.InfoPath, running, StringComparison.OrdinalIgnoreCase);
 
-    private static string Parts(DriveInfoParts parts) => string.Join(
-        ", ",
-        new[] { ("engine", parts.Engine), ("gearbox", parts.Transmission), ("chassis", parts.Chassis), ("cab", parts.Cab) }
-            .Where(part => !string.IsNullOrEmpty(part.Item2))
-            .Select(part => part.Item1 + " " + part.Item2!.Substring(part.Item2.LastIndexOf('/') + 1).Replace(".sii", ""))); // not null: filtered above
-
-    private static string Mod(DriveInfoMod mod)
+    /// <summary>
+    /// A mod with its version.
+    /// </summary>
+    /// <param name="mod">The mod.</param>
+    /// <returns>For example <c>Example mod 1.2</c>.</returns>
+    internal static string Mod(DriveInfoMod mod)
     {
         var name = string.IsNullOrEmpty(mod.Name) ? mod.File ?? "" : mod.Name!; // not null: checked just before
         return string.IsNullOrEmpty(mod.Version) || name.IndexOf(mod.Version, StringComparison.OrdinalIgnoreCase) >= 0
             ? name
             : name + " " + mod.Version;
     }
+
+    private static string Parts(DriveInfoParts? parts) =>
+        string.Join(", ", PartRows(parts).Select(part => part.Part.ToLowerInvariant() + " " + part.Name));
 }

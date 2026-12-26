@@ -196,7 +196,7 @@ public partial class HistoryTab : UserControl
     private void Fill()
     {
         var picked = new HashSet<string>(Picked().Select(drive => drive.InfoPath), StringComparer.OrdinalIgnoreCase);
-        var offset = ScrollViewerIn(DrivesGrid)?.VerticalOffset ?? 0;
+        var inSight = RowsInSight();
         _filled = true;
         _filledRunning = _running;
         _rows = DriveList.Groups(_drives, FilterBox.Text)
@@ -222,14 +222,45 @@ public partial class HistoryTab : UserControl
         HintText.Text = _drives.Count > 0
             ? "Show, a double click or Enter opens a drive. Ctrl or Shift picks several, to lock or delete them together."
             : "No drives yet. Switch Record every drive on and drive for more than a minute.";
-        if (offset > 0)
-        {
-            DrivesGrid.UpdateLayout();
-            ScrollViewerIn(DrivesGrid)?.ScrollToVerticalOffset(offset);
-        }
-
+        PutBackInSight(inSight);
         ShowPicked();
         ShowOpen();
+    }
+
+    // The drives in sight, top first, and how far down each stands; none while the table is at its top, where it stays.
+    private List<(string InfoPath, double Top)> RowsInSight()
+    {
+        if (!DrivesGrid.IsVisible || ScrollViewerIn(DrivesGrid) is not { VerticalOffset: > 0 })
+        {
+            return [];
+        }
+
+        return _rows.Select((row, i) => (row.Drive.InfoPath, Row: DrivesGrid.ItemContainerGenerator.ContainerFromIndex(i) as DataGridRow))
+            .Where(at => at.Row is { IsVisible: true })
+            .Select(at => (at.InfoPath, Top: TopOf(at.Row!))) // not null: checked in the line above
+            .Where(at => at.Top >= 0 && at.Top < DrivesGrid.ActualHeight)
+            .ToList();
+    }
+
+    private double TopOf(DataGridRow row) => row.TranslatePoint(default, DrivesGrid).Y;
+
+    // By a row and not by the distance scrolled: WPF guesses the height of rows it has not made yet, so a distance is another
+    // place after the table was filled again.
+    private void PutBackInSight(IReadOnlyList<(string InfoPath, double Top)> before)
+    {
+        var index = _rows.Select((row, i) => (row.Drive.InfoPath, i)).ToDictionary(at => at.InfoPath, at => at.i);
+        if (before.FirstOrDefault(at => index.ContainsKey(at.InfoPath)) is not { InfoPath: { } path, Top: var top })
+        {
+            return;
+        }
+
+        DrivesGrid.UpdateLayout();
+        DrivesGrid.ScrollIntoView(_rows[index[path]]);
+        DrivesGrid.UpdateLayout();
+        if (DrivesGrid.ItemContainerGenerator.ContainerFromIndex(index[path]) is DataGridRow row && ScrollViewerIn(DrivesGrid) is { } table)
+        {
+            table.ScrollToVerticalOffset(table.VerticalOffset + TopOf(row) - top);
+        }
     }
 
     private IReadOnlyList<DriveEntry> Picked() => DrivesGrid.SelectedItems.OfType<HistoryRow>().Select(row => row.Drive).ToList();

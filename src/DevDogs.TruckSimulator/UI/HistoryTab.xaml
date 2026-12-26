@@ -163,6 +163,13 @@
                 </DataGrid.Columns>
                 <DataGrid.GroupStyle>
                   <GroupStyle>
+                    <!-- The usual panel does not tell the table its width once rows are recycled: every column stayed 20 px wide when the
+                         tab was opened after another one. This one does. -->
+                    <GroupStyle.Panel>
+                      <ItemsPanelTemplate>
+                        <DataGridRowsPresenter />
+                      </ItemsPanelTemplate>
+                    </GroupStyle.Panel>
                     <GroupStyle.HeaderTemplate>
                       <DataTemplate>
                         <DockPanel Margin="4,8,8,2" LastChildFill="False">

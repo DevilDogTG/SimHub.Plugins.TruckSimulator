@@ -7,11 +7,11 @@ All notable changes to this project. Versions follow [semantic versioning](https
 ### Added
 - **Drive history** (docs/adr/ADR-0018), off until you switch *Record every drive* on, on the new **History** tab. Every
   ETS2 and ATS drive is then recorded by itself, 20 times a second, and kept per game, profile and truck: a table of the
-  drive (speed, pedals, body, suspension, wheels, trailers, cab, wheel base) and an information file (truck, trailers,
-  cargo, the active mods with their versions, eleven game options, length and distance). A pause, a loading screen, a
-  teleport or a ferry stays inside the drive; another profile or truck, a changed game option or other mods start a new
-  one; less than a minute is not kept. After a crash the drive is readable up to about its last 15 seconds and is closed at
-  the next start, and a damaged file keeps every part that is whole.
+  drive (speed, pedals, body, suspension, wheels, trailers, cab, wheel base; about 25 MB per hour) and an information file
+  (truck, trailers, cargo, the active mods with their versions, eleven game options, length and distance). A pause, a loading
+  screen, a teleport or a ferry stays inside the drive; another profile or truck, a changed game option or other mods start a
+  new one; less than a minute is not kept. After a crash the drive is readable up to about its last 15 seconds and is closed
+  at the next start, and a damaged file keeps every part that is whole.
 - The **History** tab lists the drives by game, profile and truck, with a filter, the total size, and a lock and delete on
   each row; Ctrl or Shift picks several. Drives are deleted only by you, after a question, and go to the Recycle Bin; locked
   drives and the one being recorded stay. The files stay on this PC; an information file names your profile and its mods.
@@ -22,7 +22,7 @@ All notable changes to this project. Versions follow [semantic versioning](https
   written anywhere. A save with other parts for the truck starts a new drive.
 - Action `MarkMoment`, for a button on the wheel: writes the moment into the drive being recorded. *Show* lists a drive's
   marks.
-- Each drive has the **wear** of truck and trailers at its start and end, and the columns `wipers` and `game_time_min`.
+- Each drive has the **wear** of truck and trailers at its start and end.
 - `DriveHistory.Recording`: a drive is being recorded. Action `StartNewDrive`: ends the drive and starts another now.
 
 ### Changed

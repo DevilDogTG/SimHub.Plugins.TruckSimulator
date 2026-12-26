@@ -40,7 +40,7 @@ Facts that shaped the design (SimHub 9.13):
 
 ### Option C: two files per drive, a table and what it is of (chosen)
 - **Pros:** opens anywhere; a damaged drive costs that drive; the folders are the index.
-- **Cons:** bigger than a binary format (about 40 MB an hour); listing means reading one small file per drive.
+- **Cons:** bigger than a binary format (about 25 MB an hour); listing means reading one small file per drive.
 
 ## Decision
 Option C, off until the player switches it on (*Record every drive* on the History tab).
@@ -192,19 +192,25 @@ Stays as it is, with its property and action, for the replay tests. Its controls
 
 ## Consequences
 - The information file names the profile and its mods. The page says so, and that the files stay on the PC.
-- SimHub reports 0 for the handbrake and the engine brake level in these games, so `handbrake` and `engine_brake` are always
-  0; `motor_brake` and `retarder_level` come from the game.
-- Which of the wheel and trailer columns the games fill is to be checked in ETS2 and in ATS before the release.
-- About 40 MB an hour (an estimate from simulated values). There is no limit, so the page shows the total size.
+- **Checked in game** before 1.21.0, in 17 drives with 1.21.0-dev.4 and dev.6 (12 in ETS2 1.62, 5 in ATS 1.62; 4.2 hours of
+  driving): every drive complete, no row dropped, all eleven game options known. The columns of the truck's wheels and body and
+  of the trailers are filled in both games, with up to three trailers in ATS and two in ETS2.
+- Some of the first 84 columns have no value in these games: `handbrake`, `engine_brake`, `susp_*`, `slip_*` and `lock_fl` /
+  `lock_rl` are always 0 and `steer_game_deg` is always empty. Use `motor_brake` and `retarder_level`, `truck_susp`,
+  `truck_wheel_vel` and `steer_deg`.
+- About 25 MB an hour (18 to 27 in those drives). There is no limit, so the page shows the total size.
 - SimHub does not give the wear that cannot be repaired, the wear of a single wheel, or the wipers' speed.
-- Whether the telemetry gives the licence plate in the form the save has it is to be checked in the game. Until it is, a save
-  from outside the drive may say nothing; one from within it counts all the same.
+- The telemetry gives the licence plate in a form that compares with the save's: it matched in all 17 drives. Where a plate
+  is not known, a save from outside the drive says nothing; one from within it counts all the same.
+- Most drives have a pause, so `likely` is the usual `certainty` (16 of the 17); `proven` says which rows are certain.
 - On a quick job the save made as the job is taken still has the truck driven before. When that is the same model and the
   telemetry gives no licence plate, the drive goes on with the old truck's parts as `likely` until the first save on the road.
-- That the game sends no driving data while the truck is in a workshop is an assumption, to be checked in the game.
+- That the game sends no driving data while the truck is in a workshop is an assumption nobody has checked. If it
+  does send some, `proven` can name rows from before a change of parts.
 - A truck without an id is not recorded, and a drive whose profile is not known is in the folder `unknown`.
 - A drive already recorded stays where it is when another folder is chosen.
-- Changing a game option on the road splits the drive there. Whether the game writes `config_local.cfg` as soon as the
-  options are applied, or only when it closes, is to be checked in the game.
+- Changing a game option on the road splits the drive there. When the game writes a changed option to its file is
+  not known for each option. In one of the 17 drives a change was only in the file as the game closed (`gameOptionsAtEnd`), and
+  none of them was split by an option.
 - `gameOptions` of drives recorded by 1.21.0-dev.1 lack the braking intensity and the steering wheel's range, and the other
   values are only certain for their first minute.

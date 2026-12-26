@@ -402,7 +402,7 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
 
 ```
 <SimHub>\PluginsData\Common\DevDogs.TruckSimulator\Drives\<ETS2|ATS>\<profile>\<truck id>\
-  20261224-183000Z.csv.gz   the drive, 20 rows a second (gzip-compressed CSV, about 40 MB per hour)
+  20261224-183000Z.csv.gz   the drive, 20 rows a second (gzip-compressed CSV, about 25 MB per hour)
   20261224-183000Z.json     what it is: truck, trailers, cargo, mods and versions, length, your note
 ```
 
@@ -436,7 +436,9 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
 
 The files open in anything that reads CSV, for example Python: `csv.DictReader(gzip.open(path, "rt", encoding="utf-8"))`.
 Look columns up by name. A cell with a value for each wheel has `;` between them; an empty cell means the game or SimHub
-did not give the value. Columns and design: [ADR-0018](docs/adr/ADR-0018-record-every-drive-in-a-history.md).
+did not give the value. A few columns are 0 or empty in every drive because SimHub has no value for them in these games; the
+ADR names them and the ones to use instead. Columns and design:
+[ADR-0018](docs/adr/ADR-0018-record-every-drive-in-a-history.md).
 
 ## Telemetry recording
 

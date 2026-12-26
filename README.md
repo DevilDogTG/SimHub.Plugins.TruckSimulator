@@ -419,8 +419,12 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
   because parts can only change in a pause; the file names those times (`proven`). `sure` means the whole drive, `likely`
   that the truck may have had others in the rest of it. When no save fits it says `null`. A save with other parts for the
   truck starts a new drive.
-- **Marks:** `MarkMoment` on a button writes the time into the drive; the tab shows how many a drive has, and where.
+- **Marks:** `MarkMoment` on a button writes the time into the drive; *Show* lists them.
 - **Wear** of truck and trailer is written at the start and the end of the drive.
+- **Show** on a drive's row (or a double click, or Enter) opens the drive over the page: length, distance, top speed, your
+  note, truck parts, trailers and cargo, marks, and the mods with their versions. Mods that are new or have another version
+  than in the truck's previous drive are marked, with the version before. The arrows go to the next drive in the table.
+- **Lock and delete** are on each row. Ctrl or Shift picks several drives to lock or delete together.
 - **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and
   its active mods, so look at it before you give a drive to somebody.
 - **Nothing is deleted by itself**, and there is no size limit; the tab shows the total. Deleting asks first and moves the

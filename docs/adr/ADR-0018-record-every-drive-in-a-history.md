@@ -168,6 +168,15 @@ Added in 1.21.0-dev.4. The version stays 1: a reader that does not know them pas
 - A value SimHub does not have leaves its columns empty. A failure is logged once and ends at most that drive; the plugin's
   other sections do not notice.
 
+### The page
+- The table has what tells one drive from another, and *Show*, a lock and delete on each row. Everything else about a drive is
+  in a pop-up over the tab. It is part of the tab and not a window, which could get lost behind SimHub's.
+- The pop-up marks the mods that are new or have another version than in the newest earlier drive of the same game, profile and
+  truck whose mods are known, names those that are gone, and says which drive it compares with. A version that is not known in
+  one of the two is not called a change.
+- A note that was typed is saved when the pop-up closes or goes to another drive.
+- The table is filled again only when a drive changed, so a row does not move away under a click.
+
 ### Deleting
 Nothing is deleted by itself, and no size limit deletes. On the page one, several or all shown drives of a truck are moved
 to the Recycle Bin, after a question that names the count and the size. A locked drive and the one being recorded are never

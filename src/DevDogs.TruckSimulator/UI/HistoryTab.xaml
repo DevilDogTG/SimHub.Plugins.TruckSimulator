@@ -75,7 +75,7 @@
                 </DockPanel>
               </Grid>
               <TextBlock Style="{StaticResource Note}" Margin="0,4,0,8"
-                         Text="The files stay on this PC; nothing is sent anywhere. Each drive has a data file (about 40 MB per hour of driving) and an information file, which names your game profile and its active mods: look at it before you give a drive to somebody. Nothing is deleted by itself." />
+                         Text="The files stay on this PC; nothing is sent anywhere. Each drive has a data file (about 25 MB per hour of driving) and an information file, which names your game profile and its active mods: look at it before you give a drive to somebody. Nothing is deleted by itself." />
             </StackPanel>
           </styles:SHSection>
 

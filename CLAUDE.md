@@ -28,8 +28,11 @@ Read the file and execute its Procedure section. Innermost level wins on ID coll
 
 ## Automatic Session Start
 
-At the beginning of every session — on the first user message — automatically execute
-the session-start skill without waiting to be asked.
+A Claude Code `SessionStart` hook (registered by the framework's `scripts/install.*`) injects an
+`=== Agent Brains Session Start ===` block at launch with session-start steps 1–2 already done.
+When that block is present, follow its instruction on the first user message: finish session-start
+from it, without re-resolving the project. When it is absent, execute the session-start skill in
+full on the first user message — without waiting to be asked.
 
 
 ## Automatic Skill Routing

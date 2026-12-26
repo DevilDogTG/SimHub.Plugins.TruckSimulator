@@ -2,7 +2,7 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.21.0] - 2026-12-26
 
 ### Added
 - **Drive history** (docs/adr/ADR-0018), off until you switch *Record every drive* on, on the new **History** tab. Every

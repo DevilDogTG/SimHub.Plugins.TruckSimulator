@@ -52,6 +52,8 @@
             <styles:SHButtonSecondary x:Name="LockButton" MinWidth="90" Margin="0" ToolTip="A locked drive is never deleted from this page."
                                       Click="Lock_Click" />
             <styles:SHButtonSecondary Content="Show file" MinWidth="90" Margin="12,0,0,0" Click="ShowFile_Click" />
+            <styles:SHButtonSecondary x:Name="SimulateButton" Content="Simulate" MinWidth="90" Margin="12,0,0,0"
+                                      ToolTipService.ShowOnDisabled="True" Click="Simulate_Click" />
             <styles:SHButtonChromeless x:Name="DeleteButton" DockPanel.Dock="Right" Style="{StaticResource QuietDelete}" Content="Delete"
                                        Click="Delete_Click" />
           </DockPanel>

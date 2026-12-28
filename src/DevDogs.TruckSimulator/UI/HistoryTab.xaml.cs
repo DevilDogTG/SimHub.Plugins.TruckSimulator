@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -12,24 +13,29 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Drives;
 
 namespace DevDogs.TruckSimulator.UI;
 
 /// <summary>
 /// The History tab (docs/adr/ADR-0018): the switch and status of the drive history, the recorded drives with lock and delete, one
-/// drive's details and note in a <see cref="DrivePopup"/> over it, and, folded away, the telemetry recording for tests. The disk
-/// is read and written on pool threads only.
+/// drive's details and note in a <see cref="DrivePopup"/> over it, a drive's trip in Navigation Dash's simulator
+/// (docs/adr/ADR-0019), and, folded away, the telemetry recording for tests. The disk is read and written on pool threads only.
 /// </summary>
 public partial class HistoryTab : UserControl
 {
     private static readonly TimeSpan RescanInterval = TimeSpan.FromSeconds(30);
 
+    private static readonly string[] Games = ["ETS2", "ATS"];
+
+    private readonly Dictionary<string, (DriveEntry Drive, DriveTripResult Result)> _trips = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private SettingsPageModel? _model;
     private IReadOnlyList<DriveEntry> _drives = [];
     private IReadOnlyList<DriveEntry> _toDelete = [];
     private IReadOnlyList<HistoryRow> _rows = [];
+    private IReadOnlyList<SimulateButton> _simulate = Games.Select(_ => new SimulateButton(false, false, "")).ToList(); // for each of the games
     private string? _open; // the information file of the drive in the pop-up
     private string? _running;
     private string? _filledRunning;
@@ -38,6 +44,8 @@ public partial class HistoryTab : UserControl
     private bool _scanAgain;
     private bool _filling;
     private bool _filled;
+    private bool _findingTrips;
+    private bool _startingSimulator;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="HistoryTab"/> class; <see cref="Attach"/> gives it something to show.
@@ -51,6 +59,7 @@ public partial class HistoryTab : UserControl
         Popup.LockAsked += drive => Lock([drive]);
         Popup.DeleteAsked += AskFor;
         Popup.ShowFileAsked += ShowFile;
+        Popup.SimulateAsked += Simulate;
         Popup.NoteTyped += SaveNote;
     }
 
@@ -122,8 +131,14 @@ public partial class HistoryTab : UserControl
         object sender,
         RoutedEventArgs e)
     {
+        foreach (var path in _trips.Where(trip => trip.Value.Result.Trip is null).Select(trip => trip.Key).ToList())
+        {
+            _trips.Remove(path); // a file that could not be read may be free now
+        }
+
         Refresh();
         Rescan();
+        FindTrips();
         _timer.Start();
     }
 
@@ -146,6 +161,7 @@ public partial class HistoryTab : UserControl
         FolderText.ToolTip = history.Folder;
         DefaultFolderButton.Visibility = string.IsNullOrWhiteSpace(history.Settings.DriveHistoryFolder) ? Visibility.Collapsed : Visibility.Visible;
         RefreshRecording();
+        RefreshSimulate();
 
         // A drive began or ended, or its numbers have moved on.
         if (status.InfoPath != _running || DateTime.UtcNow - _scannedAt > RescanInterval)
@@ -201,7 +217,7 @@ public partial class HistoryTab : UserControl
         _filledRunning = _running;
         _rows = DriveList.Groups(_drives, FilterBox.Text)
             .Select(group => new HistoryGroup(group))
-            .SelectMany(group => group.Drives.Select(drive => new HistoryRow(drive, group, DriveList.IsRecording(drive, _running))))
+            .SelectMany(group => group.Drives.Select(drive => new HistoryRow(drive, group, DriveList.IsRecording(drive, _running), SimulateButtonOf(drive))))
             .ToList();
         _filling = true;
         var view = new ListCollectionView(_rows.ToList());
@@ -225,6 +241,7 @@ public partial class HistoryTab : UserControl
         PutBackInSight(inSight);
         ShowPicked();
         ShowOpen();
+        FindTrips();
     }
 
     // The drives in sight, top first, and how far down each stands; none while the table is at its top, where it stays.
@@ -315,6 +332,7 @@ public partial class HistoryTab : UserControl
             DriveMods.Compare(drive.Info, DriveMods.Before(_drives, drive)),
             above: at > 0,
             below: at >= 0 && at < _rows.Count - 1);
+        Popup.ShowSimulate(SimulateButtonOf(drive));
     }
 
     private int RowOfOpen() => _rows.Select(row => row.Drive.InfoPath).ToList().IndexOf(_open!); // not null: only asked with a drive open
@@ -392,6 +410,113 @@ public partial class HistoryTab : UserControl
         else
         {
             Popup.Focus();
+        }
+    }
+
+    // Whether Navigation Dash can simulate a drive now; it comes and goes with SimHub's plugins and its map data.
+    private void RefreshSimulate()
+    {
+        if (_model is not { PluginFolder: { } folder })
+        {
+            return;
+        }
+
+        var addOns = AddOnSlot.Read();
+        var now = Games.Select(game => DriveSimulation.ForGame(addOns, folder, game)).ToList();
+        if (now.SequenceEqual(_simulate))
+        {
+            return;
+        }
+
+        _simulate = now;
+        ShowSimulate(_drives);
+        FindTrips();
+    }
+
+    private SimulateButton SimulateButtonOf(DriveEntry drive)
+    {
+        var game = Array.IndexOf(Games, drive.Info.Game);
+        return game < 0
+            ? new SimulateButton(false, false, "")
+            : DriveSimulation.ForDrive(
+                _simulate[game],
+                DriveList.IsRecording(drive, _running),
+                _trips.TryGetValue(drive.InfoPath, out var trip) ? trip.Result : null);
+    }
+
+    // Puts the button right for drives on their rows and in the pop-up. The table is not filled again for it.
+    private void ShowSimulate(IReadOnlyList<DriveEntry> drives)
+    {
+        var changed = drives.ToDictionary(drive => drive.InfoPath, SimulateButtonOf);
+        foreach (var row in _rows)
+        {
+            if (changed.TryGetValue(row.Drive.InfoPath, out var button))
+            {
+                row.Simulate = button;
+            }
+        }
+
+        if (_open is not null && changed.TryGetValue(_open, out var open))
+        {
+            Popup.ShowSimulate(open);
+        }
+    }
+
+    // Finds where the drives started and ended, one after the other and newest first, on a pool thread, so each button says
+    // before a click whether it can be used. Nothing is read while Navigation Dash cannot use it.
+    private async void FindTrips()
+    {
+        if (_findingTrips || History is not { } history)
+        {
+            return;
+        }
+
+        _findingTrips = true;
+        try
+        {
+            while (IsLoaded && _drives.FirstOrDefault(LacksTrip) is { } drive)
+            {
+                var result = await Task.Run(() => history.Trips.Find(drive));
+                _trips[drive.InfoPath] = (drive, result);
+                ShowSimulate([drive]);
+            }
+        }
+        catch (Exception ex)
+        {
+            history.Log("drive history: looking for where the drives started and ended stopped: " + ex);
+        }
+        finally
+        {
+            _findingTrips = false;
+        }
+    }
+
+    // A drive that changed is looked at again; until then its button stays as it was.
+    private bool LacksTrip(DriveEntry drive) =>
+        Array.IndexOf(Games, drive.Info.Game) is >= 0 and var game
+        && _simulate[game].Enabled
+        && !DriveList.IsRecording(drive, _running)
+        && !(_trips.TryGetValue(drive.InfoPath, out var known) && known.Drive == drive);
+
+    private async void Simulate(DriveEntry drive)
+    {
+        if (_startingSimulator || History is not { } history || !_trips.TryGetValue(drive.InfoPath, out var found) || found.Result.Trip is not { } trip)
+        {
+            return;
+        }
+
+        _startingSimulator = true;
+        try
+        {
+            Say("Starting Navigation Dash's simulator...");
+            var addOns = AddOnSlot.Read();
+            var said = await Task.Run(() => DriveSimulation.Start(addOns, drive, trip));
+            Say(said);
+            history.Log($"drive history: simulate {drive.InfoPath}: {said}");
+        }
+        finally
+        {
+            _startingSimulator = false;
         }
     }
 
@@ -577,6 +702,10 @@ public partial class HistoryTab : UserControl
         object sender,
         RoutedEventArgs e) => Open(DriveOf(sender));
 
+    private void SimulateRow_Click(
+        object sender,
+        RoutedEventArgs e) => Simulate(DriveOf(sender));
+
     private void LockRow_Click(
         object sender,
         RoutedEventArgs e) => Lock([DriveOf(sender)]);
@@ -704,11 +833,32 @@ public partial class HistoryTab : UserControl
     /// <param name="drive">The drive.</param>
     /// <param name="group">Its truck's drives.</param>
     /// <param name="recording">Whether it is still being recorded.</param>
+    /// <param name="simulate">Whether it can be simulated.</param>
     internal sealed class HistoryRow(
         DriveEntry drive,
         HistoryGroup group,
-        bool recording)
+        bool recording,
+        SimulateButton simulate) : INotifyPropertyChanged
     {
+        private SimulateButton _simulate = simulate;
+
+        /// <inheritdoc/>
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>Gets or sets the button that simulates it.</summary>
+        public SimulateButton Simulate
+        {
+            get => _simulate;
+            set
+            {
+                if (_simulate != value)
+                {
+                    _simulate = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Simulate)));
+                }
+            }
+        }
+
         /// <summary>Gets the drive.</summary>
         public DriveEntry Drive => drive;
 

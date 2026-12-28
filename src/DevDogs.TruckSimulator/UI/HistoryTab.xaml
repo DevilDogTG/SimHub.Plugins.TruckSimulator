@@ -137,6 +137,9 @@
                           <styles:SHButtonSecondary Content="Show" Height="21" MinHeight="0" MinWidth="56" Padding="8,0" Margin="0,0,6,0"
                                                   VerticalContentAlignment="Center"
                                                     ToolTip="Everything about this drive, and its note." Click="ShowRow_Click" />
+                          <styles:SHButtonChromeless x:Name="Simulate" Style="{StaticResource RowIcon}" Content="&#xE768;"
+                                                     IsEnabled="{Binding Simulate.Enabled}" ToolTip="{Binding Simulate.ToolTip}"
+                                                     Click="SimulateRow_Click" />
                           <TextBlock x:Name="Recording" VerticalAlignment="Center" Margin="4,0" Text="Recording" Visibility="Collapsed" />
                           <styles:SHButtonChromeless x:Name="Lock" Style="{StaticResource RowIcon}" Content="&#xE785;"
                                                      ToolTip="Not locked. A locked drive is never deleted from this page." Click="LockRow_Click" />
@@ -144,6 +147,9 @@
                                                      ToolTip="Delete; asks first." Click="DeleteRow_Click" />
                         </StackPanel>
                         <DataTemplate.Triggers>
+                          <DataTrigger Binding="{Binding Simulate.Shown}" Value="False">
+                            <Setter TargetName="Simulate" Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
                           <DataTrigger Binding="{Binding Locked}" Value="True">
                             <Setter TargetName="Lock" Property="Content" Value="&#xE72E;" />
                             <Setter TargetName="Lock" Property="Foreground" Value="#FFC24D" />

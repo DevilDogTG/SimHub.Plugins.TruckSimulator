@@ -37,8 +37,28 @@
       </Trigger>
     </Style.Triggers>
   </Style>
-  <!-- The icons are Windows' own (10 and later). -->
+  <!-- The icons are Windows' own (10 and later). SimHub's template fades a disabled button to a tenth: an icon could not be seen
+       any more, and with it the place to point at for the reason. -->
   <Style x:Key="Icon" TargetType="styles:SHButtonChromeless" BasedOn="{StaticResource Quiet}">
     <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="styles:SHButtonChromeless">
+          <Border Background="{TemplateBinding Background}">
+            <ContentPresenter x:Name="Picture" Margin="{TemplateBinding Padding}" Opacity="0.85"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Picture" Property="Opacity" Value="1" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Picture" Property="Opacity" Value="0.4" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 </ResourceDictionary>

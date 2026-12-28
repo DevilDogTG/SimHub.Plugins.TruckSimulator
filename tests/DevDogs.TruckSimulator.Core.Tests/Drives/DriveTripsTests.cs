@@ -75,6 +75,69 @@ public sealed class DriveTripsTests : IDisposable
     }
 
     [Fact]
+    public void Find_RowsLostWhileDriving_AreNotAJump()
+    {
+        var entry = Entry(
+            km: 3.1,
+            jumps: [2],
+            Way(time: 0, seconds: 1, y: 0),
+            Way(time: 2, seconds: 60, y: 90_000),
+            Way(time: 65, seconds: 57, y: 91_575));
+
+        var trip = _trips.Find(entry).Trip!; // not null: the last part is 3 km
+
+        (trip.StartY, trip.EndY, trip.Metres, trip.IsPart).Should().Be((90_000, 93_000, 3000, true));
+    }
+
+    [Fact]
+    public void Find_SaveLoadedOnTheSameSpot_IsTheWholeDrive()
+    {
+        var entry = Entry(km: 3, jumps: [40], Way(time: 0, seconds: 39, y: 0), Way(time: 40, seconds: 80, y: 980));
+
+        var trip = _trips.Find(entry).Trip!; // not null: it is 3 km in one piece
+
+        (trip.StartY, trip.EndY, trip.Metres, trip.IsPart).Should().Be((0, 2980, 2980, false));
+    }
+
+    [Fact]
+    public void Find_JumpAtARowWithoutAPosition_SplitsAtTheNextOne()
+    {
+        var entry = Entry(
+            km: 4,
+            jumps: [61],
+            Way(time: 0, seconds: 60, y: 0),
+            "61,,0,0,0,0,0,\n",
+            Way(time: 62, seconds: 100, y: 50_000));
+
+        var trip = _trips.Find(entry).Trip!; // not null: the last part is 2.5 km
+
+        (trip.StartY, trip.EndY, trip.Metres).Should().Be((50_000, 52_500, 2500));
+    }
+
+    [Fact]
+    public void Find_LongestPartEndsWhereItStarted_IsTheLongestOneThatDoesNot()
+    {
+        var entry = Entry(
+            km: 5.5,
+            jumps: [130, 200],
+            Loop(seconds: 120),
+            Way(time: 130, seconds: 60, y: 50_000),
+            Way(time: 200, seconds: 50, y: 90_000));
+
+        var trip = _trips.Find(entry).Trip!; // not null: the second part is 1.5 km
+
+        (trip.StartY, trip.EndY, trip.IsPart).Should().Be((50_000, 51_500, true));
+    }
+
+    [Fact]
+    public void Find_EveryPartTooShortOrRound_SaysSo()
+    {
+        var entry = Entry(km: 3.5, jumps: [130], Loop(seconds: 120), Way(time: 130, seconds: 20, y: 50_000));
+
+        _trips.Find(entry).Problem.Should().Match("*each part is under 1 km long or ended where it started*");
+    }
+
+    [Fact]
     public void Find_NoPositionAtTheEnds_TakesTheNearestRowWithOne()
     {
         var entry = Entry(
@@ -226,6 +289,10 @@ public sealed class DriveTripsTests : IDisposable
         int seconds,
         double y,
         double heading = 0) => Rows(Enumerable.Range(0, seconds + 1).Select(i => ((double)time + i, heading, y + (i * 25))).ToArray());
+
+    // South for half the time and back to where it started, at 90 km/h.
+    private static string Loop(int seconds) =>
+        Rows(Enumerable.Range(0, seconds + 1).Select(i => ((double)i, 0.0, Math.Min(i, seconds - i) * 25.0)).ToArray());
 
     private DriveEntry Entry(
         double km,

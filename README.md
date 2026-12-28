@@ -427,9 +427,9 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
 - **Simulate**, the play button on a row and in the pop-up, starts Navigation Dash's simulator from where the drive started to
   where it ended, without the game. Only those two points are used: Navigation Dash finds its own way between them and drives
   it at its own speeds, so some of it can be other roads than you took. A drive with a teleport, a ferry or a loaded save in
-  it is taken from its longest part without one. When a drive cannot be simulated the button is greyed out, and pointing at
-  it says why: less than 1 km was driven, it ended where it started, or Navigation Dash is not running or needs a newer
-  version. Without Navigation Dash there is no button. Design:
+  it is taken from its longest part without one that can be simulated. When a drive cannot be simulated the button is greyed
+  out, and pointing at it says why: less than 1 km was driven, it ended where it started, there is no map data for that game,
+  or Navigation Dash is not running or older than 2.5.0. Without Navigation Dash there is no button. Design:
   [ADR-0019](docs/adr/ADR-0019-simulate-a-recorded-drive-in-navigation-dash.md).
 - **Lock and delete** are on each row. Ctrl or Shift picks several drives to lock or delete together.
 - **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and

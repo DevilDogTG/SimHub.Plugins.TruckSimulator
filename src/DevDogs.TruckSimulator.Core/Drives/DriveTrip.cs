@@ -9,7 +9,7 @@ namespace DevDogs.TruckSimulator.Core.Drives;
 /// <param name="EndX">The end, metres east.</param>
 /// <param name="EndY">The end, metres south.</param>
 /// <param name="Metres">How far was driven between them.</param>
-/// <param name="IsPart">Whether it is only the longest part of a drive with jumps in it.</param>
+/// <param name="IsPart">Whether it is only a part of a drive, between two jumps.</param>
 public sealed record DriveTrip(
     double StartX,
     double StartY,

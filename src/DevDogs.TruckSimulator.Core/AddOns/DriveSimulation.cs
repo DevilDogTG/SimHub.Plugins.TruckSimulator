@@ -131,6 +131,6 @@ public static class DriveSimulation
 
     private static string Describe(DriveTrip trip) =>
         $"Drives this trip in Navigation Dash's simulator, without the game: {DriveText.Distance(trip.Metres / 1000)}, from where "
-        + (trip.IsPart ? "the longest part without a jump" : "it")
+        + (trip.IsPart ? "its longest usable part without a jump" : "it")
         + " started to where it ended. Navigation Dash finds its own way between the two, so some of it can be other roads.";
 }

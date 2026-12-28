@@ -100,7 +100,7 @@ public sealed class DriveSimulationTests : IDisposable
 
     [Theory]
     [InlineData(false, "*16.1 km, from where it started to where it ended*")]
-    [InlineData(true, "*16.1 km, from where the longest part without a jump started to where it ended*")]
+    [InlineData(true, "*16.1 km, from where its longest usable part without a jump started to where it ended*")]
     public void ForDrive_Trip_CanBeUsedAndSaysWhatItDoes(
         bool isPart,
         string tip)

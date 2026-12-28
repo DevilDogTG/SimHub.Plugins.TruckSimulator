@@ -10,8 +10,7 @@ two companies. The drive history (ADR-0018) knows where the player really drove.
 for a simulator run, and only where it started and ended: not its speeds, stops, job or any other value.
 
 Facts that shaped the design, from 52 recorded drives (629 km, both games) and Navigation Dash 2.3.14's own routing:
-- 45 of the 52 can be used. Six are shorter than 1 km or have no part that long without a jump, and one ended where it
-  started.
+- 46 of the 52 can be used. The other six are shorter than 1 km or have no part that long without a jump.
 - 11 drives have a jump in them: a teleport, a ferry or a loaded save. No route leads across one.
 - The way Navigation Dash finds between start and end covers 87 % of the road that was driven. For 24 drives it is the same
   road (95 % or more); the others were driven another way than the fastest.
@@ -57,7 +56,8 @@ That the key is there says that this version can do it: no version numbers are c
 
 ### Which trip a drive is
 - From the first to the last row with a position. A row without one has 0 for all three coordinates, or empty cells.
-- A drive with jumps is its **longest part without one**.
+- A drive with jumps is its **longest part without one** that can be simulated. The parts are cut at the jumps the recorder
+  noted, not judged again from the rows: rows lost to a slow disk look like a jump, and a save loaded on the same spot is none.
 - It can be simulated from 1 km on, and when start and end are at least 200 m apart: a drive around the block has no way to
   find between the two.
 - Without jumps only the first and the last blocks of the file are read, with jumps all of it, one block at a time. SimHub is

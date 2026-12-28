@@ -2,6 +2,17 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Simulate a recorded drive** (docs/adr/ADR-0019): a play button on each drive of the **History** tab, and *Simulate* in the
+  pop-up, start Navigation Dash's simulator from where the drive started to where it ended. Navigation Dash finds its own way
+  between the two. Works with every drive already recorded. Needs a version of Navigation Dash that can do it; until then, and
+  whenever a drive cannot be simulated, the button is greyed out and pointing at it says why.
+
+### Fixed
+- A greyed icon in the History tab, such as the bin of a locked drive, was almost invisible.
+
 ## [1.21.0] - 2026-12-26
 
 ### Added

@@ -27,6 +27,14 @@ namespace DevDogs.TruckSimulator.Core.AddOns;
 /// Optionally, the delegate that builds the add-on's update notice for the bar above the page's tabs (a
 /// <c>Func&lt;System.Windows.Controls.Control&gt;</c>, docs/adr/ADR-0010), or <see langword="null"/>.
 /// </param>
+/// <param name="SimulateDrive">
+/// Optionally, starts the add-on's simulator with a trip (docs/adr/ADR-0019): given its values by name, it returns
+/// <see langword="null"/> when it started, else why not.
+/// </param>
+/// <param name="SimulateProblem">
+/// Optionally, says why no drive of a game (<c>ets2</c> or <c>ats</c>) can be simulated now, or <see langword="null"/>
+/// (docs/adr/ADR-0019).
+/// </param>
 public sealed record AddOn(
     string Id,
     string Title,
@@ -34,7 +42,9 @@ public sealed record AddOn(
     Delegate CreateSettings,
     object Entry,
     Delegate? CreateUpdates = null,
-    Delegate? CreateNotice = null);
+    Delegate? CreateNotice = null,
+    Func<IDictionary<string, object>, string?>? SimulateDrive = null,
+    Func<string, string?>? SimulateProblem = null);
 
 /// <summary>
 /// Reads the add-ons from the AppDomain data slot other DevDogs plugins register in (docs/adr/ADR-0007). Only BCL types
@@ -45,8 +55,8 @@ public static class AddOnSlot
     /// <summary>
     /// The AppDomain data slot: a <see cref="ConcurrentDictionary{TKey, TValue}"/> of add-on id to an entry
     /// (<see cref="IDictionary{TKey, TValue}"/> of string to object) with <c>title</c>, <c>createSettings</c> and,
-    /// optionally, <c>version</c>, <c>createUpdates</c> and <c>createNotice</c> (docs/adr/ADR-0010). The first add-on creates it;
-    /// this plugin only reads it.
+    /// optionally, <c>version</c>, <c>createUpdates</c> and <c>createNotice</c> (docs/adr/ADR-0010), <c>simulateDrive</c> and
+    /// <c>simulateProblem</c> (docs/adr/ADR-0019). The first add-on creates it; this plugin only reads it.
     /// </summary>
     public const string SlotName = "DevDogs.TruckSimulator.AddOns.v1";
 
@@ -70,7 +80,7 @@ public static class AddOnSlot
         }
 
         var result = new List<AddOn>();
-        foreach (var pair in entries.ToArray().OrderBy(p => p.Key, StringComparer.Ordinal))
+        foreach (var pair in entries.ToArray().OrderBy(e => e.Key, StringComparer.Ordinal))
         {
             if (pair.Value is not IDictionary<string, object> values
                 || !values.TryGetValue("createSettings", out var create)
@@ -83,7 +93,9 @@ public static class AddOnSlot
             var version = values.TryGetValue("version", out var v) ? v as string : null;
             var updates = values.TryGetValue("createUpdates", out var u) ? u as Delegate : null;
             var notice = values.TryGetValue("createNotice", out var n) ? n as Delegate : null;
-            result.Add(new AddOn(pair.Key, title, version, createSettings, pair.Value, updates, notice));
+            var simulate = values.TryGetValue("simulateDrive", out var d) ? d as Func<IDictionary<string, object>, string?> : null;
+            var problem = values.TryGetValue("simulateProblem", out var p) ? p as Func<string, string?> : null;
+            result.Add(new AddOn(pair.Key, title, version, createSettings, pair.Value, updates, notice, simulate, problem));
         }
 
         return result;

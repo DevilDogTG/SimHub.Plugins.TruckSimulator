@@ -75,6 +75,8 @@ internal sealed class SimulatedDrive : IDisposable
 
     public double Y { get; set; } = -2000;
 
+    public double Heading { get; set; }
+
     public ulong GameTimestamp { get; set; } = 5_000_000;
 
     public TruckGame Game { get; set; } = TruckGame.Ets2;
@@ -167,6 +169,7 @@ internal sealed class SimulatedDrive : IDisposable
         row.Set(DriveColumns.X, X);
         row.Set(DriveColumns.Y, Y);
         row.Set(DriveColumns.Z, 40);
+        row.Set(DriveColumns.TruckHeading, Heading);
         (AfterPause, StartsNewDrive) = (false, false);
         return row;
     }

@@ -69,15 +69,7 @@ public static class DriveBlocks
     /// <returns>The block's data, or <see langword="null"/> when no whole and undamaged block starts here.</returns>
     public static byte[]? Read(Stream source)
     {
-        var header = new byte[HeaderLength];
-        if (!TryRead(source, header, HeaderLength) || !IsHeader(header))
-        {
-            return null;
-        }
-
-        var size = Number(header, SizeOffset);
-        var rest = size - (long)HeaderLength;
-        if (rest <= TrailerLength || rest > MaxLength || rest > source.Length - source.Position)
+        if (ReadHeader(source) is not { } rest)
         {
             return null;
         }
@@ -118,6 +110,22 @@ public static class DriveBlocks
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Goes past the block at the stream's position without reading its data, which is therefore not checked.
+    /// </summary>
+    /// <param name="source">The stream; left after the block when there is one.</param>
+    /// <returns><see langword="false"/> when no block of a possible size starts here.</returns>
+    internal static bool Skip(Stream source)
+    {
+        if (ReadHeader(source) is not { } rest)
+        {
+            return false;
+        }
+
+        source.Position += rest;
+        return true;
     }
 
     /// <summary>
@@ -178,6 +186,19 @@ public static class DriveBlocks
         }
 
         return true;
+    }
+
+    // How many bytes of the block at the stream's position follow its header; null when no block of a possible size starts here.
+    private static long? ReadHeader(Stream source)
+    {
+        var header = new byte[HeaderLength];
+        if (!TryRead(source, header, HeaderLength) || !IsHeader(header))
+        {
+            return null;
+        }
+
+        var rest = Number(header, SizeOffset) - (long)HeaderLength;
+        return rest <= TrailerLength || rest > MaxLength || rest > source.Length - source.Position ? null : rest;
     }
 
     private static bool TryRead(

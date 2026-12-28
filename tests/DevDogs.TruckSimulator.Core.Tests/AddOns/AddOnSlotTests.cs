@@ -106,6 +106,28 @@ public class AddOnSlotTests
     }
 
     [Fact]
+    public void Read_SimulatorDelegates_AreReadWhenThere()
+    {
+        Func<IDictionary<string, object>, string> simulate = _ => "busy";
+        Func<string, string> problem = _ => "no map";
+        var withSimulator = Entry();
+        withSimulator["simulateDrive"] = simulate;
+        withSimulator["simulateProblem"] = problem;
+        var wrongType = Entry();
+        wrongType["simulateDrive"] = Create;
+        wrongType["simulateProblem"] = "not a delegate";
+        var slot = new ConcurrentDictionary<string, object> { ["a"] = withSimulator, ["b"] = wrongType, ["c"] = Entry() };
+
+        var addOns = AddOnSlot.Read(slot);
+
+        addOns[0].SimulateDrive.Should().BeSameAs(simulate);
+        addOns[0].SimulateProblem.Should().BeSameAs(problem);
+        addOns[1].SimulateDrive.Should().BeNull();
+        addOns[1].SimulateProblem.Should().BeNull();
+        addOns[2].SimulateDrive.Should().BeNull();
+    }
+
+    [Fact]
     public void Read_UnknownKeys_AreIgnored()
     {
         var entry = Entry();

@@ -21,6 +21,9 @@ internal sealed record HistoryPage(
     DriveStore Store,
     Action<string> Log)
 {
+    /// <summary>Gets where the drives started and ended. Reads the disk: never on the page's thread.</summary>
+    public DriveTrips Trips { get; } = new();
+
     /// <summary>Gets the history's folder now.</summary>
     public string Folder => FolderOf(Settings, DefaultFolder);
 

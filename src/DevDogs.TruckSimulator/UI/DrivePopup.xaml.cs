@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using DevDogs.TruckSimulator.Core.AddOns;
 using DevDogs.TruckSimulator.Core.Drives;
 
 namespace DevDogs.TruckSimulator.UI;
@@ -36,6 +37,9 @@ public partial class DrivePopup : UserControl
 
     /// <summary>Raised when the drive's file is to be shown in its folder.</summary>
     internal event Action<DriveEntry>? ShowFileAsked;
+
+    /// <summary>Raised when the drive is to be simulated in Navigation Dash.</summary>
+    internal event Action<DriveEntry>? SimulateAsked;
 
     /// <summary>Raised when the note typed is to be saved.</summary>
     internal event Action<DriveEntry, string>? NoteTyped;
@@ -94,6 +98,17 @@ public partial class DrivePopup : UserControl
         ModsCaption.Text = mods.Rows.Count > 0 ? $"Mods ({mods.Rows.Count})" : "Mods";
         ModsText.Text = mods.Summary;
         ModsList.ItemsSource = mods.Rows.Select(row => new ModRow(row)).ToList();
+    }
+
+    /// <summary>
+    /// Shows whether the drive can be simulated now, and if not why.
+    /// </summary>
+    /// <param name="button">The button as it is now.</param>
+    internal void ShowSimulate(SimulateButton button)
+    {
+        SimulateButton.Visibility = button.Shown ? Visibility.Visible : Visibility.Collapsed;
+        SimulateButton.IsEnabled = button.Enabled;
+        SimulateButton.ToolTip = button.ToolTip;
     }
 
     /// <summary>
@@ -205,6 +220,10 @@ public partial class DrivePopup : UserControl
     private void ShowFile_Click(
         object sender,
         RoutedEventArgs e) => ShowFileAsked?.Invoke(_drive!); // not null: the pop-up is only seen with a drive
+
+    private void Simulate_Click(
+        object sender,
+        RoutedEventArgs e) => SimulateAsked?.Invoke(_drive!); // not null: the pop-up is only seen with a drive
 
     private void Delete_Click(
         object sender,

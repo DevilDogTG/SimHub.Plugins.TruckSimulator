@@ -88,8 +88,8 @@ Open **Truck Simulator** in SimHub's left menu:
   property it comes from), every value it publishes, and its recent events. Only this plugin's data,
   so its values can't be confused with SimHub's own. Off by default; refreshed only while the tab is open.
 - **History:** switch *Record every drive* on to have each drive recorded by itself, and see, note, lock and delete the
-  drives by game, profile and truck (see [Drive history](#drive-history)). Its *Advanced* part has the recording for tests
-  (see [Telemetry recording](#telemetry-recording)).
+  drives by game, profile and truck, or drive one again in Navigation Dash's simulator (see [Drive history](#drive-history)).
+  Its *Advanced* part has the recording for tests (see [Telemetry recording](#telemetry-recording)).
 - **Add-on tabs:** other DevDogs plugins can show their settings here as a tab of their own, for example
   **Navigation Dash** from [DevDogs.TruckSimulator.NavigationDash](https://github.com/DevilDogTG/SimHub.Plugins.TruckSimulator.NavigationDash)
   1.3.0 or newer. Their own SimHub page stays; turn off its *Show in left main menu* switch under SimHub's
@@ -424,6 +424,13 @@ With **Record every drive** on (History tab; off by default), every ETS2 and ATS
 - **Show** on a drive's row (or a double click, or Enter) opens the drive over the page: length, distance, top speed, your
   note, truck parts, trailers and cargo, marks, and the mods with their versions. Mods that are new or have another version
   than in the truck's previous drive are marked, with the version before. The arrows go to the next drive in the table.
+- **Simulate**, the play button on a row and in the pop-up, starts Navigation Dash's simulator from where the drive started to
+  where it ended, without the game. Only those two points are used: Navigation Dash finds its own way between them and drives
+  it at its own speeds, so some of it can be other roads than you took. A drive with a teleport, a ferry or a loaded save in
+  it is taken from its longest part without one. When a drive cannot be simulated the button is greyed out, and pointing at
+  it says why: less than 1 km was driven, it ended where it started, or Navigation Dash is not running or needs a newer
+  version. Without Navigation Dash there is no button. Design:
+  [ADR-0019](docs/adr/ADR-0019-simulate-a-recorded-drive-in-navigation-dash.md).
 - **Lock and delete** are on each row. Ctrl or Shift picks several drives to lock or delete together.
 - **Your data:** the files stay on this PC and nothing is sent anywhere. The information file names your game profile and
   its active mods, so look at it before you give a drive to somebody.

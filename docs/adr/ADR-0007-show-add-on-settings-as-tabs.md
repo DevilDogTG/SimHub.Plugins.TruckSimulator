@@ -52,6 +52,8 @@ Option C.
 - Reading the slot is in Core (`AddOns/AddOnSlot`, unit-tested); the tabs are in the plugin (`UI/AddOnTabs`).
 - **Updates block** (added 2026-12-08, ADR-0010): an entry may also carry `createUpdates`, a
   `Func<System.Windows.Controls.Control>` for a compact updates block, shown on the Settings tab under UPDATES.
+- **Simulating a drive** (added 2026-12-28, ADR-0019): an entry may also carry `simulateDrive` and `simulateProblem`, for the
+  History tab's button.
 - A breaking change to the entry needs a new slot name (`...AddOns.v2`), read next to v1 for a while.
 - **Version line** (added 2026-11-28, 1.4.0): the line at the top of the page (under the page's title until 1.13.1) names each add-on after this plugin's
   version, for example `Version 1.4.0 · Navigation Dash 1.5.1`, refreshed with the tabs. Entries whose ids share the

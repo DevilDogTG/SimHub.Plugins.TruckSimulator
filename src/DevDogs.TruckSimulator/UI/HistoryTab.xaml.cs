@@ -360,11 +360,17 @@ public partial class HistoryTab : UserControl
         DrivesGrid.Focus();
     }
 
-    private void Say(string? message)
+    // Says something on the page and in the pop-up; what is about one drive not in the pop-up of another.
+    private void Say(
+        string? message,
+        DriveEntry? about = null)
     {
         MessageText.Text = message ?? "";
         MessageText.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
-        Popup.Say(message);
+        if (about is null || _open is null || _open == about.InfoPath)
+        {
+            Popup.Say(message);
+        }
     }
 
     // Changes files on a pool thread, says what went wrong, and reads the folder again.
@@ -476,7 +482,18 @@ public partial class HistoryTab : UserControl
         {
             while (IsLoaded && _drives.FirstOrDefault(LacksTrip) is { } drive)
             {
-                var result = await Task.Run(() => history.Trips.Find(drive));
+                DriveTripResult result;
+                try
+                {
+                    result = await Task.Run(() => history.Trips.Find(drive));
+                }
+                catch (Exception ex)
+                {
+                    // One odd drive must not keep the ones after it from being looked at.
+                    history.Log($"drive history: where {drive.InfoPath} started and ended was not found: {ex}");
+                    result = new DriveTripResult(null, "Where it started and ended could not be found: " + ex.Message);
+                }
+
                 _trips[drive.InfoPath] = (drive, result);
                 ShowSimulate([drive]);
             }
@@ -508,10 +525,10 @@ public partial class HistoryTab : UserControl
         _startingSimulator = true;
         try
         {
-            Say("Starting Navigation Dash's simulator...");
+            Say("Starting Navigation Dash's simulator...", drive);
             var addOns = AddOnSlot.Read();
             var said = await Task.Run(() => DriveSimulation.Start(addOns, drive, trip));
-            Say(said);
+            Say(said, drive);
             history.Log($"drive history: simulate {drive.InfoPath}: {said}");
         }
         finally
